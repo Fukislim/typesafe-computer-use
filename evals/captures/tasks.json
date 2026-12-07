@@ -1,0 +1,867 @@
+[
+ {
+  "page": "arxiv-org",
+  "goal": "Find the latest papers in Superconductivity",
+  "gold": "click:Superconductivity"
+ },
+ {
+  "page": "arxiv-org",
+  "goal": "Log in to my arXiv account",
+  "gold": "click:Log in"
+ },
+ {
+  "page": "arxiv-org",
+  "goal": "Submit a new paper to arXiv",
+  "gold": "click:Submit"
+ },
+ {
+  "page": "arxiv-org",
+  "goal": "Donate to arXiv",
+  "gold": "click:Donate"
+ },
+ {
+  "page": "arxiv-org",
+  "goal": "Browse papers in Statistical Mechanics",
+  "gold": "click:Statistical Mechanics"
+ },
+ {
+  "page": "books-toscrape-com",
+  "goal": "Browse the poetry books",
+  "gold": "click:Poetry"
+ },
+ {
+  "page": "books-toscrape-com",
+  "goal": "Open the book A Light in the Attic",
+  "gold": "click:A Light in the Attic"
+ },
+ {
+  "page": "books-toscrape-com",
+  "goal": "Show me travel books",
+  "gold": "click:Travel"
+ },
+ {
+  "page": "books-toscrape-com",
+  "goal": "Find mystery novels",
+  "gold": "click:Mystery"
+ },
+ {
+  "page": "books-toscrape-com",
+  "goal": "Look at the Science Fiction category",
+  "gold": "click:Science Fiction"
+ },
+ {
+  "page": "books-toscrape-com",
+  "goal": "Open the Books to Scrape catalogue",
+  "gold": "done"
+ },
+ {
+  "page": "demo-playwright-dev-todomvc",
+  "goal": "Add a todo item: buy milk",
+  "gold": "type_text:What needs to be done?"
+ },
+ {
+  "page": "demo-playwright-dev-todomvc",
+  "goal": "Add 'call the dentist' to my todo list",
+  "gold": "type_text:What needs to be done?"
+ },
+ {
+  "page": "developer-mozilla-org-en-us",
+  "goal": "Read the MDN docs on CSS",
+  "gold": "click:CSS"
+ },
+ {
+  "page": "developer-mozilla-org-en-us",
+  "goal": "Open the MDN blog",
+  "gold": "click:Blog"
+ },
+ {
+  "page": "developer-mozilla-org-en-us",
+  "goal": "Look up Web APIs on MDN",
+  "gold": "click:Web APIs"
+ },
+ {
+  "page": "developer-mozilla-org-en-us",
+  "goal": "Learn web development basics on MDN",
+  "gold": "click:Learn"
+ },
+ {
+  "page": "developer-mozilla-org-en-us",
+  "goal": "Read about the Navigation API",
+  "gold": "click:Navigation API"
+ },
+ {
+  "page": "docs-python-org-3",
+  "goal": "Open the Python tutorial",
+  "gold": "click:Tutorial"
+ },
+ {
+  "page": "docs-python-org-3",
+  "goal": "Search the Python docs for asyncio",
+  "gold": "type_text:Quick search"
+ },
+ {
+  "page": "docs-python-org-3",
+  "goal": "Read what's new in Python 3.15",
+  "gold": "click:What's new in Python 3.15?"
+ },
+ {
+  "page": "docs-python-org-3",
+  "goal": "Look up the docs for the Python standard library",
+  "gold": "click:Library reference"
+ },
+ {
+  "page": "docs-python-org-3",
+  "goal": "Open the Python 2.7 documentation",
+  "gold": "click:Python 2.7 (EOL)"
+ },
+ {
+  "page": "docs-python-org-3",
+  "goal": "Find the Python module index",
+  "gold": "click:Python Module Index"
+ },
+ {
+  "page": "docs-python-org-3",
+  "goal": "Read the Python FAQs",
+  "gold": "click:FAQs"
+ },
+ {
+  "page": "en-wikipedia-org-wiki-python-programming-language",
+  "goal": "Read the Wikipedia article about the Python programming language",
+  "gold": "done"
+ },
+ {
+  "page": "en-wikipedia-org-wiki-python-programming-language",
+  "goal": "Open the Wikipedia article about Guido van Rossum",
+  "gold": "click:Guido van Rossum"
+ },
+ {
+  "page": "en-wikipedia-org-wiki-python-programming-language",
+  "goal": "Search Wikipedia for Monty Python",
+  "gold": "type_text:Search Wikipedia"
+ },
+ {
+  "page": "en-wikipedia-org-wiki-python-programming-language",
+  "goal": "View the revision history of this Wikipedia article",
+  "gold": "click:Past revisions of this page [alt-h]"
+ },
+ {
+  "page": "en-wikipedia-org-wiki-python-programming-language",
+  "goal": "Jump to the Standard library section",
+  "gold": "click:Standard library"
+ },
+ {
+  "page": "en-wikipedia-org-wiki-python-programming-language",
+  "goal": "Donate to Wikipedia",
+  "gold": "click:Donate"
+ },
+ {
+  "page": "en-wiktionary-org-wiki-decision",
+  "goal": "See the translations of 'decision'",
+  "gold": "click:Translations"
+ },
+ {
+  "page": "en-wiktionary-org-wiki-decision",
+  "goal": "Search Wiktionary for 'verdict'",
+  "gold": "type_text:Search Wiktionary"
+ },
+ {
+  "page": "en-wiktionary-org-wiki-decision",
+  "goal": "Edit this Wiktionary page",
+  "gold": "click:Edit this page [alt-e]"
+ },
+ {
+  "page": "en-wiktionary-org-wiki-decision",
+  "goal": "Play the audio pronunciation",
+  "gold": "click:Play audio"
+ },
+ {
+  "page": "en-wiktionary-org-wiki-decision",
+  "goal": "Show the anagrams of 'decision'",
+  "gold": "click:Anagrams"
+ },
+ {
+  "page": "github-com-python-cpython",
+  "goal": "Open the issues of the CPython repository",
+  "gold": "click:Issues 5k+ (5k+)"
+ },
+ {
+  "page": "github-com-python-cpython",
+  "goal": "Look at the pull requests of CPython",
+  "gold": "click:Pull requests 2.5k (2.5k)"
+ },
+ {
+  "page": "github-com-python-cpython",
+  "goal": "Sign in to GitHub",
+  "gold": "click:Sign in"
+ },
+ {
+  "page": "github-com-python-cpython",
+  "goal": "Open the Lib directory",
+  "gold": "click:Lib, (Directory)"
+ },
+ {
+  "page": "github-com-python-cpython",
+  "goal": "Read the CPython readme",
+  "gold": "click:Readme"
+ },
+ {
+  "page": "github-com-python-cpython",
+  "goal": "Find a file named ceval.c in this repository",
+  "gold": "type_text:Go to file"
+ },
+ {
+  "page": "github-com-python-cpython",
+  "goal": "Read the contributing guidelines",
+  "gold": "click:Contributing"
+ },
+ {
+  "page": "github-com-python-cpython",
+  "goal": "See the branches of CPython",
+  "gold": "click:Branches"
+ },
+ {
+  "page": "github-com-python-cpython",
+  "goal": "Open the CPython repository on GitHub",
+  "gold": "done"
+ },
+ {
+  "page": "go-dev",
+  "goal": "Download Go for macOS",
+  "gold": "click:macOS"
+ },
+ {
+  "page": "go-dev",
+  "goal": "Read the Go documentation",
+  "gold": "click:Docs"
+ },
+ {
+  "page": "go-dev",
+  "goal": "Find Go packages",
+  "gold": "click:Packages"
+ },
+ {
+  "page": "go-dev",
+  "goal": "Get started with Go",
+  "gold": "click:Get Started"
+ },
+ {
+  "page": "go-dev",
+  "goal": "Dismiss the cookie notice",
+  "gold": "click:Okay"
+ },
+ {
+  "page": "httpbin-org-forms-post",
+  "goal": "Fill in the customer name: Ada Lovelace",
+  "gold": "type_text:custname"
+ },
+ {
+  "page": "httpbin-org-forms-post",
+  "goal": "Enter the phone number 555-0100 in the order form",
+  "gold": "type_text:custtel"
+ },
+ {
+  "page": "httpbin-org-forms-post",
+  "goal": "Put my email ada@example.org in the order",
+  "gold": "type_text:custemail"
+ },
+ {
+  "page": "httpbin-org-forms-post",
+  "goal": "Submit the pizza order",
+  "gold": "click:Submit order"
+ },
+ {
+  "page": "httpbin-org-forms-post",
+  "goal": "Add a delivery note: ring the bell twice",
+  "gold": "type_text:comments"
+ },
+ {
+  "page": "lite-duckduckgo-com-lite",
+  "goal": "Search the web for 'llama.cpp server'",
+  "gold": "type_text:q"
+ },
+ {
+  "page": "lite-duckduckgo-com-lite",
+  "goal": "Search DuckDuckGo for the weather in Utrecht",
+  "gold": "type_text:q"
+ },
+ {
+  "page": "news-ycombinator-com",
+  "goal": "Open the comments on 'Thank You HN: Six Years of Mathematics'",
+  "gold": "click:58 comments"
+ },
+ {
+  "page": "news-ycombinator-com",
+  "goal": "Show the newest stories on Hacker News",
+  "gold": "click:new"
+ },
+ {
+  "page": "news-ycombinator-com",
+  "goal": "See the Ask HN posts",
+  "gold": "click:ask"
+ },
+ {
+  "page": "news-ycombinator-com",
+  "goal": "Look at the job listings on Hacker News",
+  "gold": "click:jobs"
+ },
+ {
+  "page": "news-ycombinator-com",
+  "goal": "Log in to Hacker News",
+  "gold": "click:login"
+ },
+ {
+  "page": "news-ycombinator-com",
+  "goal": "Read the article 'A Better UTF-8 Automaton'",
+  "gold": "click:A Better UTF-8 Automaton"
+ },
+ {
+  "page": "news-ycombinator-com",
+  "goal": "Read the Xbox CLI story",
+  "gold": "click:Xbox CLI"
+ },
+ {
+  "page": "news-ycombinator-com",
+  "goal": "Submit a story to Hacker News",
+  "gold": "click:submit"
+ },
+ {
+  "page": "news-ycombinator-com",
+  "goal": "Open Hacker News",
+  "gold": "done"
+ },
+ {
+  "page": "nodejs-org-en",
+  "goal": "Download Node.js",
+  "gold": "click:Download|click:Get Node.js®"
+ },
+ {
+  "page": "nodejs-org-en",
+  "goal": "Read the Node.js blog",
+  "gold": "click:Blog"
+ },
+ {
+  "page": "nodejs-org-en",
+  "goal": "Close the security release banner",
+  "gold": "click:Close banner"
+ },
+ {
+  "page": "nodejs-org-en",
+  "goal": "Open the Node.js docs",
+  "gold": "click:Docs"
+ },
+ {
+  "page": "nodejs-org-en",
+  "goal": "Learn Node.js",
+  "gold": "click:Learn"
+ },
+ {
+  "page": "pypi-org-project-requests",
+  "goal": "Copy the pip install command for requests",
+  "gold": "click:Copy PIP instructions"
+ },
+ {
+  "page": "pypi-org-project-requests",
+  "goal": "Register a PyPI account",
+  "gold": "click:Register"
+ },
+ {
+  "page": "pypi-org-project-requests",
+  "goal": "Search PyPI for httpx",
+  "gold": "type_text:Type '/' to search projects"
+ },
+ {
+  "page": "pypi-org-project-requests",
+  "goal": "Log in to PyPI",
+  "gold": "click:Log in"
+ },
+ {
+  "page": "pypi-org-project-requests",
+  "goal": "Close the PyCharm discount banner",
+  "gold": "click:Close"
+ },
+ {
+  "page": "quotes-toscrape-com-login",
+  "goal": "Log in with the username alice",
+  "gold": "type_text:username"
+ },
+ {
+  "page": "quotes-toscrape-com-login",
+  "goal": "Go back to the quotes home page",
+  "gold": "click:Quotes to Scrape"
+ },
+ {
+  "page": "sqlite-org-index-html",
+  "goal": "Download SQLite",
+  "gold": "click:Download"
+ },
+ {
+  "page": "sqlite-org-index-html",
+  "goal": "Read the SQLite documentation",
+  "gold": "click:Documentation"
+ },
+ {
+  "page": "sqlite-org-index-html",
+  "goal": "Look up SQLite's JSON functions",
+  "gold": "click:JSON functions"
+ },
+ {
+  "page": "sqlite-org-index-html",
+  "goal": "Read the SQLite frequently asked questions",
+  "gold": "click:Frequently Asked Questions"
+ },
+ {
+  "page": "sqlite-org-index-html",
+  "goal": "Try SQLite in the browser",
+  "gold": "click:Try it live!"
+ },
+ {
+  "page": "sqlite-org-index-html",
+  "goal": "Read about window functions in SQLite",
+  "gold": "click:Window functions"
+ },
+ {
+  "page": "sqlite-org-index-html",
+  "goal": "Read the SQLite license",
+  "gold": "click:License"
+ },
+ {
+  "page": "sqlite-org-index-html",
+  "goal": "Open the SQLite home page",
+  "gold": "done"
+ },
+ {
+  "page": "sqlite-org-index-html",
+  "goal": "Look up the PostgreSQL documentation",
+  "gold": "navigate"
+ },
+ {
+  "page": "the-internet-herokuapp-com-login",
+  "goal": "Log in as tomsmith",
+  "gold": "type_text:username"
+ },
+ {
+  "page": "the-internet-herokuapp-com-login",
+  "goal": "Go to the home page of The Internet",
+  "gold": "click:The Internet: home"
+ },
+ {
+  "page": "www-apache-org",
+  "goal": "See the Apache projects",
+  "gold": "click:PROJECTS|click:SEE PROJECTS"
+ },
+ {
+  "page": "www-apache-org",
+  "goal": "Download Apache software",
+  "gold": "click:DOWNLOADS"
+ },
+ {
+  "page": "www-apache-org",
+  "goal": "Sponsor the Apache Software Foundation",
+  "gold": "click:SPONSOR"
+ },
+ {
+  "page": "www-bbc-com-news",
+  "goal": "Accept the cookies",
+  "gold": "click:Yes, I agree"
+ },
+ {
+  "page": "www-bbc-com-news",
+  "goal": "Read the BBC technology news",
+  "gold": "click:Technology"
+ },
+ {
+  "page": "www-bbc-com-news",
+  "goal": "Show BBC Sport",
+  "gold": "click:Sport"
+ },
+ {
+  "page": "www-bbc-com-news",
+  "goal": "Sign in to the BBC",
+  "gold": "click:Sign In"
+ },
+ {
+  "page": "www-bbc-com-news",
+  "goal": "Read news from Africa",
+  "gold": "click:Africa"
+ },
+ {
+  "page": "www-bbc-com-news",
+  "goal": "Open BBC Verify",
+  "gold": "click:BBC Verify"
+ },
+ {
+  "page": "www-debian-org",
+  "goal": "Download Debian",
+  "gold": "click:Download"
+ },
+ {
+  "page": "www-debian-org",
+  "goal": "Search the Debian site for apt",
+  "gold": "type_text:P"
+ },
+ {
+  "page": "www-debian-org",
+  "goal": "Open the Debian wiki",
+  "gold": "click:The Debian Wiki"
+ },
+ {
+  "page": "www-eff-org",
+  "goal": "Close the donation popup",
+  "gold": "click:Close"
+ },
+ {
+  "page": "www-eff-org",
+  "goal": "Donate to EFF",
+  "gold": "click:Donate to EFF|click:DONATE TODAY"
+ },
+ {
+  "page": "www-eff-org",
+  "goal": "Read about the issues EFF works on",
+  "gold": "click:Issues"
+ },
+ {
+  "page": "www-eff-org",
+  "goal": "Visit the EFF shop",
+  "gold": "click:Shop"
+ },
+ {
+  "page": "www-gov-uk",
+  "goal": "Reject the additional cookies",
+  "gold": "click:Reject additional cookies"
+ },
+ {
+  "page": "www-gov-uk",
+  "goal": "Accept the additional cookies",
+  "gold": "click:Accept additional cookies"
+ },
+ {
+  "page": "www-gov-uk",
+  "goal": "Search GOV.UK for passport renewal",
+  "gold": "type_text:keywords"
+ },
+ {
+  "page": "www-gutenberg-org",
+  "goal": "Search Project Gutenberg for Moby Dick",
+  "gold": "type_text:Search books"
+ },
+ {
+  "page": "www-gutenberg-org",
+  "goal": "See the most downloaded books",
+  "gold": "click:Frequently Downloaded"
+ },
+ {
+  "page": "www-gutenberg-org",
+  "goal": "Open the book Ödlan",
+  "gold": "click:Ödlan"
+ },
+ {
+  "page": "www-gutenberg-org",
+  "goal": "Browse the reading lists",
+  "gold": "click:Reading Lists"
+ },
+ {
+  "page": "www-gutenberg-org",
+  "goal": "Subscribe to the Project Gutenberg newsletter",
+  "gold": "click:Newsletter"
+ },
+ {
+  "page": "www-ietf-org",
+  "goal": "Read about IETF 129 in Berlin",
+  "gold": "click:IETF 129 Berlin"
+ },
+ {
+  "page": "www-ietf-org",
+  "goal": "Read the IETF news",
+  "gold": "click:News & blog"
+ },
+ {
+  "page": "www-ietf-org",
+  "goal": "Find information about IETF meetings",
+  "gold": "click:MEETINGS"
+ },
+ {
+  "page": "www-ietf-org",
+  "goal": "Open the search bar",
+  "gold": "click:Toggle search bar"
+ },
+ {
+  "page": "www-kernel-org",
+  "goal": "Read the kernel.org FAQ",
+  "gold": "click:FAQ"
+ },
+ {
+  "page": "www-kernel-org",
+  "goal": "Open the kernel releases page",
+  "gold": "click:Releases"
+ },
+ {
+  "page": "www-kernel-org",
+  "goal": "Contact kernel.org",
+  "gold": "click:Contact us"
+ },
+ {
+  "page": "www-kernel-org",
+  "goal": "Open the kernel git repositories",
+  "gold": "click:https://git.kernel.org/"
+ },
+ {
+  "page": "www-mozilla-org-en-us",
+  "goal": "Donate to Mozilla",
+  "gold": "click:Donate ♥"
+ },
+ {
+  "page": "www-mozilla-org-en-us",
+  "goal": "Stop the animation",
+  "gold": "click:Pause animation"
+ },
+ {
+  "page": "www-mozilla-org-en-us",
+  "goal": "Look at Mozilla's products",
+  "gold": "click:Products"
+ },
+ {
+  "page": "www-npmjs-com",
+  "goal": "Search npm for the package left-pad",
+  "gold": "wait"
+ },
+ {
+  "page": "www-npmjs-com",
+  "goal": "Open the npm home page",
+  "gold": "wait"
+ },
+ {
+  "page": "www-openbsd-org",
+  "goal": "Download OpenBSD",
+  "gold": "click:Download"
+ },
+ {
+  "page": "www-openbsd-org",
+  "goal": "Read the OpenBSD FAQ",
+  "gold": "click:FAQ"
+ },
+ {
+  "page": "www-openbsd-org",
+  "goal": "See what is new in OpenBSD 8.0",
+  "gold": "click:OpenBSD 8.0"
+ },
+ {
+  "page": "www-openbsd-org",
+  "goal": "Read the OpenBSD manual pages",
+  "gold": "click:Manual Pages"
+ },
+ {
+  "page": "www-openbsd-org",
+  "goal": "Read about OpenSSH",
+  "gold": "click:OpenSSH"
+ },
+ {
+  "page": "www-openbsd-org",
+  "goal": "Report a bug in OpenBSD",
+  "gold": "click:Reporting Problems"
+ },
+ {
+  "page": "www-openbsd-org",
+  "goal": "Check today's Hacker News front page",
+  "gold": "navigate"
+ },
+ {
+  "page": "www-openstreetmap-org",
+  "goal": "Find Utrecht Centraal on the map",
+  "gold": "type_text:Search"
+ },
+ {
+  "page": "www-openstreetmap-org",
+  "goal": "Zoom in on the map",
+  "gold": "click:Zoom In"
+ },
+ {
+  "page": "www-openstreetmap-org",
+  "goal": "Get directions between two places",
+  "gold": "click:Find directions between two points"
+ },
+ {
+  "page": "www-openstreetmap-org",
+  "goal": "Export map data",
+  "gold": "click:Export"
+ },
+ {
+  "page": "www-openstreetmap-org",
+  "goal": "Show the map legend",
+  "gold": "click:Legend"
+ },
+ {
+  "page": "www-openstreetmap-org",
+  "goal": "Sign up for OpenStreetMap",
+  "gold": "click:Sign Up"
+ },
+ {
+  "page": "www-postgresql-org",
+  "goal": "Download PostgreSQL",
+  "gold": "click:Download"
+ },
+ {
+  "page": "www-postgresql-org",
+  "goal": "Read the PostgreSQL 19 release announcement",
+  "gold": "click:PostgreSQL 19 Released!"
+ },
+ {
+  "page": "www-postgresql-org",
+  "goal": "Search the PostgreSQL site for vacuum",
+  "gold": "type_text:Search for..."
+ },
+ {
+  "page": "www-postgresql-org",
+  "goal": "Read the official PostgreSQL documentation",
+  "gold": "click:Documentation|click:official documentation"
+ },
+ {
+  "page": "www-python-org",
+  "goal": "Download Python",
+  "gold": "click:Downloads"
+ },
+ {
+  "page": "www-python-org",
+  "goal": "Search python.org for decorators",
+  "gold": "type_text:Search"
+ },
+ {
+  "page": "www-python-org",
+  "goal": "Read Python success stories",
+  "gold": "click:success-stories"
+ },
+ {
+  "page": "www-python-org",
+  "goal": "See upcoming Python events",
+  "gold": "click:Events"
+ },
+ {
+  "page": "www-python-org",
+  "goal": "Find a Python job",
+  "gold": "click:Python Job Board"
+ },
+ {
+  "page": "www-python-org",
+  "goal": "Donate to the Python Software Foundation",
+  "gold": "click:Donate"
+ },
+ {
+  "page": "www-rust-lang-org",
+  "goal": "Install Rust",
+  "gold": "click:Install|click:GET STARTED"
+ },
+ {
+  "page": "www-rust-lang-org",
+  "goal": "Try Rust in the browser playground",
+  "gold": "click:Playground"
+ },
+ {
+  "page": "www-rust-lang-org",
+  "goal": "Read the Rust blog",
+  "gold": "click:Blog"
+ },
+ {
+  "page": "www-rust-lang-org",
+  "goal": "Learn Rust",
+  "gold": "click:Learn"
+ },
+ {
+  "page": "www-rust-lang-org",
+  "goal": "Open the Go programming language website",
+  "gold": "navigate"
+ },
+ {
+  "page": "www-saucedemo-com",
+  "goal": "Log in as standard_user",
+  "gold": "type_text:Username"
+ },
+ {
+  "page": "www-theguardian-com-international",
+  "goal": "Read the Guardian's tech news",
+  "gold": "click:Tech"
+ },
+ {
+  "page": "www-theguardian-com-international",
+  "goal": "See the football news",
+  "gold": "click:Football"
+ },
+ {
+  "page": "www-theguardian-com-international",
+  "goal": "Close the banner",
+  "gold": "click:Close banner"
+ },
+ {
+  "page": "www-theguardian-com-international",
+  "goal": "Read about the climate crisis",
+  "gold": "click:Climate crisis"
+ },
+ {
+  "page": "www-theguardian-com-international",
+  "goal": "Do the Guardian puzzles",
+  "gold": "click:Puzzles"
+ },
+ {
+  "page": "www-w3-org",
+  "goal": "Read about web accessibility standards at W3C",
+  "gold": "click:accessibility"
+ },
+ {
+  "page": "www-w3-org",
+  "goal": "Sign in to W3C",
+  "gold": "click:Sign in"
+ },
+ {
+  "page": "www-w3-org",
+  "goal": "Visit the Japanese W3C site",
+  "gold": "click:日本語ホームページ Japanese website"
+ },
+ {
+  "page": "www-w3-org",
+  "goal": "Learn about the W3C's work on privacy",
+  "gold": "click:privacy"
+ },
+ {
+  "page": "www-weather-gov",
+  "goal": "Get the forecast for Denver, CO",
+  "gold": "type_text:inputstring|type_text:myfcst-location-input"
+ },
+ {
+  "page": "www-weather-gov",
+  "goal": "Look at the weather radar",
+  "gold": "click:RADAR"
+ },
+ {
+  "page": "www-weather-gov",
+  "goal": "See the active weather alerts",
+  "gold": "click:ACTIVE ALERTS"
+ },
+ {
+  "page": "www-weather-gov",
+  "goal": "Check the air quality",
+  "gold": "click:AIR QUALITY"
+ },
+ {
+  "page": "www-wikipedia-org",
+  "goal": "Read Wikipedia in German",
+  "gold": "click:Deutsch — Wikipedia*"
+ },
+ {
+  "page": "www-wikipedia-org",
+  "goal": "Search Wikipedia for Ada Lovelace",
+  "gold": "type_text:search"
+ },
+ {
+  "page": "www-wikipedia-org",
+  "goal": "Open Wiktionary",
+  "gold": "click:Wiktionary Free dictionary"
+ },
+ {
+  "page": "www-wikipedia-org",
+  "goal": "Open Wikivoyage",
+  "gold": "click:Wikivoyage Free travel guide"
+ },
+ {
+  "page": "www-wikipedia-org",
+  "goal": "Open the English Wikipedia",
+  "gold": "click:English — Wikipedia*"
+ }
+]

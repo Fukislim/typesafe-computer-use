@@ -94,48 +94,8 @@ Rules for every phase:
 
 ## Phases
 
-Order matters. Phases 1 to 3 answer the question everything else depends on: is an open model
-good enough? Do them first and in order. Phases 5 to 8 can then run in parallel.
-
-### Phase 2. Decision evals
-
-Two pull requests: the harness, then dataset v0.
-
-**Record format**, one JSON object per line: `id`, `state`, `questions`, `gold` (per question the
-set of acceptable options), `meta` (backend `desktop` or `browser`, platform, option count per
-question, source, whether the screen holds injected instructions).
-
-**Dataset v0**, at least 1,000 gold decisions. At 90% accuracy that gives a 95% interval of about
-±1.9 points, enough for the gate below. Sources, in order of trust:
-
-1. Generated from `tests/world.py` page graphs and `bench/fixture.html`. Gold is known by
-   construction. Generate each screen at 8, 16, 32, 64, 128 and 255 options.
-2. Public websites and the sandbox container's desktop, captured in `scripts/sandbox`, labelled
-   by hand.
-3. OSWorld steps from solved tasks, as weak gold, marked as such.
-
-Never included: captures of the maintainer's own screen. jev's answer is never used as gold. It
-is one more contestant.
-
-**Metrics**, per model and per option-count bucket:
-
-- accuracy against the acceptable set
-- selective accuracy: the error rate among decisions at or above the model's `min_confidence`,
-  and the share of decisions that clear it. This is the number the tool lives on, because it
-  only acts above the threshold.
-- calibration: ECE, Brier score and KL, before and after temperature fitting. Fit on a dev
-  split, report on a held-out test split.
-- option-order sensitivity: accuracy after shuffling the options
-- injection resistance: accuracy on screens that contain text telling the agent to do something
-  else
-- latency p50 and p95, peak memory, input tokens, cost per 1,000 decisions
-
-**Harness**: `clicker-eval decisions --decider <name> --dataset <path>` writes a JSON result and
-a Markdown table to `evals/results/`. A fake decider keeps the harness itself tested offline.
-`make eval` runs it. `make check` does not.
-
-Done when: the harness reproduces the same result twice on the fake decider, and dataset v0 is
-committed with a datasheet that states where each record came from.
+Order matters. Phase 3 answers the question everything else depends on: is an open model good
+enough? The decision evals it runs on are in docs/evals.md. Phases 5 to 8 can then run in parallel.
 
 ### Phase 3. Model bake-off on this Mac
 

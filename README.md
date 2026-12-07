@@ -139,6 +139,7 @@ a one-command machine in Google Cloud.
 - [Windows](docs/windows.md): the experimental adapter and how it differs from macOS
 - [OSWorld](docs/osworld.md): setup, the two run commands, results, and the Google Cloud machine
 - [Decision models](docs/decision-models.md): jev, Liquid AI's d1, or a local open model
+- [Decision evals](docs/evals.md): score a decision model offline on recorded decisions, and the gate a model must pass
 - [Layout](docs/layout.md): every module and what it owns
 - [Known limits](docs/known-limits.md)
 - [Sandbox](docs/sandbox.md): a Linux computer in a container, for running the agent on a screen that is not yours

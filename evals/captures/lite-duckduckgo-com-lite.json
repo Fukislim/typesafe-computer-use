@@ -1,0 +1,56 @@
+{
+ "url": "https://lite.duckduckgo.com/lite/",
+ "title": "DuckDuckGo Lite: Fast, Lightweight Private Search",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "input",
+   "role": "text",
+   "name": "q",
+   "x": 675,
+   "y": 101,
+   "w": 600,
+   "h": 40,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "input",
+   "role": "submit",
+   "name": "Search",
+   "x": 1022,
+   "y": 101,
+   "w": 85,
+   "h": 40,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 3.125166000017998,
+ "raw_count": 2,
+ "can_scroll": false,
+ "history_len": 21,
+ "field_count": 1,
+ "scroll_y": 0,
+ "scroll_max": 0,
+ "candidates": 3,
+ "below_fold": 0,
+ "text": [
+  {
+   "text": "DuckDuckGo",
+   "x": 8,
+   "y": 8,
+   "w": 1424,
+   "h": 131
+  }
+ ]
+}

@@ -1,0 +1,130 @@
+{
+ "url": "https://www.mozilla.org/en-US/",
+ "title": "Mozilla - Internet for people, not profit (US)",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "Donate ♥",
+   "x": 874,
+   "y": 26,
+   "w": 69,
+   "h": 19,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.mozillafoundation.org/?form=26-eoy-org-gen",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "button",
+   "role": "",
+   "name": "Close",
+   "x": 1397,
+   "y": 26,
+   "w": 24,
+   "h": 24,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "Products",
+   "x": 650,
+   "y": 79,
+   "w": 80,
+   "h": 23,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.mozilla.org/en-US/products/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "About us",
+   "x": 777,
+   "y": 79,
+   "w": 78,
+   "h": 23,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.mozilla.org/en-US/about/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "button",
+   "role": "",
+   "name": "Pause animation",
+   "x": 1325,
+   "y": 189,
+   "w": 136,
+   "h": 32,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "a",
+   "role": "",
+   "name": "Learn about us",
+   "x": 145,
+   "y": 634,
+   "w": 226,
+   "h": 38,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.mozilla.org/en-US/about/",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 5.135084000130519,
+ "raw_count": 6,
+ "can_scroll": true,
+ "history_len": 27,
+ "field_count": 0,
+ "scroll_y": 0,
+ "scroll_max": 6668,
+ "candidates": 105,
+ "below_fold": 60,
+ "text": [
+  {
+   "text": "Donate to Mozilla Foundation by Dec 31 –",
+   "x": 155,
+   "y": 16,
+   "w": 1114,
+   "h": 20
+  },
+  {
+   "text": "Welcome to Mozilla",
+   "x": 32,
+   "y": 221,
+   "w": 902,
+   "h": 256
+  },
+  {
+   "text": "From trustworthy tech to policies that defend your digital rights, we put you first — always.",
+   "x": 32,
+   "y": 493,
+   "w": 902,
+   "h": 60
+  }
+ ]
+}
