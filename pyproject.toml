@@ -7,6 +7,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 authors = [{ name = "Aaron Levin" }]
+maintainers = [{ name = "Fukislim" }]
 keywords = ["computer-use", "automation", "ocr", "typesafe", "macos", "windows", "agents"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -41,8 +42,8 @@ dependencies = [
 rapidocr = ["rapidocr==3.9.2", "onnxruntime==1.30.0"]
 
 [project.urls]
-Homepage = "https://github.com/awlevin/typesafe-computer-use"
-Issues = "https://github.com/awlevin/typesafe-computer-use/issues"
+Homepage = "https://github.com/Fukislim/typesafe-computer-use"
+Issues = "https://github.com/Fukislim/typesafe-computer-use/issues"
 
 [project.scripts]
 clicker = "typesafe_computer_use.cli:main"

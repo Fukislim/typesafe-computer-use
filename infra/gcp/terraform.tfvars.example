@@ -26,5 +26,5 @@ zone    = "us-central1-a"
 # billing_account           = "000000-000000-000000" # empty (the default) makes no budget
 # budget_usd                = 50
 
-# repo_url = "https://github.com/awlevin/typesafe-computer-use"
+# repo_url = "https://github.com/Fukislim/typesafe-computer-use"
 # repo_ref = "main"
