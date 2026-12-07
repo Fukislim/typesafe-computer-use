@@ -159,8 +159,6 @@ workflow are done. Left:
   then tags `v0.3.0` on `main`.
 - The eval page is `evals/results/README.md`, written by `clicker-eval report`; link it from
   the README once the Phase 3 results land.
-- Before 1.0: the writer's model names and endpoint options move from `CLICKER_WRITER_*`
-  variables onto the writer object, so the library reads no environment at all.
 - 1.0 when: the public API has gone one minor release without a breaking change, one open model
   is "supported", and the manual checks below have passed.
 

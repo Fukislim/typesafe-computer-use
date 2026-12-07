@@ -10,6 +10,7 @@ from PIL import Image
 
 from typesafe_computer_use import runner, writer
 from typesafe_computer_use.actions import Context
+from typesafe_computer_use.config import WriterSettings
 from typesafe_computer_use.events import Message
 from typesafe_computer_use.models import Field, Guidance, Popup
 from typesafe_computer_use.runner import RunConfig, RunState, hand_off, resolve
@@ -21,7 +22,8 @@ GOAL = "find the next upcoming bruno mars concert"
 class FakeWriter:
     """Stands in for the Anthropic client: records each request and replies with one JSON text block."""
 
-    def __init__(self, reply: dict):
+    def __init__(self, reply: dict, settings: WriterSettings | None = None):
+        self.settings = settings or WriterSettings()
         self.requests: list[dict] = []
         self.messages = SimpleNamespace(create=self._create)
         self._reply = {"focus": "", "question": "", **reply} if "answer" in reply else reply
@@ -40,9 +42,8 @@ def logged() -> tuple[list[str], runner.Log]:
     return lines, runner.Log(None, lambda event: lines.append(event.text) if isinstance(event, Message) else None)
 
 
-def test_the_answer_request_carries_the_capture_and_the_run(screen, make_item, monkeypatch):
-    monkeypatch.setenv("CLICKER_ANSWER_MODEL", "answer-model")
-    fake = FakeWriter({"achieved": True, "answer": " Sep 19, 2026 in Miami. "})
+def test_the_answer_request_carries_the_capture_and_the_run(screen, make_item):
+    fake = FakeWriter({"achieved": True, "answer": " Sep 19, 2026 in Miami. "}, WriterSettings(answer_model="answer-model"))
 
     answer = compose_answer(fake, GOAL, screen, [make_item(0, "SEP 19, 2026")], ["clicked 'TOUR'"], "the goal is achieved")
 
@@ -129,9 +130,8 @@ def test_the_capture_is_shrunk_to_the_edge_the_model_reads_and_left_intact():
     assert capture.size == (3456, 2234)
 
 
-def test_requests_without_a_capture_stay_text_only_on_the_writer_model(monkeypatch):
-    monkeypatch.setenv("CLICKER_WRITER_MODEL", "writer-model")
-    fake = FakeWriter({"ok": True, "url": "https://www.brunomars.com"})
+def test_requests_without_a_capture_stay_text_only_on_the_writer_model():
+    fake = FakeWriter({"ok": True, "url": "https://www.brunomars.com"}, WriterSettings(model="writer-model"))
 
     assert writer.compose_url(fake, GOAL, []) == "https://www.brunomars.com"
 

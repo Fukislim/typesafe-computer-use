@@ -4,8 +4,17 @@ from types import SimpleNamespace
 import pytest
 
 from typesafe_computer_use.calls import Calls, MeteredWriter
-from typesafe_computer_use.config import custom_writer_endpoint, load_dotenv, writer_base_url
-from typesafe_computer_use.writer import WriterError, checked, compose_url, make_writer, parse_json, provider, valid_url
+from typesafe_computer_use.config import WriterSettings, load_dotenv
+from typesafe_computer_use.writer import (
+    WriterError,
+    checked,
+    compose_url,
+    make_writer,
+    parse_json,
+    provider,
+    valid_url,
+    writer_from_env,
+)
 
 
 def test_dotenv_sets_only_missing_keys(tmp_path, monkeypatch):
@@ -33,17 +42,18 @@ def test_dotenv_missing_file_is_fine(tmp_path):
 )
 def test_the_writer_endpoint_accepts_any_of_its_spellings(given, expected, clean_env):
     clean_env.setenv("CLICKER_WRITER_BASE_URL", given)
-    assert writer_base_url() == expected
+    assert WriterSettings.from_env().base_url == expected
+    assert WriterSettings(base_url=given).base_url == expected
 
 
 def test_the_anthropic_base_url_is_left_to_the_sdk(clean_env):
     clean_env.setenv("ANTHROPIC_BASE_URL", "http://localhost:8081")
-    assert writer_base_url() is None
+    assert WriterSettings.from_env().base_url is None
 
 
 def test_an_endpoint_of_its_own_needs_no_key(clean_env, endpoint):
     clean_env.setenv("CLICKER_WRITER_BASE_URL", f"{endpoint.url}/v1/messages")
-    assert compose_url(make_writer(), "open example", []) == "https://example.com"
+    assert compose_url(writer_from_env(), "open example", []) == "https://example.com"
     (request,) = endpoint.seen
     assert request["path"] == "/v1/messages"
     assert request["headers"]["x-api-key"] == "not-needed"
@@ -54,7 +64,7 @@ def test_the_endpoint_key_goes_to_the_endpoint_and_no_anthropic_credential_does(
     clean_env.setenv("CLICKER_WRITER_API_KEY", "proxy-key")
     clean_env.setenv("ANTHROPIC_API_KEY", "sk-ant-real")
     clean_env.setenv("ANTHROPIC_AUTH_TOKEN", "oauth-real")
-    compose_url(make_writer(), "open example", [])
+    compose_url(writer_from_env(), "open example", [])
     headers = endpoint.seen[0]["headers"]
     assert headers["x-api-key"] == "proxy-key"
     assert headers["authorization"] == "Bearer proxy-key"
@@ -64,21 +74,40 @@ def test_the_endpoint_key_goes_to_the_endpoint_and_no_anthropic_credential_does(
 def test_a_bearer_token_still_goes_out_as_a_bearer_token(clean_env, endpoint):
     clean_env.setenv("ANTHROPIC_BASE_URL", endpoint.url)
     clean_env.setenv("ANTHROPIC_AUTH_TOKEN", "oauth-real")
-    compose_url(make_writer(), "open example", [])
+    compose_url(writer_from_env(), "open example", [])
     headers = endpoint.seen[0]["headers"]
     assert headers["authorization"] == "Bearer oauth-real"
     assert "x-api-key" not in headers
 
 
+def test_the_library_writer_reads_its_settings_and_no_environment(clean_env, endpoint):
+    for name, value in {
+        "CLICKER_WRITER_MODEL": "env-model",
+        "CLICKER_WRITER_API": "openai",
+        "ANTHROPIC_API_KEY": "sk-env",
+    }.items():
+        clean_env.setenv(name, value)
+    writer = make_writer(WriterSettings(base_url=endpoint.url, model="gemma3:4b"), api_key="mine")
+    assert compose_url(writer, "open example", []) == "https://example.com"
+    request = endpoint.seen[0]
+    assert (request["path"], request["body"]["model"], request["headers"]["x-api-key"]) == ("/v1/messages", "gemma3:4b", "mine")
+    assert make_writer() is None and make_writer(api_key="sk-mine") is not None
+
+
+def test_settings_refuse_an_unknown_api():
+    with pytest.raises(ValueError, match="must be one of"):
+        WriterSettings(api="grpc")
+
+
 def test_without_credentials_or_an_endpoint_there_is_no_writer(clean_env):
-    assert make_writer() is None
+    assert writer_from_env() is None
 
 
 def test_a_custom_endpoint_is_told_the_schema_in_the_prompt(clean_env, endpoint):
     clean_env.setenv("CLICKER_WRITER_BASE_URL", endpoint.url)
     endpoint.state["reply"] = 'Here you go:\n```json\n{"ok": true, "url": "https://example.com", "reason": "x"}\n```'
     # Metered, as the runner hands it out.
-    assert compose_url(MeteredWriter(make_writer(), Calls()), "open example", []) == "https://example.com"
+    assert compose_url(MeteredWriter(writer_from_env(), Calls()), "open example", []) == "https://example.com"
     assert '"required": ["ok", "url", "reason"]' in endpoint.seen[0]["body"]["system"]
     # Thinking on by default would spend the whole 200-token budget and leave no text.
     assert endpoint.seen[0]["body"]["thinking"] == {"type": "disabled"}
@@ -96,12 +125,12 @@ def test_a_custom_endpoint_is_told_the_schema_in_the_prompt(clean_env, endpoint)
 def test_the_endpoint_is_custom_whichever_variable_names_it(clean_env, env, custom):
     for name, value in env.items():
         clean_env.setenv(name, value)
-    assert custom_writer_endpoint() is custom
+    assert WriterSettings.from_env().custom is custom
 
 
 def test_anthropic_itself_gets_the_schema_only_through_output_config(clean_env, monkeypatch):
     clean_env.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
-    writer = make_writer()
+    writer = writer_from_env()
     sent = {}
 
     def create(**kwargs):
@@ -117,7 +146,7 @@ def test_anthropic_itself_gets_the_schema_only_through_output_config(clean_env, 
 
 def test_the_startup_line_leaves_credentials_out_of_the_url(clean_env):
     clean_env.setenv("CLICKER_WRITER_BASE_URL", "https://user:secret@proxy.example.com/v1/messages")
-    line = provider(make_writer())
+    line = provider(writer_from_env())
     assert line.startswith("https://proxy.example.com (anthropic API)  models:")
     assert "secret" not in line
 

@@ -45,6 +45,9 @@ EXPORTS = {
     "run": "runner",
     "Result": "session",
     "Session": "session",
+    "WriterSettings": "config",
+    "Writer": "writer",
+    "make_writer": "writer",
 }
 
 __all__ = [
@@ -75,8 +78,11 @@ __all__ = [
     "Subscriber",
     "SystemOne",
     "Tokens",
+    "Writer",
+    "WriterSettings",
     "act",
     "capture",
+    "make_writer",
     "perceive",
     "printer",
     "run",

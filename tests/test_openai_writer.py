@@ -3,8 +3,8 @@ import json
 import pytest
 
 from typesafe_computer_use.calls import Calls, MeteredWriter
-from typesafe_computer_use.config import writer_api, writer_base_url
-from typesafe_computer_use.writer import WriterError, compose_answer, compose_url, make_writer, parse_json
+from typesafe_computer_use.config import WriterSettings
+from typesafe_computer_use.writer import WriterError, compose_answer, compose_url, parse_json, writer_from_env
 
 ANSWER = '{"achieved": true, "answer": "Sep 19 in Miami.", "focus": "", "question": ""}'
 
@@ -18,7 +18,7 @@ def openai_env(clean_env, endpoint):
 
 def writer():
     """Metered, as the runner hands it out."""
-    return MeteredWriter(make_writer(), Calls())
+    return MeteredWriter(writer_from_env(), Calls())
 
 
 def test_a_request_goes_to_chat_completions_with_the_schema_and_only_the_endpoint_key(openai_env, endpoint):
@@ -49,14 +49,14 @@ def test_usage_comes_back_in_the_messages_shape_with_cached_tokens_apart(openai_
         "prompt_tokens_details": {"cached_tokens": 1000},
     }
     calls = Calls()
-    compose_url(MeteredWriter(make_writer(), calls), "open example", [])
+    compose_url(MeteredWriter(writer_from_env(), calls), "open example", [])
     (usage,) = calls.usage.values()
     assert (usage.requests, usage.input_tokens, usage.cached_input_tokens, usage.output_tokens) == (1, 200, 1000, 30)
 
 
 def test_an_endpoint_that_reports_no_usage_still_counts_the_request(openai_env, endpoint):
     calls = Calls()
-    compose_url(MeteredWriter(make_writer(), calls), "open example", [])
+    compose_url(MeteredWriter(writer_from_env(), calls), "open example", [])
     (usage,) = calls.usage.values()
     assert (usage.requests, usage.input_tokens, usage.cached_input_tokens, usage.output_tokens) == (1, 0, 0, 0)
 
@@ -153,20 +153,20 @@ def test_a_text_only_model_gets_the_screen_text_and_no_capture(openai_env, endpo
 def test_the_openai_endpoint_keeps_its_v1(clean_env, given, expected):
     clean_env.setenv("CLICKER_WRITER_API", "openai")
     clean_env.setenv("CLICKER_WRITER_BASE_URL", given)
-    assert writer_base_url() == expected
+    assert WriterSettings.from_env().base_url == expected
 
 
 def test_the_openai_api_needs_its_endpoint_named(clean_env):
     clean_env.setenv("CLICKER_WRITER_API", "openai")
     clean_env.setenv("OPENAI_BASE_URL", "https://api.openai.com/v1")  # never read: it may point anywhere
     with pytest.raises(ValueError, match="needs CLICKER_WRITER_BASE_URL"):
-        make_writer()
+        writer_from_env()
 
 
 def test_an_unknown_api_is_named_in_the_error(clean_env):
     clean_env.setenv("CLICKER_WRITER_API", "openai-compatible")
     with pytest.raises(ValueError, match="anthropic, openai"):
-        writer_api()
+        WriterSettings.from_env()
 
 
 @pytest.mark.parametrize(

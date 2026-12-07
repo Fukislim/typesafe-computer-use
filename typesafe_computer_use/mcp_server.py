@@ -23,7 +23,7 @@ from .extras import require
 from .perception import capture, perceive
 from .policy import Policy
 from .session import Session
-from .writer import make_writer
+from .writer import writer_from_env
 
 INSTRUCTIONS = (
     "Drives this computer toward a goal, one closed-list decision per step. Call inspect_screen to see "
@@ -121,6 +121,6 @@ def main(argv: list[str] | None = None) -> None:
         max_seconds=args.max_seconds,
     )
     session = Session(
-        decider, writer=make_writer(), browser=config.browser(), email=config.email(), policy=policy, runs=args.runs
+        decider, writer=writer_from_env(), browser=config.browser(), email=config.email(), policy=policy, runs=args.runs
     )
     build(Clicker(session, may_act=args.allow_act)).run("stdio")

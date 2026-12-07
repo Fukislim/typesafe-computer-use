@@ -26,7 +26,7 @@ from pathlib import Path
 
 from .. import config, deciders
 from ..decider import Decider
-from ..writer import make_writer, provider
+from ..writer import provider, writer_from_env
 from . import act
 from .cdp import Chrome
 from .decide import decide
@@ -174,7 +174,7 @@ def benchmark_loop(args: argparse.Namespace) -> int:
     goal = args.goal or TASK
 
     try:
-        writer = make_writer()
+        writer = writer_from_env()
     except ValueError as e:
         sys.exit(str(e))
     if writer is None:
