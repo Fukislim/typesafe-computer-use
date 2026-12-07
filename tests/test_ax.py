@@ -492,3 +492,44 @@ def test_a_real_copy_elsewhere_in_the_tree_is_still_kept_once():
     first = node("AXButton", "Share", frame=(10.0, 10.0, 60.0, 20.0), press=True)
     copy = node("AXButton", "Share", frame=(10.0, 10.0, 60.0, 20.0), press=True)
     assert labels(app(node("AXGroup", "Left", children=[first]), node("AXGroup", "Right", children=[copy])))[0] == ["Share"]
+
+
+def test_a_control_without_axpress_gets_no_ref_so_its_click_lands_on_the_pixel(screen, monkeypatch):
+    """A Chrome link lists only AXShowMenu and AXScrollToVisible, yet AXPress on it returns success and
+    does nothing. Only a control that offers AXPress is pressed through the tree."""
+    pressable, link = object(), object()
+    nodes = [
+        AxNode(role="AXButton", label="Share", x=400.0, y=50.0, w=60.0, h=20.0, pressable=True, ref=pressable),
+        AxNode(role="AXLink", label="More information", x=50.0, y=52.0, w=120.0, h=20.0, pressable=False, ref=link),
+    ]
+    monkeypatch.setattr(desktop, "actionable_elements", lambda pid, w, h: (nodes, [], False))
+    monkeypatch.setattr(perception, "ocr", lambda screen, budget, goal, *_: [])
+    live = replace(screen, pid=123, image=busy_page(screen.image.size))
+    items = perception.perceive(live, 255, "goal")
+    by_text = {it.text: it.index for it in items}
+    assert live.ax_refs == {by_text["Share"]: pressable}
+
+
+def test_a_link_inside_a_sentence_stays_its_own_item(screen, monkeypatch):
+    """A link clicked where it is drawn must not take the box of the sentence around it: the click
+    would aim at the sentence's centre, and the item would read as the whole sentence."""
+    nodes = [AxNode(role="AXLink", label="iMac Pro", x=230.0, y=52.0, w=60.0, h=16.0, pressable=False, ref=object())]
+    monkeypatch.setattr(desktop, "actionable_elements", lambda pid, w, h: (nodes, [], False))
+    sentence = Item(0, "Not to be confused with iMac Pro or MacBook Pro.", 0.9, 100.0, 102.0, 900.0, 136.0)
+    monkeypatch.setattr(perception, "ocr", lambda screen, budget, goal, *_: [sentence])
+    live = replace(screen, pid=123, image=busy_page(screen.image.size))
+    items = perception.perceive(live, 255, "goal")
+    assert sorted((it.text, it.source) for it in items) == [
+        ("Not to be confused with iMac Pro or MacBook Pro.", "ocr"),
+        ("iMac Pro", "ax"),
+    ]
+
+
+def test_a_link_still_merges_with_its_own_ocr_text(screen, monkeypatch):
+    nodes = [AxNode(role="AXLink", label="iMac Pro", x=230.0, y=52.0, w=60.0, h=16.0, pressable=False, ref=object())]
+    monkeypatch.setattr(desktop, "actionable_elements", lambda pid, w, h: (nodes, [], False))
+    own_text = Item(0, "iMac Pro", 0.9, 462.0, 106.0, 578.0, 134.0)
+    monkeypatch.setattr(perception, "ocr", lambda screen, budget, goal, *_: [own_text])
+    live = replace(screen, pid=123, image=busy_page(screen.image.size))
+    items = perception.perceive(live, 255, "goal")
+    assert [(it.text, it.source) for it in items] == [("iMac Pro", "ax+ocr")]

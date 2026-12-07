@@ -111,9 +111,16 @@ def perceive(
         nodes = [node for node in nodes if node not in blank]
         hidden = hidden + blank
         controls = to_ax_items(nodes, screen.scale)
-    merged = merge_with_origins([block for block in blocks if not in_field(block, screen)], controls, budget)
+    clicked = {origin for origin, node in enumerate(nodes) if not node.pressable}
+    merged = merge_with_origins([block for block in blocks if not in_field(block, screen)], controls, budget, clicked)
     screen.ax_refs.clear()
-    screen.ax_refs.update({it.index: nodes[origin].ref for it, origin in merged if origin is not None and nodes[origin].ref})
+    screen.ax_refs.update(
+        {
+            it.index: nodes[origin].ref
+            for it, origin in merged
+            if origin is not None and origin not in clicked and nodes[origin].ref
+        }
+    )
     screen.covered.clear()
     screen.covered.update(
         {it.index: nodes[origin].covered_by for it, origin in merged if origin is not None and nodes[origin].covered_by}
@@ -641,11 +648,17 @@ def merge_sources(ocr_items: list[Item], ax_items: list[Item], budget: int = MAX
     return [it for it, _ in merge_with_origins(ocr_items, ax_items, budget)]
 
 
-def merge_with_origins(ocr_items: list[Item], ax_items: list[Item], budget: int = MAX_OPTIONS) -> list[tuple[Item, int | None]]:
+def merge_with_origins(
+    ocr_items: list[Item], ax_items: list[Item], budget: int = MAX_OPTIONS, clicked: set[int] | frozenset[int] = frozenset()
+) -> list[tuple[Item, int | None]]:
     """The merge, each item paired with the position of the control it came from, or None for plain text.
 
     The pairing survives the budget cut and the renumbering, which is the only way back from a
     final item to the accessibility element behind it.
+
+    `clicked` holds the positions of controls without AXPress, which are clicked where they are
+    drawn. Such a control merges only with its own text, never with a line that merely contains
+    its label: the merged item takes the line's box, so the click would aim at the line's centre.
     """
     taken: set[int] = set()
     merged: list[tuple[Item, int | None]] = []
@@ -655,7 +668,8 @@ def merge_with_origins(ocr_items: list[Item], ax_items: list[Item], budget: int 
             if i in taken:
                 continue
             overlap = box_overlap(control, block)
-            if overlap >= best_overlap and texts_match(control.text, block.text):
+            aimed = origin not in clicked or names_itself(block, control)
+            if overlap >= best_overlap and aimed and texts_match(control.text, block.text):
                 best, best_overlap = i, overlap
         if best is None:
             merged.append((control, origin))
@@ -668,6 +682,17 @@ def merge_with_origins(ocr_items: list[Item], ax_items: list[Item], budget: int 
     kept = [merged[i] for i in kept_by_budget([it for it, _ in merged], budget)]
     order = reading_order([it for it, _ in kept])
     return [(replace(kept[j][0], index=i), kept[j][1]) for i, j in enumerate(order)]
+
+
+def names_itself(block: Item, control: Item) -> bool:
+    """The block's centre falls on the control, and at least half the block lies inside it."""
+    cx, cy = block.center
+    if not (control.x1 <= cx <= control.x2 and control.y1 <= cy <= control.y2):
+        return False
+    wide = min(block.x2, control.x2) - max(block.x1, control.x1)
+    tall = min(block.y2, control.y2) - max(block.y1, control.y1)
+    area = (block.x2 - block.x1) * (block.y2 - block.y1)
+    return area > 0 and wide * tall >= MIN_BOX_OVERLAP * area
 
 
 def is_icon(block: Item, controls: list[Item]) -> bool:
