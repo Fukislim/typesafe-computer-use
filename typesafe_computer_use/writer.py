@@ -157,11 +157,13 @@ def parse_json(text: str) -> dict:
 def checked(data: dict, properties: dict) -> dict:
     """The reply with each field of its schema's type. Anthropic enforces the schema itself; another
     endpoint may leave a field out or send a string where a flag belongs. A flag decides what happens
-    next, so one missing is an error. A missing string is empty, which every caller reads as nothing
-    to type, open, or say."""
-    out = dict(data)
+    next, so one missing is an error. A missing or null string is empty, which every caller reads as nothing
+    to type, open, or say. A small model sometimes answers inside a copy of the schema it was shown,
+    so a reply with none of the fields is read from its `properties`."""
+    inner = data.get("properties")
+    out = dict(inner if isinstance(inner, dict) and not set(properties) & set(data) else data)
     for name, spec in properties.items():
-        if spec["type"] == "string" and name not in out:
+        if spec["type"] == "string" and out.get(name) is None:
             out[name] = ""
         if not isinstance(out.get(name), {"boolean": bool, "string": str}[spec["type"]]):
             raise WriterError(f"the writer's reply has no {spec['type']} {name!r}: {json.dumps(data)[:400]}")

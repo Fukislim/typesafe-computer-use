@@ -5,7 +5,7 @@ import pytest
 
 from typesafe_computer_use.calls import Calls, MeteredWriter
 from typesafe_computer_use.config import custom_writer_endpoint, load_dotenv, writer_base_url
-from typesafe_computer_use.writer import WriterError, compose_url, make_writer, parse_json, provider, valid_url
+from typesafe_computer_use.writer import WriterError, checked, compose_url, make_writer, parse_json, provider, valid_url
 
 
 def test_dotenv_sets_only_missing_keys(tmp_path, monkeypatch):
@@ -132,6 +132,22 @@ def test_the_startup_line_leaves_credentials_out_of_the_url(clean_env):
 )
 def test_the_writer_reply_is_read_whether_or_not_it_came_plain(reply, expected):
     assert parse_json(reply) == expected
+
+
+FILL = {"fill": {"type": "boolean"}, "text": {"type": "string"}}
+
+
+def test_a_reply_wrapped_in_the_schema_it_was_shown_is_read_from_inside():
+    echoed = {"type": "object", "properties": {"fill": True, "text": "canal cruise"}, "required": ["fill", "text"]}
+    assert checked(echoed, FILL) == {"fill": True, "text": "canal cruise"}
+    with pytest.raises(WriterError, match="no boolean 'fill'"):
+        checked({"type": "object", "properties": {"fill": {"type": "boolean"}}}, FILL)
+
+
+def test_a_null_string_reads_as_empty_and_a_null_flag_does_not():
+    assert checked({"fill": True, "text": None}, FILL) == {"fill": True, "text": ""}
+    with pytest.raises(WriterError, match="no boolean 'fill'"):
+        checked({"fill": None, "text": "x"}, FILL)
 
 
 def test_a_reply_without_any_json_says_so():
