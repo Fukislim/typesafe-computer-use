@@ -34,6 +34,12 @@ typesafe_computer_use/
     a11y.py       the Ubuntu accessibility tree OSWorld returns, in AX terms
     ocr.py        the OCR backends a run names
     results.py    each task's score, steps, time, and tokens, for `scripts/osworld results`
+  evals/          the decision evals (see [decision evals](evals.md)); never imported by the loop
+    scenarios.py  the hand-written screens, goals and right moves the generated set comes from
+    generate.py   expands each scenario to every size, plus an injected variant, through the real decide()
+    capture.py    snapshots real pages in the sandbox, and builds labelled browser records from them
+    harness.py    runs a decision model over records, scores answers, fits thresholds, bootstraps
+    cli.py        `clicker-eval run` and `clicker-eval report`
   browser/        the browser backend (see [browser backend](browser-backend.md)), opt-in and independent of macos.py
     cdp.py        the only module that touches the browser        (platform adapter)
     perceive.py   DOM collection: ordered elements, click points, occlusion

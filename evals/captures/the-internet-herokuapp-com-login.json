@@ -1,0 +1,130 @@
+{
+ "url": "https://the-internet.herokuapp.com/login",
+ "title": "The Internet",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "The Internet: home",
+   "x": 98,
+   "y": 35,
+   "w": 196,
+   "h": 70,
+   "in_view": true,
+   "covered": false,
+   "href": "https://the-internet.herokuapp.com/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "input",
+   "role": "text",
+   "name": "username",
+   "x": 471,
+   "y": 350,
+   "w": 469,
+   "h": 32,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "input",
+   "role": "password",
+   "name": "password",
+   "x": 471,
+   "y": 413,
+   "w": 469,
+   "h": 32,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": true
+  },
+  {
+   "index": 3,
+   "tag": "button",
+   "role": "",
+   "name": "Login",
+   "x": 318,
+   "y": 473,
+   "w": 164,
+   "h": 59,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "a",
+   "role": "",
+   "name": "Elemental Selenium",
+   "x": 707,
+   "y": 599,
+   "w": 123,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://elementalselenium.com/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "a",
+   "role": "",
+   "name": "Sauce Labs",
+   "x": 834,
+   "y": 599,
+   "w": 71,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://saucelabs.com/",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 3.6224170000878075,
+ "raw_count": 6,
+ "can_scroll": false,
+ "history_len": 33,
+ "field_count": 1,
+ "scroll_y": 0,
+ "scroll_max": 0,
+ "candidates": 11,
+ "below_fold": 1,
+ "text": [
+  {
+   "text": "Login Page",
+   "x": 236,
+   "y": 139,
+   "w": 968,
+   "h": 52
+  },
+  {
+   "text": "This is where you can log into the secure area. Enter tomsmith for the username and SuperSecretPassword! for the password. If the information is wrong you should see error messages.",
+   "x": 236,
+   "y": 209,
+   "w": 968,
+   "h": 97
+  },
+  {
+   "text": "Powered by and",
+   "x": 514,
+   "y": 592,
+   "w": 411,
+   "h": 14
+  }
+ ]
+}

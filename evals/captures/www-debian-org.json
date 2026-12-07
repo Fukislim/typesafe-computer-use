@@ -1,0 +1,210 @@
+{
+ "url": "https://www.debian.org/",
+ "title": "Debian -- The Universal Operating System",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "input",
+   "role": "text",
+   "name": "P",
+   "x": 1289,
+   "y": 12,
+   "w": 129,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "input",
+   "role": "submit",
+   "name": "Search",
+   "x": 1386,
+   "y": 12,
+   "w": 58,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "Bits from Debian",
+   "x": 76,
+   "y": 26,
+   "w": 47,
+   "h": 53,
+   "in_view": true,
+   "covered": false,
+   "href": "https://bits.debian.org/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "Micronews from Debian",
+   "x": 143,
+   "y": 26,
+   "w": 89,
+   "h": 53,
+   "in_view": true,
+   "covered": false,
+   "href": "https://micronews.debian.org/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "a",
+   "role": "",
+   "name": "The Planet of Debian",
+   "x": 217,
+   "y": 26,
+   "w": 60,
+   "h": 53,
+   "in_view": true,
+   "covered": false,
+   "href": "https://planet.debian.org/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "a",
+   "role": "",
+   "name": "The Debian Wiki",
+   "x": 270,
+   "y": 26,
+   "w": 45,
+   "h": 53,
+   "in_view": true,
+   "covered": false,
+   "href": "https://wiki.debian.org/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "a",
+   "role": "",
+   "name": "Debian Home",
+   "x": 26,
+   "y": 38,
+   "w": 50,
+   "h": 76,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.debian.org/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 7,
+   "tag": "a",
+   "role": "",
+   "name": "Download",
+   "x": 1069,
+   "y": 681,
+   "w": 356,
+   "h": 72,
+   "in_view": true,
+   "covered": false,
+   "href": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 8,
+   "tag": "a",
+   "role": "",
+   "name": "Other downloads",
+   "x": 1069,
+   "y": 744,
+   "w": 671,
+   "h": 23,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.debian.org/distrib",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 15.820125000118423,
+ "raw_count": 9,
+ "can_scroll": true,
+ "history_len": 18,
+ "field_count": 1,
+ "scroll_y": 0,
+ "scroll_max": 1321,
+ "candidates": 47,
+ "below_fold": 29,
+ "text": [
+  {
+   "text": "Debian",
+   "x": 0,
+   "y": 77,
+   "w": 1425,
+   "h": 130
+  },
+  {
+   "text": "The Community",
+   "x": 21,
+   "y": 268,
+   "w": 671,
+   "h": 27
+  },
+  {
+   "text": "The Operating System",
+   "x": 734,
+   "y": 268,
+   "w": 671,
+   "h": 27
+  },
+  {
+   "text": "Debian is a Community of People!",
+   "x": 25,
+   "y": 323,
+   "w": 662,
+   "h": 23
+  },
+  {
+   "text": "Debian is a complete Free Operating System!",
+   "x": 738,
+   "y": 323,
+   "w": 662,
+   "h": 23
+  },
+  {
+   "text": "DC26 Group Photo",
+   "x": 81,
+   "y": 375,
+   "w": 115,
+   "h": 18
+  },
+  {
+   "text": "MiniDebConf Hamburg 2026",
+   "x": 752,
+   "y": 375,
+   "w": 171,
+   "h": 18
+  },
+  {
+   "text": "MiniDebConf Campinas 2026",
+   "x": 1422,
+   "y": 375,
+   "w": 176,
+   "h": 18
+  }
+ ]
+}

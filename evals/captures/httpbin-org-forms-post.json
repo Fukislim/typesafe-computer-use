@@ -1,0 +1,312 @@
+{
+ "url": "https://httpbin.org/forms/post",
+ "title": "",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "input",
+   "role": "text",
+   "name": "custname",
+   "x": 206,
+   "y": 27,
+   "w": 177,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "input",
+   "role": "tel",
+   "name": "custtel",
+   "x": 171,
+   "y": 64,
+   "w": 177,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "input",
+   "role": "email",
+   "name": "custemail",
+   "x": 200,
+   "y": 101,
+   "w": 177,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "input",
+   "role": "radio",
+   "name": "size",
+   "x": 36,
+   "y": 176,
+   "w": 13,
+   "h": 13,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "input",
+   "role": "radio",
+   "name": "size",
+   "x": 36,
+   "y": 212,
+   "w": 13,
+   "h": 13,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "input",
+   "role": "radio",
+   "name": "size",
+   "x": 36,
+   "y": 248,
+   "w": 13,
+   "h": 13,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "input",
+   "role": "checkbox",
+   "name": "topping",
+   "x": 35,
+   "y": 336,
+   "w": 13,
+   "h": 13,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 7,
+   "tag": "input",
+   "role": "checkbox",
+   "name": "topping",
+   "x": 35,
+   "y": 372,
+   "w": 13,
+   "h": 13,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 8,
+   "tag": "input",
+   "role": "checkbox",
+   "name": "topping",
+   "x": 35,
+   "y": 408,
+   "w": 13,
+   "h": 13,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 9,
+   "tag": "input",
+   "role": "checkbox",
+   "name": "topping",
+   "x": 35,
+   "y": 444,
+   "w": 13,
+   "h": 13,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 10,
+   "tag": "input",
+   "role": "time",
+   "name": "delivery",
+   "x": 217,
+   "y": 510,
+   "w": 104,
+   "h": 24,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 11,
+   "tag": "textarea",
+   "role": "",
+   "name": "comments",
+   "x": 242,
+   "y": 556,
+   "w": 182,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 12,
+   "tag": "button",
+   "role": "",
+   "name": "Submit order",
+   "x": 54,
+   "y": 605,
+   "w": 92,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 4.208000000062384,
+ "raw_count": 13,
+ "can_scroll": false,
+ "history_len": 20,
+ "field_count": 4,
+ "scroll_y": 0,
+ "scroll_max": 0,
+ "candidates": 13,
+ "below_fold": 0,
+ "text": [
+  {
+   "text": "Customer name:",
+   "x": 8,
+   "y": 17,
+   "w": 286,
+   "h": 17
+  },
+  {
+   "text": "Telephone:",
+   "x": 8,
+   "y": 54,
+   "w": 252,
+   "h": 17
+  },
+  {
+   "text": "E-mail address:",
+   "x": 8,
+   "y": 91,
+   "w": 281,
+   "h": 17
+  },
+  {
+   "text": "Pizza Size",
+   "x": 24,
+   "y": 127,
+   "w": 70,
+   "h": 18
+  },
+  {
+   "text": "Small",
+   "x": 24,
+   "y": 169,
+   "w": 62,
+   "h": 17
+  },
+  {
+   "text": "Medium",
+   "x": 24,
+   "y": 205,
+   "w": 79,
+   "h": 17
+  },
+  {
+   "text": "Large",
+   "x": 24,
+   "y": 241,
+   "w": 62,
+   "h": 17
+  },
+  {
+   "text": "Pizza Toppings",
+   "x": 24,
+   "y": 287,
+   "w": 102,
+   "h": 18
+  },
+  {
+   "text": "Bacon",
+   "x": 24,
+   "y": 328,
+   "w": 65,
+   "h": 17
+  },
+  {
+   "text": "Extra Cheese",
+   "x": 24,
+   "y": 364,
+   "w": 109,
+   "h": 17
+  },
+  {
+   "text": "Onion",
+   "x": 24,
+   "y": 400,
+   "w": 64,
+   "h": 17
+  },
+  {
+   "text": "Mushroom",
+   "x": 24,
+   "y": 436,
+   "w": 94,
+   "h": 17
+  },
+  {
+   "text": "Preferred delivery time:",
+   "x": 8,
+   "y": 501,
+   "w": 261,
+   "h": 17
+  },
+  {
+   "text": "Delivery instructions:",
+   "x": 8,
+   "y": 560,
+   "w": 325,
+   "h": 17
+  }
+ ]
+}

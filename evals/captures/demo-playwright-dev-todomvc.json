@@ -1,0 +1,114 @@
+{
+ "url": "https://demo.playwright.dev/todomvc/#/",
+ "title": "React • TodoMVC",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "real TodoMVC app.",
+   "x": 879,
+   "y": 21,
+   "w": 120,
+   "h": 16,
+   "in_view": true,
+   "covered": false,
+   "href": "https://todomvc.com/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "input",
+   "role": "text",
+   "name": "What needs to be done?",
+   "x": 720,
+   "y": 207,
+   "w": 550,
+   "h": 66,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "Remo H. Jansen",
+   "x": 746,
+   "y": 330,
+   "w": 74,
+   "h": 11,
+   "in_view": true,
+   "covered": false,
+   "href": "http://github.com/remojansen/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "TodoMVC",
+   "x": 736,
+   "y": 350,
+   "w": 44,
+   "h": 11,
+   "in_view": true,
+   "covered": false,
+   "href": "http://todomvc.com/",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 3.3727909999470285,
+ "raw_count": 4,
+ "can_scroll": false,
+ "history_len": 35,
+ "field_count": 1,
+ "scroll_y": 0,
+ "scroll_max": 0,
+ "candidates": 4,
+ "below_fold": 0,
+ "text": [
+  {
+   "text": "This is just a demo of TodoMVC for testing, not the",
+   "x": 445,
+   "y": 0,
+   "w": 550,
+   "h": 45
+  },
+  {
+   "text": "todos",
+   "x": 445,
+   "y": 87,
+   "w": 550,
+   "h": 20
+  },
+  {
+   "text": "Double-click to edit a todo",
+   "x": 445,
+   "y": 305,
+   "w": 550,
+   "h": 10
+  },
+  {
+   "text": "Created by",
+   "x": 445,
+   "y": 325,
+   "w": 550,
+   "h": 10
+  },
+  {
+   "text": "Part of",
+   "x": 445,
+   "y": 345,
+   "w": 550,
+   "h": 10
+  }
+ ]
+}

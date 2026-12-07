@@ -1,0 +1,99 @@
+{
+ "url": "https://www.saucedemo.com/",
+ "title": "Swag Labs",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "input",
+   "role": "text",
+   "name": "Username",
+   "x": 720,
+   "y": 174,
+   "w": 292,
+   "h": 39,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "input",
+   "role": "password",
+   "name": "Password",
+   "x": 720,
+   "y": 228,
+   "w": 292,
+   "h": 39,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": true
+  },
+  {
+   "index": 2,
+   "tag": "input",
+   "role": "submit",
+   "name": "Login",
+   "x": 720,
+   "y": 327,
+   "w": 292,
+   "h": 49,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 3.851499999882435,
+ "raw_count": 3,
+ "can_scroll": false,
+ "history_len": 34,
+ "field_count": 1,
+ "scroll_y": 0,
+ "scroll_max": 0,
+ "candidates": 4,
+ "below_fold": 0,
+ "text": [
+  {
+   "text": "Swag Labs",
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 108
+  },
+  {
+   "text": "standard_user locked_out_user problem_user performance_glitch_user error_user visual_user",
+   "x": 330,
+   "y": 413,
+   "w": 390,
+   "h": 207
+  },
+  {
+   "text": "secret_sauce",
+   "x": 720,
+   "y": 413,
+   "w": 390,
+   "h": 207
+  },
+  {
+   "text": "Accepted usernames are:",
+   "x": 330,
+   "y": 434,
+   "w": 390,
+   "h": 20
+  },
+  {
+   "text": "Password for all users:",
+   "x": 720,
+   "y": 434,
+   "w": 390,
+   "h": 20
+  }
+ ]
+}

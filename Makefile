@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help check lint test run build clean
+.PHONY: help check lint test eval run build clean
 
 help: ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -12,6 +12,13 @@ lint: ## ruff lint and format check
 
 test: ## the offline test suite
 	uv run pytest -q
+
+eval: ## score the decision model in CLICKER_DECIDER as NAME=<name> on dev, test and shuffled test, then report
+	@test -n "$(NAME)" || { echo "usage: make eval NAME=<model name>"; exit 2; }
+	uv run clicker-eval run $(NAME) --split dev
+	uv run clicker-eval run $(NAME) --split test
+	uv run clicker-eval run $(NAME) --split test --shuffled
+	uv run clicker-eval report
 
 run: ## run clicker with ARGS="goal ..." (takes over this machine's screen and input)
 	uv run clicker $(ARGS)

@@ -48,6 +48,7 @@ Issues = "https://github.com/Fukislim/typesafe-computer-use/issues"
 clicker = "typesafe_computer_use.cli:main"
 clicker-inspect = "typesafe_computer_use.cli:inspect"
 clicker-bench = "typesafe_computer_use.browser.bench:main"
+clicker-eval = "typesafe_computer_use.evals.cli:main"
 
 [dependency-groups]
 dev = ["pytest==9.1.1", "ruff==0.16.8"]
@@ -67,13 +68,20 @@ extend-exclude = [".agents", ".claude", ".private"]  # local agent folders: work
 [tool.ruff.format]
 # Copies of OSWorld's runners, kept line for line with upstream so that taking an OSWorld update
 # is a re-copy: formatting them would bury the few jev changes in a diff of the whole file.
-exclude = ["osworld_overlay/scripts/python/run_multienv_jev.py", "osworld_overlay/scripts/python/run_multienv_luna.py"]
+# The scenario table reads as one screen per scenario; formatting would spread each over a dozen lines.
+exclude = [
+    "osworld_overlay/scripts/python/run_multienv_jev.py",
+    "osworld_overlay/scripts/python/run_multienv_luna.py",
+    "typesafe_computer_use/evals/scenarios.py",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
+# Screens as apps write them, en dashes and all.
+"typesafe_computer_use/evals/scenarios.py" = ["RUF001"]
 # Only what OSWorld's own code in that copy trips at the pinned commit; every other rule still
 # checks the jev changes. An OSWorld update may add a code here, and nothing else.
 "osworld_overlay/scripts/python/run_multienv_jev.py" = [
