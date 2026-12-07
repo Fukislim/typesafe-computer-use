@@ -34,11 +34,11 @@ a harness one. Every stop rule in the loop was found or fixed that way.
 ## Before a pull request
 
 ```
-uv run ruff check . && uv run ruff format .
-uv run pytest -q
+uv run ruff format .
+make check
 ```
 
-CI runs the same on macOS, and the tests again on Linux: they are pure logic, and
+`make` lists every target. CI runs the same on macOS, and the tests again on Linux: they are pure logic, and
 `tests/conftest.py` stands in for the platform modules where they cannot be installed. A third job
 checks `infra/gcp` (format, validation, and `terraform test` against mock providers) and
 `scripts/osworld-gcp`, with no cloud credentials.
