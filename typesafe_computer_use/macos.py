@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -472,13 +473,23 @@ def actionable_elements(pid: int, display_w_pt: float, display_h_pt: float) -> t
         return found._replace(frame=(x - ox, y - oy, w, h))
 
     window = _ax_attr(app, AS.kAXFocusedWindowAttribute)
-    if window is None:
-        return walk_actionable(app, _ax_children, attrs, _ax_actions, display_w_pt, display_h_pt)
-    bar = _ax_attr(app, AS.kAXMenuBarAttribute)
-    menus = [kid for kid in _ax_children(app) if _ax_attrs(kid).role == "AXMenu"]
-    roots = [window, *([bar] if bar is not None else []), *menus]
+    children = _ax_children
+    if window is not None:
+        bar = _ax_attr(app, AS.kAXMenuBarAttribute)
+        menus = [kid for kid in _ax_children(app) if _ax_attrs(kid).role == "AXMenu"]
+        roots = [window, *([bar] if bar is not None else []), *menus]
 
-    def children(element):
-        return roots if element is app else _ax_children(element)
+        def children(element):
+            return roots if element is app else _ax_children(element)
 
-    return walk_actionable(app, children, attrs, _ax_actions, display_w_pt, display_h_pt)
+    found, offscreen, capped = walk_actionable(app, children, attrs, _ax_actions, display_w_pt, display_h_pt)
+    return [_with_url(node) for node in found], offscreen, capped
+
+
+def _with_url(node: AxNode) -> AxNode:
+    """A link with where it goes, read from AXURL: two links to one page are one place to go."""
+    if node.role != "AXLink":
+        return node
+    url = _ax_attr(node.ref, AS.kAXURLAttribute)
+    text = url.absoluteString() if hasattr(url, "absoluteString") else url
+    return replace(node, url=str(text)) if text else node

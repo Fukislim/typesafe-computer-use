@@ -533,3 +533,73 @@ def test_a_link_still_merges_with_its_own_ocr_text(screen, monkeypatch):
     live = replace(screen, pid=123, image=busy_page(screen.image.size))
     items = perception.perceive(live, 255, "goal")
     assert [(it.text, it.source) for it in items] == [("iMac Pro", "ax+ocr")]
+
+
+# ------------------------------------------------------------------ links to one place
+
+
+def links_to(*pairs):
+    """AXLinks side by side on one row, each (label, url), not pressable as Chrome's are."""
+    return [
+        AxNode(role="AXLink", label=label, x=50.0 + 150.0 * i, y=52.0, w=120.0, h=16.0, pressable=False, ref=object(), url=url)
+        for i, (label, url) in enumerate(pairs)
+    ]
+
+
+def perceived(screen, monkeypatch, nodes):
+    monkeypatch.setattr(desktop, "actionable_elements", lambda pid, w, h: (nodes, [], False))
+    monkeypatch.setattr(perception, "ocr", lambda screen, budget, goal, *_: [])
+    return perception.perceive(replace(screen, pid=123, image=busy_page(screen.image.size)), 255, "goal")
+
+
+def test_two_links_to_the_same_page_are_one_item(screen, monkeypatch):
+    """On Wikipedia "Philosophy" and "> Philosophy" split the vote 33/33: one destination, one option."""
+    wiki = "https://en.wikipedia.org/wiki/Philosophy"
+    items = perceived(screen, monkeypatch, links_to(("Philosophy", wiki), ("> Philosophy", wiki), ("Communism", wiki + "x")))
+    assert [it.text for it in items] == ["Philosophy", "Communism"]
+
+
+def test_links_that_only_run_a_script_are_never_merged(screen, monkeypatch):
+    nodes = links_to(
+        ("Like", "https://site.example/post#"),
+        ("Share", "https://site.example/post#"),
+        ("Open", "javascript:void(0)"),
+        ("Close", "javascript:void(0)"),
+    )
+    assert [it.text for it in perceived(screen, monkeypatch, nodes)] == ["Like", "Share", "Open", "Close"]
+
+
+def test_query_and_fragment_keep_links_apart(screen, monkeypatch):
+    nodes = links_to(
+        ("Page 1", "https://site.example/list?page=1"),
+        ("Page 2", "https://site.example/list?page=2"),
+        ("Intro", "https://site.example/doc#intro"),
+    )
+    assert [it.text for it in perceived(screen, monkeypatch, nodes)] == ["Page 1", "Page 2", "Intro"]
+
+
+def test_the_macos_walk_reads_where_each_link_goes(monkeypatch):
+    class NSURL:
+        def absoluteString(self):
+            return "https://example.com/more"
+
+    link = node("AXLink", "More information", frame=(10.0, 60.0, 120.0, 18.0), press=True)
+    button = node("AXButton", "Share", frame=(200.0, 60.0, 60.0, 18.0), press=True)
+    root = app(link, button)
+    monkeypatch.setattr(
+        macos,
+        "AS",
+        SimpleNamespace(
+            AXUIElementCreateApplication=lambda pid: root,
+            AXUIElementSetMessagingTimeout=lambda root, timeout: None,
+            kAXFocusedWindowAttribute="focused",
+            kAXMenuBarAttribute="menu",
+            kAXURLAttribute="url",
+        ),
+    )
+    monkeypatch.setattr(macos, "_ax_attr", lambda element, name: NSURL() if name == "url" and element is link else None)
+    monkeypatch.setattr(macos, "_ax_children", lambda element: element["children"])
+    monkeypatch.setattr(macos, "_ax_attrs", lambda element: AxAttrs(element["role"], element["label"], element["frame"]))
+    monkeypatch.setattr(macos, "_ax_actions", lambda element: ["AXPress"] if element["press"] else [])
+    found, _, _ = macos.actionable_elements(42, *DISPLAY)
+    assert [(n.label, n.url) for n in found] == [("More information", "https://example.com/more"), ("Share", None)]

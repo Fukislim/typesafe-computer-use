@@ -112,7 +112,8 @@ def perceive(
         hidden = hidden + blank
         controls = to_ax_items(nodes, screen.scale)
     clicked = {origin for origin, node in enumerate(nodes) if not node.pressable}
-    merged = merge_with_origins([block for block in blocks if not in_field(block, screen)], controls, budget, clicked)
+    places = [node.url for node in nodes]
+    merged = merge_with_origins([block for block in blocks if not in_field(block, screen)], controls, budget, clicked, places)
     screen.ax_refs.clear()
     screen.ax_refs.update(
         {
@@ -683,7 +684,11 @@ def merge_sources(ocr_items: list[Item], ax_items: list[Item], budget: int = MAX
 
 
 def merge_with_origins(
-    ocr_items: list[Item], ax_items: list[Item], budget: int = MAX_OPTIONS, clicked: set[int] | frozenset[int] = frozenset()
+    ocr_items: list[Item],
+    ax_items: list[Item],
+    budget: int = MAX_OPTIONS,
+    clicked: set[int] | frozenset[int] = frozenset(),
+    places: list[str | None] | None = None,
 ) -> list[tuple[Item, int | None]]:
     """The merge, each item paired with the position of the control it came from, or None for plain text.
 
@@ -693,6 +698,9 @@ def merge_with_origins(
     `clicked` holds the positions of controls without AXPress, which are clicked where they are
     drawn. Such a control merges only with its own text, never with a line that merely contains
     its label: the merged item takes the line's box, so the click would aim at the line's centre.
+
+    `places` holds where each control goes, when it is a link. Two links to one page are one option,
+    the first, with the text each of them read: offered as two, they split the vote between them.
     """
     taken: set[int] = set()
     merged: list[tuple[Item, int | None]] = []
@@ -712,10 +720,26 @@ def merge_with_origins(
         taken.add(best)
         text = control.text if len(control.text) >= len(block.text) else block.text
         merged.append((replace(block, text=text, role=control.role, source="ax+ocr"), origin))
+    merged = first_per_place(merged, places or [])
     merged += [(block, None) for i, block in enumerate(ocr_items) if i not in taken and not is_icon(block, ax_items)]
     kept = [merged[i] for i in kept_by_budget([it for it, _ in merged], budget)]
     order = reading_order([it for it, _ in kept])
     return [(replace(kept[j][0], index=i), kept[j][1]) for i, j in enumerate(order)]
+
+
+def first_per_place(merged: list[tuple[Item, int | None]], places: list[str | None]) -> list[tuple[Item, int | None]]:
+    """The merged controls with every later link to an already offered page left out. Only a real
+    page counts: links to `#` or to `javascript:` each run a script of their own, whatever they share."""
+    seen: set[str] = set()
+    kept = []
+    for item, origin in merged:
+        place = places[origin] if origin is not None and origin < len(places) else None
+        if place and place.startswith(("http://", "https://")) and not place.endswith("#"):
+            if place in seen:
+                continue
+            seen.add(place)
+        kept.append((item, origin))
+    return kept
 
 
 def names_itself(block: Item, control: Item) -> bool:
