@@ -80,6 +80,15 @@ def click_at(point: tuple[float, float]) -> None:
     _down_then_up(lambda down: Quartz.CGEventCreateMouseEvent(None, kinds[down], point, Quartz.kCGMouseButtonLeft))
 
 
+COMMAND_KEYCODE = 55  # kVK_Command
+
+
+def _command_key(down: bool):
+    e = Quartz.CGEventCreateKeyboardEvent(None, COMMAND_KEYCODE, down)
+    Quartz.CGEventSetFlags(e, Quartz.kCGEventFlagMaskCommand if down else 0)
+    return e
+
+
 def press(key: str, command: bool = False) -> None:
     check_abort()
     code = KEYCODES[key]
@@ -90,7 +99,17 @@ def press(key: str, command: bool = False) -> None:
             Quartz.CGEventSetFlags(e, Quartz.kCGEventFlagMaskCommand)
         return e
 
-    _down_then_up(event)
+    if not command:
+        _down_then_up(event)
+        return
+    # Command's own key carries no flag of its own; without a key-down for it, the system keeps
+    # Command held after this press and every later key and click arrives as a Command one too.
+    # Posted in a finally so an interrupted press still lets go of it.
+    try:
+        _post(_command_key(True))
+        _down_then_up(event)
+    finally:
+        _post(_command_key(False))
 
 
 def _unicode_key(ch: str, down: bool):
@@ -127,16 +146,32 @@ def osascript(script: str) -> str:
     return subprocess.run(["osascript", "-e", script], capture_output=True, text=True, check=True).stdout.strip()
 
 
+def _frontmost_display_name(process_name: str) -> str:
+    """Safari web apps all run as Web App; use their displayed names to tell them apart."""
+    if process_name != "Web App":
+        return process_name
+    try:
+        return (
+            osascript(
+                'tell application "System Events" to get displayed name of first application process whose frontmost is true'
+            )
+            or process_name
+        )
+    except subprocess.CalledProcessError:
+        return process_name
+
+
 def frontmost_app() -> str:
-    return osascript('tell application "System Events" to get name of first application process whose frontmost is true')
+    name = osascript('tell application "System Events" to get name of first application process whose frontmost is true')
+    return _frontmost_display_name(name)
 
 
 def frontmost_app_and_pid() -> tuple[str, int]:
-    """Name and pid of the frontmost process in one AppleScript round trip."""
+    """Frontmost process name and pid; only Safari web apps need a displayed-name lookup."""
     name, _, pid = osascript(
         'tell application "System Events" to tell (first application process whose frontmost is true) to get {name, unix id}'
     ).rpartition(", ")
-    return name, int(pid)
+    return _frontmost_display_name(name), int(pid)
 
 
 def frontmost_pid() -> int:
@@ -252,6 +287,7 @@ def focused_field() -> Field | None:
         y=y,
         w=w,
         h=h,
+        subrole=str(_ax_attr(element, AS.kAXSubroleAttribute) or ""),
         ref=element,
     )
 
