@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 from types import ModuleType
 
-EXTRA = {"anthropic": "anthropic", "openai": "openai", "rapidocr": "rapidocr"}
+EXTRA = {"anthropic": "anthropic", "openai": "openai", "rapidocr": "rapidocr", "mcp": "mcp"}
 
 
 def require(module: str) -> ModuleType:

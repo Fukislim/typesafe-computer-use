@@ -26,12 +26,12 @@ class OpenAIWriter:
         self._openai = require("openai")
         self._client = self._openai.OpenAI(base_url=base_url, api_key=api_key)
         self.base_url = self._client.base_url
-        self.messages = SimpleNamespace(create=self._create)
+        self.messages = self
         self._formats = list(RESPONSE_FORMATS)  # those this endpoint has not refused yet
         self._token_limit = "max_tokens"  # OpenAI's newer models take max_completion_tokens instead
         self._reasoning = True  # until the endpoint refuses reasoning_effort
 
-    def _create(
+    def create(
         self,
         *,
         model: str,

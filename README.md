@@ -139,6 +139,7 @@ a one-command machine in Google Cloud.
 - [Linux](docs/linux.md): the experimental X11 adapter, with AT-SPI
 - [Windows](docs/windows.md): the experimental adapter and how it differs from macOS
 - [OSWorld](docs/osworld.md): setup, the two run commands, results, and the Google Cloud machine
+- [MCP server](docs/mcp.md): `clicker-mcp`, the engine for agents in any language
 - [Security](docs/security.md): screen text as untrusted input, the closed action list, and the policy
 - [Library](docs/library.md): embed the engine in your own program, plug in a decision model, events and examples
 - [Decision models](docs/decision-models.md): jev, Liquid AI's d1, or a local open model

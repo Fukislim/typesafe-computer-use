@@ -19,6 +19,7 @@ The core installs no model SDK. Extras add one each:
 |---|---|---|
 | `anthropic` | the Anthropic SDK | a writer on Anthropic's API, or any endpoint that speaks it |
 | `openai` | the OpenAI SDK | a writer on an OpenAI-compatible endpoint (LM Studio, Ollama) |
+| `mcp` | the MCP SDK | `clicker-mcp`, the [MCP server](mcp.md) |
 | `rapidocr` | RapidOCR | OCR on Linux, where the macOS and Windows engines are missing |
 
 A missing extra fails with the install command to run, at the moment it is first needed.
