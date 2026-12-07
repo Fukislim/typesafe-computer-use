@@ -160,7 +160,7 @@ variable "budget_usd" {
 variable "repo_url" {
   description = "Git URL the machine clones this project from."
   type        = string
-  default     = "https://github.com/awlevin/typesafe-computer-use"
+  default     = "https://github.com/Fukislim/typesafe-computer-use"
 }
 
 variable "repo_ref" {

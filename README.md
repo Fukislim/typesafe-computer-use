@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/awlevin/typesafe-computer-use/actions/workflows/ci.yaml"><img alt="CI" src="https://github.com/awlevin/typesafe-computer-use/actions/workflows/ci.yaml/badge.svg"></a>
+  <a href="https://github.com/Fukislim/typesafe-computer-use/actions/workflows/ci.yaml"><img alt="CI" src="https://github.com/Fukislim/typesafe-computer-use/actions/workflows/ci.yaml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
   <img alt="macOS, Windows experimental" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20(experimental)-000000">
@@ -26,8 +26,13 @@ clicker "go to techcrunch and take me to the checkout page for the cheapest tick
 ```
 
 > **Beta.** This is under heavy development. Expect rough edges, and expect settings and
-> behavior to change between 0.x [releases](https://github.com/awlevin/typesafe-computer-use/releases).
+> behavior to change between 0.x [releases](https://github.com/Fukislim/typesafe-computer-use/releases).
 > It drives your real mouse and keyboard, so start with a dry run.
+
+> **Fork.** This is an independently maintained fork of
+> [awlevin/typesafe-computer-use](https://github.com/awlevin/typesafe-computer-use) by Aaron Levin,
+> continued here since December 2026 after the original went quiet. It stays under the MIT
+> license, and the original copyright notice is kept in [LICENSE](LICENSE).
 
 ## Why a classifier
 
@@ -62,7 +67,7 @@ macOS 14 or newer, Python 3.12 or newer, [uv](https://docs.astral.sh/uv/). Windo
 are experimental; see [Windows](docs/windows.md).
 
 ```
-git clone https://github.com/awlevin/typesafe-computer-use
+git clone https://github.com/Fukislim/typesafe-computer-use
 cd typesafe-computer-use
 uv sync
 cp .env.example .env     # fill in the keys
