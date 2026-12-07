@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
@@ -96,9 +97,12 @@ class RunState:
     calls: Calls = field(default_factory=Calls)  # requests to each model, over the whole run
 
 
-def run(cfg: RunConfig, ctx_factory, decider: Decider, on_event: Subscriber = ignore) -> RunState:
+def run(
+    cfg: RunConfig, ctx_factory, decider: Decider, on_event: Subscriber = ignore, stop: Callable[[], bool] | None = None
+) -> RunState:
     """Drive the loop. ctx_factory(decider, history) builds the action Context; every log line
-    and every decision, action, hand-off and the stop go to `on_event` (see `events`)."""
+    and every decision, action, hand-off and the stop go to `on_event` (see `events`). The
+    context's policy caps the steps and seconds; `stop` returning True aborts before a step."""
     cfg.out.mkdir(parents=True, exist_ok=True)
     log = Log(cfg.out / "run.log", on_event)
     log(f"run folder: {cfg.out}")
@@ -110,7 +114,14 @@ def run(cfg: RunConfig, ctx_factory, decider: Decider, on_event: Subscriber = ig
     try:
         log(f"decision model: {decider.profile.name}, stops below confidence {cfg.min_confidence}")
         ctx = metered(ctx_factory(decider, state.history), state.calls)
+        if ctx.policy.max_steps is not None:
+            cfg = replace(cfg, steps=min(cfg.steps, ctx.policy.max_steps))
+        deadline = None if ctx.policy.max_seconds is None else started + ctx.policy.max_seconds
         for step in range(1, cfg.steps + 1):
+            if stop is not None and stop():
+                raise Abort("stopped by the host")
+            if deadline is not None and time.time() >= deadline:
+                raise Abort(f"time limit of {ctx.policy.max_seconds:g} seconds")
             if run_step(cfg, ctx, state, step, log):
                 continue
             if not hand_off(cfg, ctx, state, step, log):

@@ -39,6 +39,7 @@ EXPORTS = {
     "Letters": "letters",
     "capture": "perception",
     "perceive": "perception",
+    "Policy": "policy",
     "RunConfig": "runner",
     "RunState": "runner",
     "run": "runner",
@@ -62,6 +63,7 @@ __all__ = [
     "Message",
     "Noul",
     "NoulAnswer",
+    "Policy",
     "Profile",
     "Question",
     "Reply",
@@ -120,5 +122,6 @@ if TYPE_CHECKING:
     from .knockout import Knockout
     from .letters import Letters
     from .perception import capture, perceive
+    from .policy import Policy
     from .runner import RunConfig, RunState, run
     from .session import Result, Session

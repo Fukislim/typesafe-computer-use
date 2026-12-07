@@ -1,11 +1,12 @@
 import json
 from dataclasses import replace
-from types import SimpleNamespace
 
 import pytest
 
 from typesafe_computer_use import actions
 from typesafe_computer_use.actions import click_item, fill_field, press_offscreen
+from typesafe_computer_use.decide import Decision
+from typesafe_computer_use.decider import ChoiceAnswer
 from typesafe_computer_use.models import AxNode, Field, Item, Missed, Popup
 from typesafe_computer_use.platform_adapter import desktop
 from typesafe_computer_use.writer import Fill, make_writer
@@ -95,8 +96,10 @@ def test_perform_routes_an_offscreen_key_to_the_press(screen, calls, monkeypatch
     ref = object()
     node = AxNode(role="AXRow", label="Note 900", x=0.0, y=42718.0, w=280.0, h=68.0, pressable=True, ref=ref)
     live = replace(screen, offscreen=[node])
-    decision = SimpleNamespace(chosen="offscreen:0")
-    assert actions.perform(decision, live, [], None) == "pressed 'Note 900' (off-screen control) via accessibility"
+    assert (
+        actions.perform(decided("press_offscreen", offscreen="0"), live, [], context())
+        == "pressed 'Note 900' (off-screen control) via accessibility"
+    )
     assert pressed == [ref]
 
 
@@ -164,8 +167,24 @@ def context(writer=None) -> actions.Context:
     )
 
 
-def browsing(site: str) -> SimpleNamespace:
-    return SimpleNamespace(chosen="use_browser", site=SimpleNamespace(choice=site))
+def answer(choice: str) -> ChoiceAnswer:
+    return ChoiceAnswer(choice, {choice: 1.0}, 1.0)
+
+
+def decided(
+    kind: str, *, item: str | None = None, site: str = "none", offscreen: str | None = None, app: str | None = None
+) -> Decision:
+    return Decision(
+        answer(kind),
+        answer(item) if item else None,
+        answer(site),
+        answer(offscreen) if offscreen else None,
+        answer(app) if app else None,
+    )
+
+
+def browsing(site: str) -> Decision:
+    return decided("use_browser", site=site)
 
 
 @pytest.fixture
@@ -230,7 +249,7 @@ def test_a_writer_that_fails_refuses_the_url_instead_of_ending_the_run(screen, b
 
 def test_a_writer_that_fails_refuses_the_text_instead_of_ending_the_run(screen, calls, broken_writer):
     focused = replace(screen, field=field())
-    refusal = actions.perform(SimpleNamespace(chosen="type_text"), focused, [], context(broken_writer))
+    refusal = actions.perform(decided("type_text"), focused, [], context(broken_writer))
     assert refusal.startswith("type_text refused: the writer failed (") and "not found" in refusal
     assert calls == []
 
@@ -331,14 +350,14 @@ def test_is_secure_is_false_for_an_ordinary_text_field():
 
 def test_type_email_refuses_a_focused_password_field(screen, calls):
     secure = field(subrole="AXSecureTextField")
-    result = actions.perform(SimpleNamespace(chosen="type_email"), replace(screen, field=secure), [], context())
+    result = actions.perform(decided("type_email"), replace(screen, field=secure), [], context())
     assert result == "type_email refused: the focused field is a password field"
     assert calls == []
 
 
 def test_type_text_refuses_a_focused_password_field(screen, calls):
     secure = field(subrole="AXSecureTextField")
-    result = actions.perform(SimpleNamespace(chosen="type_text"), replace(screen, field=secure), [], context(object()))
+    result = actions.perform(decided("type_text"), replace(screen, field=secure), [], context(object()))
     assert result == "type_text refused: the focused field is a password field"
     assert calls == []
 
@@ -359,11 +378,11 @@ def test_clicking_a_duplicated_label_says_which_row(screen, calls):
         Item(4, "Terms", 1.0, 100, 320, 300, 350),
     ]
 
-    def clicking(key: str):
-        return SimpleNamespace(chosen=key)
+    def clicking(key: str) -> Decision:
+        return decided("click_item", item=key)
 
-    assert actions.perform(clicking("3"), screen, items, None) == "clicked 'Buy' beside 'Adele'"
-    assert actions.perform(clicking("4"), screen, items, None) == "clicked 'Terms'"
+    assert actions.perform(clicking("3"), screen, items, context()) == "clicked 'Buy' beside 'Adele'"
+    assert actions.perform(clicking("4"), screen, items, context()) == "clicked 'Terms'"
     assert [point for kind, point in calls if kind == "click"] == [(225.0, 137.5), (100.0, 167.5)]
 
 
@@ -444,8 +463,8 @@ def test_refused_restore_has_no_keyboard_fallback(monkeypatch):
     assert not actions.restore_field(field(ref=object()), "new query")
 
 
-def switching(key: str) -> SimpleNamespace:
-    return SimpleNamespace(chosen="switch_app", app=SimpleNamespace(choice=key))
+def switching(key: str) -> Decision:
+    return decided("switch_app", app=key)
 
 
 def test_switch_app_brings_the_chosen_window_forward(screen, monkeypatch):

@@ -138,6 +138,7 @@ a one-command machine in Google Cloud.
 - [Writer endpoints](docs/writer-endpoints.md): every writer variable, and other models over the Anthropic or OpenAI API
 - [Windows](docs/windows.md): the experimental adapter and how it differs from macOS
 - [OSWorld](docs/osworld.md): setup, the two run commands, results, and the Google Cloud machine
+- [Security](docs/security.md): screen text as untrusted input, the closed action list, and the policy
 - [Library](docs/library.md): embed the engine in your own program, plug in a decision model, events and examples
 - [Decision models](docs/decision-models.md): jev, Liquid AI's d1, or a local open model
 - [Decision evals](docs/evals.md): score a decision model offline on recorded decisions, and the gate a model must pass

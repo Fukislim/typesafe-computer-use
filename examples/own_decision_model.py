@@ -13,7 +13,19 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
-from typesafe_computer_use import Choice, ChoiceAnswer, Event, Message, NoulAnswer, Profile, Question, Reply, Session, Stopped
+from typesafe_computer_use import (
+    Choice,
+    ChoiceAnswer,
+    Event,
+    Message,
+    NoulAnswer,
+    Policy,
+    Profile,
+    Question,
+    Reply,
+    Session,
+    Stopped,
+)
 from typesafe_computer_use.testing import guard
 from typesafe_computer_use.testing.world import FakeWriter, Page, World
 
@@ -55,7 +67,8 @@ def main() -> None:
     with guard.patched() as patch, tempfile.TemporaryDirectory() as runs:
         guard.refuse_real_machine(patch)
         world.install(patch)
-        session = Session(ClickTheWord("pricing"), writer=FakeWriter(), on_event=heard.append, runs=Path(runs))
+        policy = Policy.allowing(apps=["Google Chrome"], domains=["acme.example"])
+        session = Session(ClickTheWord("pricing"), writer=FakeWriter(), on_event=heard.append, policy=policy, runs=Path(runs))
         result = session.run("open the pricing page", act=True)
     print(f"{result.outcome} after {result.actions} on the {world.page.name} page")
     print(f"events: {[type(e).__name__ for e in heard if not isinstance(e, Message)]}")
