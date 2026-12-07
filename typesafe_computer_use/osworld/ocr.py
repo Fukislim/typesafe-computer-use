@@ -12,16 +12,8 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 
-from PIL import Image
-
 from .. import platform_adapter
-from ..platform_adapter import OcrLine
-
-Recognize = Callable[[Image.Image], list[OcrLine]]  # the shape of `Desktop.recognize_text`
-
-
-class Unavailable(RuntimeError):
-    """A known backend that cannot run on this machine."""
+from ..ocr import Recognize, Unavailable, portable
 
 
 def _vision() -> Recognize:
@@ -31,19 +23,7 @@ def _vision() -> Recognize:
     return platform_adapter.host.recognize_text
 
 
-def _rapidocr() -> Recognize:
-    """RapidOCR on ONNX Runtime, which runs anywhere. It needs the `rapidocr` extra."""
-    try:
-        from .. import ocr_rapid
-    except ImportError as error:
-        raise Unavailable(
-            f"the rapidocr backend cannot load ({error}); install it with: uv sync --extra rapidocr"
-            " (or pip install 'typesafe-computer-use[rapidocr]')"
-        ) from error
-    return ocr_rapid.recognize_text
-
-
-BACKENDS: dict[str, Callable[[], Recognize]] = {"vision": _vision, "rapidocr": _rapidocr}
+BACKENDS: dict[str, Callable[[], Recognize]] = {"vision": _vision, "rapidocr": portable}
 
 
 def backends() -> dict[str, Callable[[], Recognize]]:

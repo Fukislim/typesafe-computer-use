@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import config
+from . import config, ocr
 from .actions import Context
 from .perception import capture, perceive
 from .platform_adapter import desktop
@@ -57,6 +57,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--image", type=Path, help="replay a saved capture instead of the live screen (never acts)")
     parser.add_argument("--app", help="frontmost app to report during replay")
     parser.add_argument("--url", help="browser URL to report during replay")
+    parser.add_argument(
+        "--ocr",
+        choices=ocr.CHOICES,
+        default="native",
+        help="native: the platform's own OCR (macOS Vision, Windows OCR); rapidocr: RapidOCR, on any OS (uv sync --extra rapidocr)",
+    )
     args = parser.parse_args(argv)
 
     _prepare()
@@ -98,7 +104,11 @@ def main(argv: list[str] | None = None) -> None:
             ask=ask_user if sys.stdin.isatty() else None,
         )
 
-    state = run(cfg, ctx_factory)
+    try:
+        with ocr.reading_with(args.ocr):
+            state = run(cfg, ctx_factory)
+    except ocr.Unavailable as e:
+        sys.exit(str(e))
     if state.outcome.startswith("aborted"):
         sys.exit(130)
 
@@ -112,6 +122,12 @@ def inspect(argv: list[str] | None = None) -> None:
     parser.add_argument("--countdown", type=int, default=3)
     parser.add_argument("--no-open", action="store_true", help="write files without opening them")
     parser.add_argument("--out", type=Path, default=Path("inspections") / time.strftime("%Y%m%d-%H%M%S"))
+    parser.add_argument(
+        "--ocr",
+        choices=ocr.CHOICES,
+        default="native",
+        help="native: the platform's own OCR (macOS Vision, Windows OCR); rapidocr: RapidOCR, on any OS (uv sync --extra rapidocr)",
+    )
     args = parser.parse_args(argv)
     config.load_dotenv(DOTENV)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -123,8 +139,12 @@ def inspect(argv: list[str] | None = None) -> None:
 
     browser = config.browser()
     timing: dict[str, float] = {}
-    screen = capture(browser=browser, timing=timing)
-    items = perceive(screen, config.MAX_OPTIONS, args.goal, timing)
+    try:
+        with ocr.reading_with(args.ocr):
+            screen = capture(browser=browser, timing=timing)
+            items = perceive(screen, config.MAX_OPTIONS, args.goal, timing)
+    except ocr.Unavailable as e:
+        sys.exit(str(e))
     annotated = args.out / "annotated.png"
     text = args.out / "state.txt"
     screen.image.save(args.out / "raw.png")
