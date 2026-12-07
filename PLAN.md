@@ -138,23 +138,6 @@ buckets against the unwrapped model. Keep it only if it clears the gate. Otherwi
 documented: open models are supported up to their limit, and the perception stage must offer
 fewer items.
 
-### Phase 6. Library API
-
-Two or three pull requests. Releases as 0.3.0.
-
-- Public surface in `__init__.py`: `Session`, `RunConfig`, `Policy`, `run()`, `perceive()`,
-  `decide()`, `act()`, and the event types. Everything else gets a leading underscore or a
-  deprecation warning for one minor release.
-- Typed event stream in place of printing. The CLI becomes one subscriber.
-- `py.typed`, and a type check in `make check`.
-- Dependencies split into extras: `[typesafe]`, `[anthropic]`, `[openai]`, `[rapidocr]`. The
-  core installs none of them.
-- API reference generated from docstrings, plus three worked examples: embed in a script, plug
-  in a decision model, run headless in the sandbox.
-
-Done when: an example project outside this repository drives a `tests/world.py` scenario using
-only the public surface.
-
 ### Phase 7. MCP server and policy
 
 One pull request each. The policy lands first.
@@ -184,6 +167,8 @@ repository.
 - PyPI through trusted publishing from a tagged commit, SemVer, `CHANGELOG.md`, a written
   deprecation policy, `SECURITY.md` with a private reporting address.
 - The eval tables published as a page, regenerated from `evals/results/`.
+- Before 1.0: the writer's model names and endpoint options move from `CLICKER_WRITER_*`
+  variables onto the writer object, so the library reads no environment at all.
 - 1.0 when: the public API has gone one minor release without a breaking change, one open model
   is "supported", and the manual checks below have passed.
 

@@ -1,14 +1,15 @@
 .DEFAULT_GOAL := help
-.PHONY: help check lint test eval eval-loop eval-browser run build clean
+.PHONY: help check lint test eval eval-loop eval-browser docs run build clean
 
 help: ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-13s %s\n", $$1, $$2}'
 
 check: lint test ## lint and run the offline tests; never touches the screen or a paid API
 
-lint: ## ruff lint and format check
+lint: ## ruff lint, format check and ty type check
 	uv run ruff check .
 	uv run ruff format --check .
+	uv run ty check
 
 test: ## the offline test suite
 	uv run pytest -q
@@ -28,6 +29,9 @@ eval-browser: ## run the browser loop on the fixture page inside the sandbox con
 	@test -n "$(NAME)" || { echo "usage: make eval-browser NAME=<model name>"; exit 2; }
 	scripts/sandbox run clicker-bench loop --fixture --out evals/results/$(NAME)/browser.json
 
+docs: ## write the API reference, generated from the docstrings, to site/
+	uv run --with pdoc pdoc -o site typesafe_computer_use typesafe_computer_use.browser typesafe_computer_use.testing
+
 run: ## run clicker with ARGS="goal ..." (takes over this machine's screen and input)
 	uv run clicker $(ARGS)
 
@@ -35,5 +39,5 @@ build: ## build the wheel and sdist into dist/
 	uv build
 
 clean: ## remove build output and caches
-	rm -rf dist .pytest_cache .ruff_cache
+	rm -rf dist site .pytest_cache .ruff_cache
 	find . -name __pycache__ -type d -prune -not -path './.venv/*' -exec rm -rf {} +

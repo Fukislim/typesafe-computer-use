@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 PHASE_ORDER = ("capture", "screenshot", "app", "window", "field", "url", "ocr", "ax", "decide", "act", "total")
@@ -15,7 +15,7 @@ EXTRAS = (OCR_REGION_PCT, OCR_RECTS, OCR_AHEAD)
 
 
 @contextmanager
-def phase(timing: dict[str, float] | None, name: str) -> Iterator[None]:
+def phase(timing: dict[str, float] | None, name: str) -> Generator[None]:
     """Record the seconds spent in the block under `name`. A None dict makes this a no-op."""
     started = time.perf_counter()
     try:

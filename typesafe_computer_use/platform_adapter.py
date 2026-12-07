@@ -21,10 +21,10 @@ from __future__ import annotations
 
 import importlib
 import sys
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from PIL import Image
 
@@ -96,9 +96,9 @@ def pick_host() -> Desktop:
     """The adapter for the OS this process runs on. Off macOS and Windows, macos.py when it loads (the
     Linux test runner stands in for its packages), and a `NoDesktop` when it does not."""
     if sys.platform == "win32":
-        return importlib.import_module(f"{__package__}.windows")
+        return cast(Desktop, importlib.import_module(f"{__package__}.windows"))
     try:
-        return importlib.import_module(f"{__package__}.macos")
+        return cast(Desktop, importlib.import_module(f"{__package__}.macos"))
     except ImportError as missing:
         if sys.platform == "darwin":
             raise
@@ -134,7 +134,7 @@ class _InUse:
 
 
 _in_use = _InUse(host)
-desktop: Desktop = _in_use  # forwards the whole surface, so it is one
+desktop = cast(Desktop, _in_use)  # forwards the whole surface, so it is one
 
 
 def current() -> Desktop:
@@ -143,7 +143,7 @@ def current() -> Desktop:
 
 
 @contextmanager
-def using(adapter: Desktop) -> Iterator[Desktop]:
+def using(adapter: Desktop) -> Generator[Desktop]:
     """Drive `adapter` in place of the current one until the block ends, also when it raises.
 
     Not thread-safe across adapters: the stack is shared by the whole process, so a block in one

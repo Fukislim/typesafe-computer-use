@@ -12,11 +12,12 @@ from typesafe_computer_use.decide import (
     row_mates,
     site_criteria,
 )
+from typesafe_computer_use.decider import ChoiceAnswer
 from typesafe_computer_use.models import AxNode, Guidance
 
 
 def answer(choice, confidence, probabilities=None):
-    return SimpleNamespace(choice=choice, confidence=confidence, probabilities=probabilities or {choice: confidence})
+    return ChoiceAnswer(choice=choice, confidence=confidence, probabilities=probabilities or {choice: confidence})
 
 
 def test_decision_click_uses_item_and_min_confidence():

@@ -200,7 +200,6 @@ def run(browser, client, tmp_path: Path, writer=None, steps: int = 3):
         "sign in as alice",
         max_steps=steps,
         change_timeout_ms=0,
-        verbose=False,
         writer=writer,
         runfolder=folder,
     )
@@ -469,7 +468,6 @@ def test_focus_returns_to_classifier_and_is_bounded(tmp_path, monkeypatch):
         client,
         "find the concert date",
         max_steps=2,
-        verbose=False,
         writer=writer,
         runfolder=folder,
         max_handoffs=1,
@@ -503,7 +501,6 @@ def test_question_goes_to_user_then_writer_gets_reply(tmp_path, monkeypatch):
         FakeDecider(("none", None), ("done", None)),
         "find the concert date",
         max_steps=2,
-        verbose=False,
         writer=writer,
         runfolder=folder,
         ask=lambda q: asked.append(q) or "Sep 19",

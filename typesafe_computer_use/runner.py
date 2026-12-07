@@ -12,6 +12,7 @@ from .calls import Calls, MeteredClassifier, MeteredWriter
 from .config import DEFAULT_DELAY, DEFAULT_HANDOFFS, DEFAULT_MIN_CONFIDENCE, DEFAULT_STEPS, MAX_OPTIONS
 from .decide import Decision, decide, offscreen_records
 from .decider import Decider
+from .events import Acted, Decided, HandedOff, Stopped, Subscriber, ignore
 from .models import Abort, Guidance, Item, Screen, Signature, same_screen, signature
 from .perception import OcrCache, capture, perceive
 from .platform_adapter import desktop
@@ -95,10 +96,11 @@ class RunState:
     calls: Calls = field(default_factory=Calls)  # requests to each model, over the whole run
 
 
-def run(cfg: RunConfig, ctx_factory, decider: Decider) -> RunState:
-    """Drive the loop. ctx_factory(decider, history) builds the action Context."""
+def run(cfg: RunConfig, ctx_factory, decider: Decider, on_event: Subscriber = ignore) -> RunState:
+    """Drive the loop. ctx_factory(decider, history) builds the action Context; every log line
+    and every decision, action, hand-off and the stop go to `on_event` (see `events`)."""
     cfg.out.mkdir(parents=True, exist_ok=True)
-    log = Log(cfg.out / "run.log")
+    log = Log(cfg.out / "run.log", on_event)
     log(f"run folder: {cfg.out}")
     if cfg.act:
         log(f"driving the machine. abort: {desktop.abort_hint()}.")
@@ -141,6 +143,14 @@ def run(cfg: RunConfig, ctx_factory, decider: Decider) -> RunState:
         (cfg.out / "run.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         log(f"{state.calls.line()}  handoffs {len(state.handoffs)}  questions {len(state.guidance.exchanges)}")
         log(f"run folder: {cfg.out}")
+        log.event(
+            Stopped(
+                state.outcome,
+                len(state.history),
+                state.answer.text if state.answer else None,
+                state.answer.achieved if state.answer else None,
+            )
+        )
     return state
 
 
@@ -210,6 +220,7 @@ def hand_off(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
                 )
                 record["handed_back"] = True
                 state.handoffs.append(Handoff(step, state.outcome, answer.focus, len(state.history)))
+                log.event(HandedOff(step, state.outcome, answer.focus))
                 state.guidance = state.guidance.focused(answer.focus)
                 state.idle = state.repeats = 0  # the stall was under the old focus; the new one starts clean
                 return True
@@ -254,6 +265,7 @@ def review(cfg: RunConfig, ctx: Context, state: RunState, stopped: str, can_ask:
         state.view = (screen, perceive(screen, MAX_OPTIONS, cfg.goal))
     screen, items = state.view
     earlier = earlier_screens(state, signature(screen, items))
+    assert ctx.writer is not None
     earlier_stops = [{"after_action": h.actions, "why": STOPPED[h.outcome], "focus_given": h.focus} for h in state.handoffs]
     return compose_answer(
         ctx.writer, cfg.goal, screen, items, state.history, stopped, earlier, state.guidance, earlier_stops, can_ask
@@ -328,7 +340,8 @@ def run_step(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
         for key, p in top(decision.app, 3):
             log(f"  {p:5.2f}  {dict(windows).get(key, key)}")
 
-    keep_going = resolve(cfg, ctx, state, screen, items, decision, timing, log)
+    log.event(Decided(step, decision.kind.choice, decision.confidence, str(decision.chosen)))
+    keep_going = resolve(cfg, ctx, state, screen, items, decision, timing, log, step)
     timing.setdefault("act", 0.0)
     timing["total"] = round(time.perf_counter() - started, 3)
     state.timings.append(timing)
@@ -353,6 +366,7 @@ def resolve(
     decision: Decision,
     timing: dict[str, float],
     log: Log,
+    step: int,
 ) -> bool:
     """Apply the stop rules, then the action. True to keep looping."""
     if decision.stops:
@@ -373,6 +387,7 @@ def resolve(
     state.view = None
     state.history.append(what)
     log(f"  did: {what}")
+    log.event(Acted(step, what))
     return not repeating(state, what, decision.kind.choice == "wait", log)
 
 
@@ -412,6 +427,8 @@ def repeating(state: RunState, what: str, waiting: bool, log: Log) -> bool:
     repeat and never listed as tried: waiting is repeating by design, and the classifier must
     stay free to wait again. The idle count bounds it instead.
     """
+    if state.last is None:
+        return False
     if waiting:
         state.seen.append((state.last, None))
         return False

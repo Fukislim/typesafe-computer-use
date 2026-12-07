@@ -10,6 +10,7 @@ from PIL import Image
 
 from typesafe_computer_use import runner, writer
 from typesafe_computer_use.actions import Context
+from typesafe_computer_use.events import Message
 from typesafe_computer_use.models import Field, Guidance, Popup
 from typesafe_computer_use.runner import RunConfig, RunState, hand_off, resolve
 from typesafe_computer_use.writer import ANSWER_IMAGE_EDGE, Answer, Fill, compose_answer
@@ -36,7 +37,7 @@ def context(writer=None) -> Context:
 
 def logged() -> tuple[list[str], runner.Log]:
     lines: list[str] = []
-    return lines, lambda msg="", echo=True: lines.append(msg)
+    return lines, runner.Log(None, lambda event: lines.append(event.text) if isinstance(event, Message) else None)
 
 
 def test_the_answer_request_carries_the_capture_and_the_run(screen, make_item, monkeypatch):
@@ -222,7 +223,7 @@ def test_every_stop_names_its_outcome(kind, confidence, outcome, tmp_path, scree
     state = RunState()
     _, log = logged()
 
-    keep_going = resolve(RunConfig(goal=GOAL, out=tmp_path), context(), state, screen, [], decision(kind, confidence), {}, log)
+    keep_going = resolve(RunConfig(goal=GOAL, out=tmp_path), context(), state, screen, [], decision(kind, confidence), {}, log, 1)
 
     assert not keep_going
     assert state.outcome == outcome
@@ -235,7 +236,7 @@ def test_an_action_makes_the_last_capture_stale(tmp_path, screen, monkeypatch):
     _, log = logged()
 
     keep_going = resolve(
-        RunConfig(goal=GOAL, out=tmp_path, act=True), context(), state, screen, [], decision("scroll_down"), {}, log
+        RunConfig(goal=GOAL, out=tmp_path, act=True), context(), state, screen, [], decision("scroll_down"), {}, log, 1
     )
 
     assert keep_going

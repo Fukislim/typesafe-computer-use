@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ..decider import Choice, ChoiceAnswer, Decider, Noul, NoulAnswer, Question, answer_to_wire
+from ..decider import Choice, ChoiceAnswer, Decider, Noul, NoulAnswer, Question, answer_to_wire, choice, noul
 from ..models import Guidance
 from .perceive import Page
 
@@ -190,12 +190,12 @@ def decide(
     element = answers.get("element")
     satisfied = answers["satisfied"]
     return Decision(
-        kind=answers["kind"],
+        kind=choice(answers, "kind"),
         element=element if isinstance(element, ChoiceAnswer) else None,
         satisfied=satisfied if isinstance(satisfied, NoulAnswer) else NoulAnswer(noul=0.0),
         state=state,
         questions=dict(questions),
-        answers=serialize_answers(response.answers),
+        answers=serialize_answers(dict(response.answers)),
     )
 
 
@@ -215,7 +215,7 @@ def verify_typed(
             "sensible value for what this field asks for, given the goal?"
         )
     )
-    return float(client.system_one(state=state, questions={"ok": question}, model=model).answers["ok"].noul)
+    return float(noul(client.system_one(state=state, questions={"ok": question}, model=model).answers, "ok").noul)
 
 
 def field_context(page: Page, index: int, *, span: int = 6) -> list[str]:

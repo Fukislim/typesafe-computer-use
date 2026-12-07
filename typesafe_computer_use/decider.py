@@ -118,6 +118,24 @@ def answer_from_wire(wire: Mapping) -> Answer:
     return ChoiceAnswer(choice=choice, probabilities=probabilities, confidence=confidence)
 
 
+def choice(answers: Mapping[str, Answer], name: str) -> ChoiceAnswer:
+    answer = answers.get(name)
+    if not isinstance(answer, ChoiceAnswer):
+        raise DeciderError(f"the decision model gave no choice for {name!r}")
+    return answer
+
+
+def maybe_choice(answers: Mapping[str, Answer], name: str) -> ChoiceAnswer | None:
+    return choice(answers, name) if name in answers else None
+
+
+def noul(answers: Mapping[str, Answer], name: str) -> NoulAnswer:
+    answer = answers.get(name)
+    if not isinstance(answer, NoulAnswer):
+        raise DeciderError(f"the decision model gave no yes/no answer for {name!r}")
+    return answer
+
+
 def choice_answer(probabilities: Mapping[str, float]) -> ChoiceAnswer:
     """The answer a distribution gives: its most likely option, at that option's probability."""
     choice = max(probabilities, key=probabilities.__getitem__)

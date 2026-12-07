@@ -77,3 +77,37 @@ def test_no_module_depends_on_a_decision_vendors_sdk():
         )
     ]
     assert offenders == []
+
+
+def third_party_at_import(path: Path) -> set[str]:
+    """The top-level packages a file imports when it loads, outside `if TYPE_CHECKING:`."""
+
+    def walk(node: ast.AST):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+            if isinstance(child, ast.If) and getattr(child.test, "id", None) == "TYPE_CHECKING":
+                continue
+            yield child
+            yield from walk(child)
+
+    found = set()
+    for node in walk(ast.parse(path.read_text())):
+        if isinstance(node, ast.Import):
+            found.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
+            found.add(node.module.split(".")[0])
+    return found
+
+
+@pytest.mark.parametrize("extra", ["anthropic", "openai", "rapidocr"])
+def test_the_core_imports_no_extra_on_load(extra):
+    """The writer SDKs and RapidOCR are extras: a module may load them only when called, so the
+    package imports with none of them installed. ocr_rapid is the RapidOCR backend itself, loaded
+    only when that backend is chosen."""
+    loaders = sorted(
+        str(path.relative_to(PACKAGE))
+        for path in PACKAGE.rglob("*.py")
+        if extra in third_party_at_import(path) and path.name != "ocr_rapid.py"
+    )
+    assert not loaders

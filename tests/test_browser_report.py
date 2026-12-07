@@ -94,10 +94,8 @@ def test_run_folder_writes_every_artefact(tmp_path: Path):
         1, render_payload(goal="g", page=page, history=[], state={"goal": "g"}, actions={"click": "c"}, elements={"0": "e"})
     )
     folder.finish({"goal": "g", "outcome": "done"})
-    folder.log("hello")
 
     for name in (
-        "run.log",
         "run.json",
         "step-01-history.json",
         "step-01-state.json",

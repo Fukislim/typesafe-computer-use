@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from .config import SITES
 from .dates import date_hints, now_context
-from .decider import Choice, ChoiceAnswer, Decider, Noul, question_to_wire
+from .decider import Choice, ChoiceAnswer, Decider, Noul, choice, maybe_choice, noul, question_to_wire
 from .models import AxNode, Field, Guidance, Item, Screen
 
 STOP_KINDS = ("done", "none")
@@ -203,9 +203,9 @@ class Decision:
 
     @property
     def chosen(self) -> str:
-        if self.clicking:
+        if self.kind.choice == "click_item" and self.item is not None:
             return self.item.choice
-        if self.pressing_offscreen:
+        if self.kind.choice == "press_offscreen" and self.offscreen is not None:
             return f"{OFFSCREEN_PREFIX}{self.offscreen.choice}"
         return self.kind.choice
 
@@ -214,14 +214,9 @@ class Decision:
         # Only the answers that name a target lower the confidence: a click or a press lands
         # somewhere, and the wrong somewhere is not undone. use_browser reads the site answer too,
         # but every outcome of it is a page the next step can leave, so a split there must not
-        # stop the run.
-        if self.clicking:
-            return min(self.kind.confidence, self.item.confidence)
-        if self.pressing_offscreen:
-            return min(self.kind.confidence, self.offscreen.confidence)
-        if self.switching:  # starting the wrong app is not undone either
-            return min(self.kind.confidence, self.app.confidence)
-        return self.kind.confidence
+        # stop the run. Starting the wrong app is not undone either.
+        target = {"click_item": self.item, "press_offscreen": self.offscreen, "switch_app": self.app}.get(self.kind.choice)
+        return min(self.kind.confidence, target.confidence) if target is not None else self.kind.confidence
 
     @property
     def stops(self) -> bool:
@@ -293,11 +288,11 @@ def decide(
         state["other_windows_and_apps"] = [description for _, description in windows]
     answers = client.system_one(state=state, questions=questions).answers
     return Decision(
-        kind=answers["kind"],
-        item=answers.get("item"),
-        site=answers["site"],
-        offscreen=answers.get("offscreen"),
-        app=answers.get("app"),
+        kind=choice(answers, "kind"),
+        item=maybe_choice(answers, "item"),
+        site=choice(answers, "site"),
+        offscreen=maybe_choice(answers, "offscreen"),
+        app=maybe_choice(answers, "app"),
         request={"state": state, "questions": {name: question_to_wire(q) for name, q in questions.items()}},
     )
 
@@ -319,4 +314,4 @@ def verify_typed(client: Decider, goal: str, field_before: Field, typed: str, fi
             "text a sensible value for what this field asks for, given the goal?"
         )
     )
-    return client.system_one(state=state, questions={"ok": question}).answers["ok"].noul
+    return noul(client.system_one(state=state, questions={"ok": question}).answers, "ok").noul

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-import openai
+from .extras import require
 
 # Most specific first. An endpoint that refuses one is asked with the next, for the rest of the run;
 # the schema is in the prompt as well, so even no format at all still gets JSON back.
@@ -23,7 +23,8 @@ class OpenAIWriter:
     """
 
     def __init__(self, base_url: str, api_key: str):
-        self._client = openai.OpenAI(base_url=base_url, api_key=api_key)
+        self._openai = require("openai")
+        self._client = self._openai.OpenAI(base_url=base_url, api_key=api_key)
         self.base_url = self._client.base_url
         self.messages = SimpleNamespace(create=self._create)
         self._formats = list(RESPONSE_FORMATS)  # those this endpoint has not refused yet
@@ -52,7 +53,7 @@ class OpenAIWriter:
                     **_response_format(self._formats[0], schema),
                     **({"reasoning_effort": reasoning} if reasoning and self._reasoning else {}),
                 )
-            except openai.BadRequestError as e:
+            except self._openai.BadRequestError as e:
                 said = str(e).lower()
                 if self._token_limit == "max_tokens" and "max_completion_tokens" in said:
                     self._token_limit = "max_completion_tokens"

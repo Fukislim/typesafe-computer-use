@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
-from types import SimpleNamespace
 
 CLASSIFIER = "classifier"
 WRITER = "writer"
@@ -46,7 +45,7 @@ class Calls:
     usage: dict[str, Usage] = field(default_factory=dict)  # keyed by the model id each reply names
 
     @contextmanager
-    def record(self, model: str) -> Iterator[None]:
+    def record(self, model: str) -> Generator[None]:
         """Count one request to `model`. A request that fails was still made, so it still counts."""
         started = time.perf_counter()
         try:
@@ -68,7 +67,7 @@ class Calls:
         return {
             model: {
                 "calls": self.count[model],
-                "share": None if self.share(model) is None else round(self.share(model), 3),
+                "share": None if (share := self.share(model)) is None else round(share, 3),
                 "seconds": round(self.seconds[model], 3),
             }
             for model in MODELS
@@ -117,9 +116,9 @@ class MeteredWriter:
     def __init__(self, client, calls: Calls):
         self._client = client
         self._calls = calls
-        self.messages = SimpleNamespace(create=self._create)
+        self.messages = self
 
-    def _create(self, **request):
+    def create(self, **request):
         with self._calls.record(WRITER):
             reply = self._client.messages.create(**request)
         usage = getattr(reply, "usage", None)

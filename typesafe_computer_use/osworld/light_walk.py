@@ -168,11 +168,11 @@ class Walk:
         if front is None:
             front = self.holding_focus(apps, tops, walked)
         if front is not None:
-            self.front = walked.get(id(front)) if id(front) in walked else self.node(front, 1)
+            self.front = walked[id(front)] if id(front) in walked else self.node(front, 1)
             root.append(self.front)
         for app in apps:
             if app is not front and self.api.name(app) in self.browsers:
-                root.append(walked.get(id(app)) if id(app) in walked else self.address_bar_of(app, tops[id(app)]))
+                root.append(walked[id(app)] if id(app) in walked else self.address_bar_of(app, tops[id(app)]))
         return root
 
     def wake(self, app, windows: list) -> None:

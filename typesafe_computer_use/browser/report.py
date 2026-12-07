@@ -26,7 +26,6 @@ class RunFolder:
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.log_path = self.root / "run.log"
-        self.lines: list[str] = []
 
     @classmethod
     def create(cls, base: str | Path = "runs", *, stamp: str | None = None) -> RunFolder:
@@ -39,13 +38,6 @@ class RunFolder:
             path = Path(base) / f"{name}-{suffix}"
             suffix += 1
         return cls(path)
-
-    # -- logging -----------------------------------------------------------
-    def log(self, msg: str = "") -> None:
-        print(msg, flush=True)
-        self.lines.append(msg)
-        with self.log_path.open("a") as f:
-            f.write(msg + "\n")
 
     # -- per-step artefacts -------------------------------------------------
     def step_payload(self, n: int, text: str) -> None:

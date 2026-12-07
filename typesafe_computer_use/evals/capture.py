@@ -72,7 +72,7 @@ def gold_for(task: dict, page: Page) -> dict[str, list[str]]:
 
 def build(captures: Path, out: Path) -> dict[str, int]:
     tasks = json.loads((captures / "tasks.json").read_text(encoding="utf-8"))
-    records = []
+    records: list[dict] = []
     for i, task in enumerate(tasks):
         page = load_page(captures / f"{task['page']}.json")
         recorder = generate.Recorder()

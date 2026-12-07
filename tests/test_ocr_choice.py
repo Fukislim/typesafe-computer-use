@@ -50,7 +50,9 @@ def test_clicker_runs_with_the_chosen_reader(monkeypatch):
     monkeypatch.setattr(cli, "make_writer", lambda: None)
     seen = []
     monkeypatch.setattr(
-        cli, "run", lambda cfg, factory, decider: seen.append(desktop.recognize_text) or type("S", (), {"outcome": "done"})
+        cli,
+        "run",
+        lambda cfg, factory, decider, on_event: seen.append(desktop.recognize_text) or type("S", (), {"outcome": "done"}),
     )
     cli.main(["a goal", "--ocr", "rapidocr"])
     assert seen == [fake_reader]

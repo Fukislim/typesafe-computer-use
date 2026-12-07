@@ -85,8 +85,8 @@ def test_the_writer_counts_cache_reads_apart_and_cache_writes_as_uncached_input(
 class CountingWriter(FakeWriter):
     """The scenario writer, with Anthropic usage on every reply."""
 
-    def _create(self, **request):
-        reply = super()._create(**request)
+    def create(self, **request):
+        reply = super().create(**request)
         reply.usage = SimpleNamespace(input_tokens=700, cache_read_input_tokens=300, output_tokens=40)
         return reply
 

@@ -284,7 +284,7 @@ def summarize(results: list[TaskResult]) -> list[str]:
         f"{results[0].model}  summary of {len(results)} task{'' if len(results) == 1 else 's'}: "
         f"{len(won)} solved, {len(lost)} failed, {len(unscored)} not scored"
     ]
-    table = [("mean per task", f"solved ({len(won)})", f"failed ({len(lost)})")]
+    table: list[tuple[str, ...]] = [("mean per task", f"solved ({len(won)})", f"failed ({len(lost)})")]
 
     def row(label: str, value: Callable[[TaskResult], float | None], show: Callable[[float], str]) -> None:
         groups = [[value(r) for r in group] for group in (won, lost)]

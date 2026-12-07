@@ -208,6 +208,7 @@ def walk_actionable(
             if visible:
                 pressable = AX_PRESS in actions(node)
                 if pressable or role in AX_ACTIONABLE_ROLES:
+                    assert frame is not None
                     x, y, w, h = frame
                     found.append(AxNode(role=role, label=label, x=x, y=y, w=w, h=h, pressable=pressable, ref=node))
                     emitted = True
