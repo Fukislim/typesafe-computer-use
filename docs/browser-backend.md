@@ -73,6 +73,17 @@ disk. Password inputs and fields whose `autocomplete` asks for a credential or c
 marked, and the loop refuses to type into them, or into any field labelled like one, before
 the writer is asked.
 
+## When a browser run stops
+
+As on the desktop, a stop (`done`, `none`, low confidence, a stall, or the step cap) goes to
+the writer: `compose_browser_answer` reads the final page's URL, title, visible text and
+controls, says what it found, and may hand the run back with a focus or, with `--ask`, a
+question for you, within `--handoffs`. The answer is printed and saved in `run.json` and
+`step-NN-review.json`. With `CLICKER_WRITER_VISION` on, the writer also gets one screenshot of
+the viewport through `Page.captureScreenshot`, but never of a page that shows a password,
+one-time-code or card field: that page is answered from its text alone. With no writer the run
+ends with "no answer: the writer is disabled".
+
 ## Browser run folder and replay
 
 `runs/<timestamp>/` in the same shape as the [desktop run folder](run-folder.md), with `step-NN-elements.json` as the replayable
