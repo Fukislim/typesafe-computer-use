@@ -158,7 +158,7 @@ for tool in git rsync curl python3; do
   command -v "$tool" >/dev/null || missing+=("$tool")
 done
 for lib in libGL.so.1 libglib-2.0.so.0; do
-  ldconfig -p | grep -q "$lib" || missing+=("$lib")
+  grep -q "$lib" < <(ldconfig -p) || missing+=("$lib")
 done
 command -v gcc >/dev/null || missing+=(gcc)
 [[ -e /usr/include/linux/input.h ]] || missing+=(linux/input.h)
@@ -175,7 +175,7 @@ if ((${#missing[@]})); then
     build-essential linux-libc-dev
 fi
 
-if ! dpkg-query -W -f='${Status}' docker-ce 2>/dev/null | grep -q 'install ok installed'; then
+if ! grep -q 'install ok installed' < <(dpkg-query -W -f='${Status}' docker-ce 2>/dev/null); then
   log "installing Docker CE from Docker's apt repository"
   apt_get update
   apt_get install ca-certificates curl

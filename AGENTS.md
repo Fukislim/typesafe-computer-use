@@ -43,6 +43,12 @@ events, AppleScript, screen capture, `open`, and accessibility actions. The poin
 mid-screen. Do not weaken or bypass that guard. A test that needs one of those calls patches it
 itself. When you add a new call that reaches the machine, add it to the guard in the same change.
 
+## Pull requests
+
+Changes reach `main` only through a pull request with green checks. The required checks are the
+three CI jobs: `test` (macOS: ruff and pytest), `test-linux` (pytest on Python 3.12) and `infra`.
+`make check` runs the first one locally.
+
 ## Everything else
 
 See `CONTRIBUTING.md` for how the project works and what a pull request needs.

@@ -35,8 +35,7 @@ to an LLM instead of guessing.
 - A run folder stores the request as text (`step-NNN-payload.txt`) and the reply as JSON
   (`step-NNN-answers.json`). The request is not machine-readable, so a run cannot be replayed
   against another model yet.
-- `anthropic`, `openai` and `typesafe-sdk` are hard dependencies. There is no `Makefile` and no
-  `TEARDOWN.md`, although `infra/gcp` creates cloud resources.
+- `anthropic`, `openai` and `typesafe-sdk` are hard dependencies.
 - This Mac: Apple M5, 32 GB, `llama-server` 1.1.1 and `ollama` installed. No `TYPESAFE_API_KEY`.
 - `typesafe-computer-use` is not on PyPI.
 
@@ -99,20 +98,6 @@ Rules for every phase:
 
 Order matters. Phases 1 to 3 answer the question everything else depends on: is an open model
 good enough? Do them first and in order. Phases 5 to 8 can then run in parallel.
-
-### Phase 0. Foundations
-
-One pull request.
-
-- `Makefile` with `help` (default), `check`, `run`, `build`, `clean`, wrapping `uv`.
-- Fix the `shellcheck` 0.12 failure that already fails on `main`.
-- `TEARDOWN.md` for everything `infra/gcp` and `scripts/osworld-gcp` create.
-- `AGENTS.md` gains the line "changes reach `main` only through a pull request with green
-  checks" and names the required checks.
-- Maintainer, by hand: a ruleset on `main` that requires the three CI jobs, and automatic
-  deletion of merged branches.
-
-Done when: `make check` passes locally and the first CI run on GitHub is green.
 
 ### Phase 1. Decider seam
 
