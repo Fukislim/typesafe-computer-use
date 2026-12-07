@@ -48,29 +48,16 @@ def make_page(**kwargs) -> Page:
 
 # ------------------------------------------------------------------ answers
 def test_serialize_answers_rebuilds_the_wire_shape():
-    payload = {
-        "kind": {"type": "choice", "choice": "click", "probabilities": {"click": 0.7, "wait": 0.3}, "confidence": 0.7},
-        "satisfied": {"type": "noul", "noul": 0.12},
-        "severity": {
-            "type": "score",
-            "score": 1.5,
-            "confidence": 0.8,
-            "legend": {"0": "none", "1": "minor"},
-            "probabilities": {"0": 0.5, "1": 0.5},
-        },
-    }
-    from typesafe_sdk import ChoiceAnswer, NoulAnswer, ScoreAnswer
+    from typesafe_computer_use.decider import ChoiceAnswer, NoulAnswer
 
     answers = {
         "kind": ChoiceAnswer(choice="click", probabilities={"click": 0.7, "wait": 0.3}, confidence=0.7),
         "satisfied": NoulAnswer(noul=0.12),
-        "severity": ScoreAnswer(
-            score=1.5, confidence=0.8, legend={"0": "none", "1": "minor"}, probabilities={"0": 0.5, "1": 0.5}
-        ),
     }
-    out = serialize_answers(answers)
-    for key, expected in payload.items():
-        assert out[key] == expected, key
+    assert serialize_answers(answers) == {
+        "kind": {"type": "choice", "choice": "click", "probabilities": {"click": 0.7, "wait": 0.3}, "confidence": 0.7},
+        "satisfied": {"type": "noul", "noul": 0.12},
+    }
 
 
 def test_serialize_answers_does_not_crash_on_unexpected_types():

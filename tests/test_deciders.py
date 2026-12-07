@@ -1,0 +1,230 @@
+"""The decision model seam: the System One wire format, the HTTP and letters backends, and choosing one."""
+
+from __future__ import annotations
+
+import json
+import math
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
+
+import pytest
+from world import Page, World, drive, scripted
+
+from typesafe_computer_use import deciders, letters
+from typesafe_computer_use.decider import (
+    Choice,
+    ChoiceAnswer,
+    DeciderError,
+    Noul,
+    NoulAnswer,
+    SystemOne,
+    answer_from_wire,
+    answer_to_wire,
+    question_from_wire,
+    question_to_wire,
+)
+from typesafe_computer_use.letters import Letters
+
+
+@pytest.fixture
+def server():
+    """A local HTTP server whose replies a test sets per path; it records every request."""
+    seen: list[dict] = []
+    routes: dict = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            seen.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}, "body": body})
+            status, out = routes[self.path](body)
+            data = json.dumps(out).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, format, *args):
+            pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    yield SimpleNamespace(url=f"http://127.0.0.1:{httpd.server_port}", seen=seen, routes=routes)
+    httpd.shutdown()
+
+
+QUESTIONS = {
+    "kind": Choice(instructions="Which action?", criteria={"click": "Click it", "wait": "Wait"}),
+    "ok": Noul(instructions="Is it done?"),
+}
+
+
+def test_questions_and_answers_round_trip_through_the_wire():
+    for question in [*QUESTIONS.values(), Noul("Done?", {"true": "Yes", "false": "No"})]:
+        assert question_from_wire(question_to_wire(question)) == question
+    for answer in [ChoiceAnswer("click", {"click": 0.8, "wait": 0.2}, 0.8), NoulAnswer(0.3)]:
+        assert answer_from_wire(answer_to_wire(answer)) == answer
+
+
+def test_systemone_sends_the_typesafe_request_shape_and_reads_the_reply(server):
+    server.routes["/v1/systemone"] = lambda body: (
+        200,
+        {
+            "model": "jev-1",
+            "usage": {"input_tokens": 120, "output_tokens": 0},
+            "answers": {
+                "kind": {"type": "choice", "choice": "wait", "confidence": 0.7, "probabilities": {"click": 0.3, "wait": 0.7}},
+                "ok": {"type": "noul", "noul": 0.1},
+            },
+        },
+    )
+    decider = SystemOne(server.url + "/v1/systemone/", model="jev-latest", api_key="sk-test")
+
+    reply = decider.system_one(state={"goal": "g"}, questions=QUESTIONS)
+
+    request = server.seen[0]
+    assert request["path"] == "/v1/systemone"
+    assert request["headers"]["authorization"] == "Bearer sk-test"
+    assert request["body"] == {
+        "state": {"goal": "g"},
+        "model": "jev-latest",
+        "questions": {
+            "kind": {"type": "choice", "instructions": "Which action?", "criteria": {"click": "Click it", "wait": "Wait"}},
+            "ok": {"type": "noul", "instructions": "Is it done?"},
+        },
+    }
+    assert reply.answers == {"kind": ChoiceAnswer("wait", {"click": 0.3, "wait": 0.7}, 0.7), "ok": NoulAnswer(0.1)}
+    assert (reply.model, reply.usage.input_tokens) == ("jev-1", 120)
+
+
+def test_a_local_server_gets_no_model_and_no_key(server):
+    server.routes["/v1/systemone"] = lambda body: (200, {"answers": {"ok": {"type": "noul", "noul": 0.9}}})
+
+    SystemOne(server.url).system_one(state={}, questions={"ok": QUESTIONS["ok"]})
+
+    assert "model" not in server.seen[0]["body"]
+    assert "authorization" not in server.seen[0]["headers"]
+
+
+def test_systemone_retries_a_busy_server_and_reports_a_refusal(server):
+    replies = iter([(503, {}), (200, {"answers": {"ok": {"type": "noul", "noul": 0.5}}}), (400, {"error": "bad criteria"})])
+    server.routes["/v1/systemone"] = lambda body: next(replies)
+    decider = SystemOne(server.url, backoff=0)
+
+    assert decider.system_one(state={}, questions={"ok": QUESTIONS["ok"]}).answers["ok"].noul == 0.5
+    with pytest.raises(DeciderError, match=r"400.*bad criteria"):
+        decider.system_one(state={}, questions={"ok": QUESTIONS["ok"]})
+    assert len(server.seen) == 3
+
+
+def test_a_scenario_runs_end_to_end_through_the_http_backend(server, monkeypatch, tmp_path):
+    """The loop as it ships, its decisions crossing a real HTTP hop in the System One wire format."""
+
+    def serve(fake):
+        def answer(body):
+            questions = {name: question_from_wire(q) for name, q in body["questions"].items()}
+            reply = fake.system_one(state=body["state"], questions=questions)
+            return 200, {"model": "fake", "answers": {k: answer_to_wire(a) for k, a in reply.answers.items()}}
+
+        server.routes["/v1/systemone"] = answer
+        return SystemOne(server.url)
+
+    world = World(
+        [
+            Page(name="home", items=["Shows", "About"], on={"click:Shows": "shows"}),
+            Page(name="shows", items=["Next show: Friday"], url="https://example.com/shows"),
+        ]
+    )
+    state = drive(
+        world, scripted(("click_item", "Shows"), ("done", None)), monkeypatch=monkeypatch, tmp_path=tmp_path, decider=serve
+    )
+
+    assert state.outcome == "done"
+    assert world.page.name == "shows"
+    request = json.loads((tmp_path / "run" / "step-001-request.json").read_text())
+    assert request["questions"]["kind"]["type"] == "choice"
+    assert server.seen[0]["body"]["questions"] == request["questions"]
+
+
+def llama(server, logprobs: dict[str, float]):
+    server.routes["/tokenize"] = lambda body: (200, {"tokens": list(range(len(body["content"]) // 10))})
+    server.routes["/completion"] = lambda body: (
+        200,
+        {"completion_probabilities": [{"top_logprobs": [{"token": t, "logprob": lp} for t, lp in logprobs.items()]}]},
+    )
+
+
+def test_letters_reads_the_option_letters_probabilities(server):
+    llama(server, {"A": math.log(0.2), "B": math.log(0.6), "C": math.log(0.1)})
+    decider = Letters(server.url)
+
+    reply = decider.system_one(
+        state={"goal": "g"}, questions={"pick": Choice("Which?", {"x": "X", "y": "Y", "z": "Z", "w": "W"}), "ok": Noul("Done?")}
+    )
+
+    pick = reply.answers["pick"]
+    assert pick.choice == "y"
+    assert pick.probabilities["y"] == pytest.approx(0.6 / (0.2 + 0.6 + 0.1 + 0.1 * math.exp(-2)))
+    assert pick.probabilities["w"] < pick.probabilities["z"]  # a letter outside the top list ranks below every one in it
+    assert reply.answers["ok"].noul == pytest.approx(0.2 / 0.8)
+    prompt = server.seen[0]["body"]["content"]
+    assert '"letter": "D", "description": "w: W"' in prompt and "<think>\n\n</think>" in prompt
+    assert server.seen[0]["body"]["parse_special"] is True
+    assert server.seen[1]["body"]["n_predict"] == 1
+
+
+def test_letters_temperature_flattens_the_distribution():
+    sharp = letters.distribution({"A": 0.0, "B": -2.0}, ["a", "b"], 1.0)
+    flat = letters.distribution({"A": 0.0, "B": -2.0}, ["a", "b"], 2.0)
+    assert flat["a"] < sharp["a"] and sum(flat.values()) == pytest.approx(1.0)
+
+
+def test_letters_refuses_more_options_than_it_has_letters_for(server):
+    llama(server, {"A": 0.0})
+    with pytest.raises(DeciderError, match="17 options"):
+        Letters(server.url).system_one(state={}, questions={"pick": Choice("Which?", {str(i): str(i) for i in range(17)})})
+
+
+@pytest.mark.parametrize(
+    ("env", "kind", "base", "model"),
+    [
+        ({"TYPESAFE_API_KEY": "k"}, SystemOne, "https://api.typesafe.ai", "jev-latest"),
+        ({"CLICKER_DECIDER": "liquid", "LIQUID_API_KEY": "k"}, SystemOne, "https://api.liquid.ai/decisions", "d1.2"),
+        (
+            {"CLICKER_DECIDER": "systemone", "CLICKER_DECIDER_BASE_URL": "http://127.0.0.1:9931"},
+            SystemOne,
+            "http://127.0.0.1:9931",
+            None,
+        ),
+        ({"CLICKER_DECIDER": "letters"}, Letters, "http://127.0.0.1:8080", None),
+    ],
+)
+def test_the_environment_picks_the_backend(env, kind, base, model):
+    decider = deciders.from_env(env)
+    assert isinstance(decider, kind)
+    assert decider.base_url == base
+    assert getattr(decider, "model", None) == model
+
+
+def test_the_environment_tunes_the_profile():
+    decider = deciders.from_env(
+        {"CLICKER_DECIDER": "letters", "CLICKER_DECIDER_TEMPERATURE": "1.22", "CLICKER_MIN_CONFIDENCE": "0.55"}
+    )
+    assert decider.temperature == 1.22
+    assert (decider.profile.max_options, decider.profile.min_confidence) == (16, 0.55)
+
+
+@pytest.mark.parametrize(
+    ("env", "message"),
+    [
+        ({}, "TYPESAFE_API_KEY is not set"),
+        ({"CLICKER_DECIDER": "liquid"}, "LIQUID_API_KEY is not set"),
+        ({"CLICKER_DECIDER": "systemone"}, "CLICKER_DECIDER_BASE_URL is not set"),
+        ({"CLICKER_DECIDER": "magic"}, "must be one of"),
+        ({"CLICKER_DECIDER": "letters", "CLICKER_MIN_CONFIDENCE": "high"}, "must be a number"),
+    ],
+)
+def test_a_bad_environment_says_what_is_missing(env, message):
+    with pytest.raises(deciders.ConfigError, match=message):
+        deciders.from_env(env)

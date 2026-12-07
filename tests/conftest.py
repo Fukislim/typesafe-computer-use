@@ -191,6 +191,19 @@ def tmp_env(tmp_path: Path, monkeypatch):
     return tmp_path
 
 
+DECIDER_ENV = (
+    "CLICKER_DECIDER",
+    "CLICKER_DECIDER_BASE_URL",
+    "CLICKER_DECIDER_MODEL",
+    "CLICKER_DECIDER_API_KEY",
+    "CLICKER_DECIDER_TEMPERATURE",
+    "CLICKER_DECIDER_MAX_OPTIONS",
+    "CLICKER_MIN_CONFIDENCE",
+    "TYPESAFE_API_KEY",
+    "TYPESAFE_BASE_URL",
+    "TYPESAFE_DEFAULT_MODEL",
+    "LIQUID_API_KEY",
+)
 WRITER_ENV = (
     "CLICKER_WRITER_API",
     "CLICKER_WRITER_BASE_URL",
@@ -205,8 +218,8 @@ WRITER_ENV = (
 
 @pytest.fixture
 def clean_env(monkeypatch):
-    """No writer configuration from the shell running the tests."""
-    for name in WRITER_ENV:
+    """No writer or decision model configuration from the shell running the tests."""
+    for name in (*WRITER_ENV, *DECIDER_ENV):
         monkeypatch.delenv(name, raising=False)
     return monkeypatch
 

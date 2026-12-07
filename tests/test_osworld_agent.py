@@ -18,9 +18,9 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import busy_page
-from world import FakeTypeSafe, FakeWriter, scripted
+from world import FakeDecider, FakeWriter, scripted
 
-from typesafe_computer_use import runner
+from typesafe_computer_use import deciders
 from typesafe_computer_use.decide import Decision
 from typesafe_computer_use.osworld import ocr, tree
 from typesafe_computer_use.osworld.agent import SAVE_A11Y, JevAgent, describe
@@ -75,10 +75,10 @@ def jev(monkeypatch, tmp_path):
     made: list[JevAgent] = []
 
     def make(policy, *, lines=(), **kwargs) -> JevAgent:
-        fake = FakeTypeSafe(policy)
-        monkeypatch.setattr(runner, "TypeSafeClient", lambda: fake)
+        fake = FakeDecider(policy)
         monkeypatch.setitem(ocr.BACKENDS, "fake", lambda: lambda image: list(lines))
         kwargs.setdefault("writer", None)
+        kwargs.setdefault("decider", fake)
         agent = JevAgent("fake", out_root=tmp_path, step_seconds=STEP_SECONDS, **kwargs)
         made.append(agent)
         return agent
@@ -430,9 +430,19 @@ def test_jev_agent_needs_a_known_ocr_backend_before_any_run(tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
-def test_the_writer_comes_from_the_environment_by_default(clean_env):
+def test_the_writer_and_decision_model_come_from_the_environment_by_default(clean_env):
     clean_env.setitem(ocr.BACKENDS, "fake", lambda: lambda image: [])
-    assert JevAgent("fake").writer is None
+    clean_env.setenv("CLICKER_DECIDER", "systemone")
+    clean_env.setenv("CLICKER_DECIDER_BASE_URL", "http://127.0.0.1:9931")
+    agent = JevAgent("fake")
+    assert agent.writer is None
+    assert agent.decider.base_url == "http://127.0.0.1:9931"
+
+
+def test_a_missing_decision_model_key_fails_before_any_task(clean_env):
+    clean_env.setitem(ocr.BACKENDS, "fake", lambda: lambda image: [])
+    with pytest.raises(deciders.ConfigError, match="TYPESAFE_API_KEY"):
+        JevAgent("fake")
 
 
 def test_vision_is_the_hosts_ocr_and_only_on_macos(monkeypatch):

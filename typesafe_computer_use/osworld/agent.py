@@ -30,9 +30,10 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-from .. import config, runner
+from .. import config, deciders, runner
 from ..actions import Context
 from ..decide import Decision
+from ..decider import Decider
 from ..models import Abort
 from ..platform_adapter import using
 from ..runner import RunConfig
@@ -55,7 +56,7 @@ class _FromEnv:
         return "FROM_ENV"
 
 
-FROM_ENV = _FromEnv()  # the writer the environment configures, as `clicker` builds it
+FROM_ENV = _FromEnv()  # the writer or decision model the environment configures, as `clicker` builds them
 
 
 class JevAgent:
@@ -65,7 +66,8 @@ class JevAgent:
     VM starts. The run folder is `<out_root>/jev`; point `out_root` at the task's result folder
     before each task. `provider` names OSWorld's VM provider, for the record. `writer` is the
     Anthropic-style client for free text and answers: by default whatever the environment
-    configures, as `clicker` builds it, and None runs without one. `controller` returns OSWorld's
+    configures, as `clicker` builds it, and None runs without one. `decider` is the decision model,
+    by default the one the environment configures (see `deciders.from_env`). `controller` returns OSWorld's
     controller of the VM as it stands, since OSWorld makes a new one each time it reverts the VM:
     with it jev fetches each observation's tree itself, and without it reads the observation's own.
     """
@@ -78,6 +80,7 @@ class JevAgent:
         *,
         provider: str | None = None,
         writer: Writer | _FromEnv | None = FROM_ENV,
+        decider: Decider | _FromEnv = FROM_ENV,
         step_seconds: float = STEP_SECONDS,
         controller: Callable[[], tree.Controller] | None = None,
     ) -> None:
@@ -92,6 +95,7 @@ class JevAgent:
             writer = make_writer()
             config.writer_vision()  # a bad value stops here, not at the run's first stop
         self.writer = writer
+        self.decider = deciders.from_env() if isinstance(decider, _FromEnv) else decider
         self.email = config.email()
         self.step_seconds = step_seconds
         self.controller = controller
@@ -143,7 +147,13 @@ class _Run:
     def __init__(self, agent: JevAgent, instruction: str, after: threading.Thread | None) -> None:
         self.agent = agent
         self.cfg = RunConfig(
-            goal=instruction, out=agent.out_root / RUN_FOLDER, act=True, steps=agent.max_steps, delay=0, read_ahead=True
+            goal=instruction,
+            out=agent.out_root / RUN_FOLDER,
+            act=True,
+            steps=agent.max_steps,
+            min_confidence=agent.decider.profile.min_confidence,
+            delay=0,
+            read_ahead=True,
         )
         self.after = after  # the adapter stack is the process's, so a stale worker must leave it first
         self.to_worker: queue.Queue = queue.Queue()
@@ -206,7 +216,7 @@ class _Run:
                 obs, self.agent.recognize_text, self._next_obs, fetch_tree=fetch, save_a11y=save
             )
             with using(adapter):
-                state = runner.run(self.cfg, self._context)
+                state = runner.run(self.cfg, self._context, self.agent.decider)
             answer = f"; answer: {state.answer.text}" if state.answer is not None else ""
             ended = f"jev ended: {state.outcome}{answer}"
             final = [*self.final, *adapter.actions]  # what ran out the budget, or input no read ended
@@ -220,12 +230,12 @@ class _Run:
             message = message if isinstance(message, _Failed) else _Failed(error)
         self.to_predict.put(message)
 
-    def _context(self, typesafe, history: list[str]) -> Context:
+    def _context(self, decider: Decider, history: list[str]) -> Context:
         return Context(
             goal=self.cfg.goal,
             browser=BROWSER,
             email=self.agent.email,
-            typesafe=_Watching(typesafe, self._decided),
+            decider=_Watching(decider, self._decided),
             writer=self.agent.writer,
             history=history,
             ask=None,
@@ -277,6 +287,7 @@ class _Watching:
     def __init__(self, client, decided: Callable[[str], None]) -> None:
         self._client = client
         self._decided = decided
+        self.profile = client.profile
 
     def system_one(self, **request):
         reply = self._client.system_one(**request)

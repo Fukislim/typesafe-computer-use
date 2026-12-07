@@ -7,12 +7,11 @@ import time
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
-from typesafe_sdk import TypeSafeClient
-
 from .actions import Context, perform
 from .calls import Calls, MeteredClassifier, MeteredWriter
 from .config import DEFAULT_DELAY, DEFAULT_HANDOFFS, DEFAULT_MIN_CONFIDENCE, DEFAULT_STEPS, MAX_OPTIONS
 from .decide import Decision, decide, offscreen_records
+from .decider import Decider
 from .models import Abort, Guidance, Item, Screen, Signature, same_screen, signature
 from .perception import OcrCache, capture, perceive
 from .platform_adapter import desktop
@@ -49,7 +48,7 @@ class RunConfig:
     out: Path
     act: bool = False
     steps: int = DEFAULT_STEPS
-    min_confidence: float = DEFAULT_MIN_CONFIDENCE
+    min_confidence: float = DEFAULT_MIN_CONFIDENCE  # callers pass the decision model's own, `decider.profile`
     delay: float = DEFAULT_DELAY
     handoffs: int = DEFAULT_HANDOFFS  # stops the writer may send the classifier back from; 0 makes every stop final
     image: Path | None = None  # replay a saved capture (never acts)
@@ -96,8 +95,8 @@ class RunState:
     calls: Calls = field(default_factory=Calls)  # requests to each model, over the whole run
 
 
-def run(cfg: RunConfig, ctx_factory) -> RunState:
-    """Drive the loop. ctx_factory(typesafe, history) builds the action Context."""
+def run(cfg: RunConfig, ctx_factory, decider: Decider) -> RunState:
+    """Drive the loop. ctx_factory(decider, history) builds the action Context."""
     cfg.out.mkdir(parents=True, exist_ok=True)
     log = Log(cfg.out / "run.log")
     log(f"run folder: {cfg.out}")
@@ -107,18 +106,18 @@ def run(cfg: RunConfig, ctx_factory) -> RunState:
     state = RunState()
     started = time.time()
     try:
-        with TypeSafeClient() as typesafe:
-            ctx = metered(ctx_factory(typesafe, state.history), state.calls)
-            for step in range(1, cfg.steps + 1):
-                if run_step(cfg, ctx, state, step, log):
-                    continue
-                if not hand_off(cfg, ctx, state, step, log):
-                    break
-                ctx = replace(ctx, guidance=state.guidance)
-            else:
-                log(f"\nstopped after {cfg.steps} steps")
-                state.outcome = "step limit"
-                hand_off(cfg, ctx, state, cfg.steps, log)
+        log(f"decision model: {decider.profile.name}, stops below confidence {cfg.min_confidence}")
+        ctx = metered(ctx_factory(decider, state.history), state.calls)
+        for step in range(1, cfg.steps + 1):
+            if run_step(cfg, ctx, state, step, log):
+                continue
+            if not hand_off(cfg, ctx, state, step, log):
+                break
+            ctx = replace(ctx, guidance=state.guidance)
+        else:
+            log(f"\nstopped after {cfg.steps} steps")
+            state.outcome = "step limit"
+            hand_off(cfg, ctx, state, cfg.steps, log)
     except (KeyboardInterrupt, Abort) as e:
         state.outcome = f"aborted ({e or 'Ctrl-C'})"
         log(f"\n{state.outcome} after {len(state.history)} actions")
@@ -149,7 +148,7 @@ def metered(ctx: Context, calls: Calls) -> Context:
     """The same context, with every request to either model counted."""
     return replace(
         ctx,
-        typesafe=MeteredClassifier(ctx.typesafe, calls),
+        decider=MeteredClassifier(ctx.decider, calls),
         writer=MeteredWriter(ctx.writer, calls) if ctx.writer is not None else None,
     )
 
@@ -302,8 +301,9 @@ def run_step(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
     windows = [] if cfg.replay else desktop.windows()  # a replay's screen is a file, not this desktop
     with phase(timing, "decide"):
         decision = decide(
-            ctx.typesafe, cfg.goal, screen, items, state.history, ctx.browser, ctx.email, tried, ctx.guidance, windows
+            ctx.decider, cfg.goal, screen, items, state.history, ctx.browser, ctx.email, tried, ctx.guidance, windows
         )
+    prefix.with_name(prefix.name + "-request.json").write_text(json.dumps(decision.request, indent=1), encoding="utf-8")
     by_index = {str(it.index): it for it in items}
     annotate(screen, items, decision.chosen, prefix.with_suffix(".png"))
 

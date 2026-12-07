@@ -1,0 +1,82 @@
+"""Build the decision model a command line asked for, from the environment.
+
+Only the CLI and the benchmark entry points call this; the loop takes a `Decider` and never reads
+the environment itself.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import replace
+
+from .decider import Decider, Profile, SystemOne
+from .letters import Letters
+
+TYPESAFE_BASE_URL = "https://api.typesafe.ai"
+TYPESAFE_MODEL = "jev-latest"
+LIQUID_BASE_URL = "https://api.liquid.ai/decisions"
+LIQUID_MODEL = "d1.2"
+LETTERS_BASE_URL = "http://127.0.0.1:8080"
+KINDS = ("typesafe", "liquid", "systemone", "letters")
+
+
+class ConfigError(ValueError):
+    pass
+
+
+def from_env(env: Mapping[str, str] | None = None) -> Decider:
+    """CLICKER_DECIDER picks the backend (typesafe by default); see docs/decision-models.md."""
+    env = os.environ if env is None else env
+
+    def get(name: str) -> str | None:
+        return (env.get(name) or "").strip() or None
+
+    kind = (get("CLICKER_DECIDER") or "typesafe").lower()
+    base_url, model = get("CLICKER_DECIDER_BASE_URL"), get("CLICKER_DECIDER_MODEL")
+    if kind == "typesafe":
+        key = get("TYPESAFE_API_KEY") or _missing("TYPESAFE_API_KEY", kind)
+        decider = SystemOne(
+            base_url or get("TYPESAFE_BASE_URL") or TYPESAFE_BASE_URL,
+            model or get("TYPESAFE_DEFAULT_MODEL") or TYPESAFE_MODEL,
+            key,
+            Profile("jev"),
+        )
+    elif kind == "liquid":
+        key = get("LIQUID_API_KEY") or _missing("LIQUID_API_KEY", kind)
+        decider = SystemOne(base_url or LIQUID_BASE_URL, model or LIQUID_MODEL, key, Profile(model or LIQUID_MODEL))
+    elif kind == "systemone":
+        url = base_url or _missing("CLICKER_DECIDER_BASE_URL", kind)
+        decider = SystemOne(url, model, get("CLICKER_DECIDER_API_KEY"), Profile(model or "systemone"), timeout=60.0)
+    elif kind == "letters":
+        decider = Letters(
+            base_url or LETTERS_BASE_URL, _number(get, "CLICKER_DECIDER_TEMPERATURE", 1.0), Profile(model or "letters", 16)
+        )
+    else:
+        raise ConfigError(f"CLICKER_DECIDER must be one of {', '.join(KINDS)}, not {kind!r}")
+    return _tuned(decider, get)
+
+
+def _tuned(decider: Decider, get) -> Decider:
+    profile = decider.profile
+    profile = replace(
+        profile,
+        max_options=int(_number(get, "CLICKER_DECIDER_MAX_OPTIONS", profile.max_options)),
+        min_confidence=_number(get, "CLICKER_MIN_CONFIDENCE", profile.min_confidence),
+    )
+    decider.profile = profile
+    return decider
+
+
+def _number(get, name: str, default: float) -> float:
+    raw = get(name)
+    if raw is None:
+        return default
+    try:
+        return float(raw)
+    except ValueError as e:
+        raise ConfigError(f"{name} must be a number, not {raw!r}") from e
+
+
+def _missing(name: str, kind: str):
+    raise ConfigError(f"{name} is not set; CLICKER_DECIDER={kind} needs it (export it or put it in .env)")

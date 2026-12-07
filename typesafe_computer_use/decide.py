@@ -1,14 +1,13 @@
-"""The TypeSafe side: state, criteria, and the one multi-Choice request."""
+"""The decision side: state, criteria, and the one multi-Choice request."""
 
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
-
-from typesafe_sdk import Choice, ChoiceAnswer, Noul, TypeSafeClient
+from dataclasses import dataclass, field
 
 from .config import SITES
 from .dates import date_hints, now_context
+from .decider import Choice, ChoiceAnswer, Decider, Noul, question_to_wire
 from .models import AxNode, Field, Guidance, Item, Screen
 
 STOP_KINDS = ("done", "none")
@@ -188,6 +187,7 @@ class Decision:
     site: ChoiceAnswer
     offscreen: ChoiceAnswer | None = None
     app: ChoiceAnswer | None = None
+    request: dict = field(default_factory=dict, compare=False)  # the exact state and questions, for replay
 
     @property
     def switching(self) -> bool:
@@ -229,7 +229,7 @@ class Decision:
 
 
 def decide(
-    client: TypeSafeClient,
+    client: Decider,
     goal: str,
     screen: Screen,
     items: list[Item],
@@ -298,10 +298,11 @@ def decide(
         site=answers["site"],
         offscreen=answers.get("offscreen"),
         app=answers.get("app"),
+        request={"state": state, "questions": {name: question_to_wire(q) for name, q in questions.items()}},
     )
 
 
-def verify_typed(client: TypeSafeClient, goal: str, field_before: Field, typed: str, field_after: Field | None) -> float:
+def verify_typed(client: Decider, goal: str, field_before: Field, typed: str, field_after: Field | None) -> float:
     """Probability that the field now holds a sensible value for its purpose."""
     state = {
         "goal": goal,

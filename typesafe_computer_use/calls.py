@@ -85,15 +85,19 @@ class Calls:
 
 
 class MeteredClassifier:
-    """The TypeSafe client, counting each request. `system_one` is the only call the package makes.
+    """The decision model, counting each request. `system_one` is the only call the package makes.
 
-    TypeSafe's reply names its `model` and reports `usage` as `input_tokens` and `output_tokens`,
-    with no cached count.
+    A reply names its `model` and reports `usage` as `input_tokens` and `output_tokens`, with no
+    cached count.
     """
 
     def __init__(self, client, calls: Calls):
         self._client = client
         self._calls = calls
+
+    @property
+    def profile(self):
+        return self._client.profile
 
     def system_one(self, **request):
         with self._calls.record(CLASSIFIER):

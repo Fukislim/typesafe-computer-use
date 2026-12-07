@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 import time
 from pathlib import Path
 
-from . import config, ocr
+from . import config, deciders, ocr
 from .actions import Context
+from .decider import Decider
 from .perception import capture, perceive
 from .platform_adapter import desktop
 from .report import annotate, ax_count, render_payload
@@ -20,10 +20,12 @@ from .writer import make_writer, provider
 DOTENV = Path.cwd() / ".env"
 
 
-def _prepare() -> None:
+def _prepare() -> Decider:
     config.load_dotenv(DOTENV)
-    if not os.environ.get("TYPESAFE_API_KEY"):
-        sys.exit("TYPESAFE_API_KEY is not set (export it or put it in .env)")
+    try:
+        return deciders.from_env()
+    except deciders.ConfigError as e:
+        sys.exit(str(e))
 
 
 def ask_user(question: str) -> str:
@@ -40,12 +42,12 @@ def ask_user(question: str) -> str:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="clicker",
-        description="Drive this computer toward a goal: screen OCR, a TypeSafe classifier, deterministic actions.",
+        description="Drive this computer toward a goal: accessibility tree and OCR, a decision model, deterministic actions.",
     )
     parser.add_argument("goal", help="what you want done on this computer")
     parser.add_argument("--act", action="store_true", help="actually click and type (default: dry run, one step)")
     parser.add_argument("--steps", type=int, default=config.DEFAULT_STEPS, help="max actions before stopping")
-    parser.add_argument("--min-confidence", type=float, default=config.DEFAULT_MIN_CONFIDENCE, help="stop below this confidence")
+    parser.add_argument("--min-confidence", type=float, help="stop below this confidence (default: the decision model's own)")
     parser.add_argument("--delay", type=float, default=config.DEFAULT_DELAY, help="seconds to wait after each action")
     parser.add_argument(
         "--handoffs",
@@ -65,7 +67,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
-    _prepare()
+    decider = _prepare()
     if args.act and not desktop.accessibility_trusted():
         sys.exit("this terminal lacks Accessibility permission; grant it in System Settings > Privacy & Security")
     try:
@@ -85,7 +87,7 @@ def main(argv: list[str] | None = None) -> None:
         out=args.out,
         act=args.act,
         steps=args.steps,
-        min_confidence=args.min_confidence,
+        min_confidence=decider.profile.min_confidence if args.min_confidence is None else args.min_confidence,
         delay=args.delay,
         handoffs=args.handoffs,
         image=args.image,
@@ -93,12 +95,12 @@ def main(argv: list[str] | None = None) -> None:
         url=args.url,
     )
 
-    def ctx_factory(typesafe, history):
+    def ctx_factory(decider, history):
         return Context(
             goal=args.goal,
             browser=config.browser(),
             email=config.email(),
-            typesafe=typesafe,
+            decider=decider,
             writer=writer,
             history=history,
             ask=ask_user if sys.stdin.isatty() else None,
@@ -106,7 +108,7 @@ def main(argv: list[str] | None = None) -> None:
 
     try:
         with ocr.reading_with(args.ocr):
-            state = run(cfg, ctx_factory)
+            state = run(cfg, ctx_factory, decider)
     except ocr.Unavailable as e:
         sys.exit(str(e))
     if state.outcome.startswith("aborted"):
@@ -116,7 +118,7 @@ def main(argv: list[str] | None = None) -> None:
 def inspect(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="clicker-inspect",
-        description="Count down, capture the screen, and show exactly what the clicker would send to TypeSafe.",
+        description="Count down, capture the screen, and show exactly what the clicker would send to the decision model.",
     )
     parser.add_argument("goal", nargs="?", default="(no goal given)")
     parser.add_argument("--countdown", type=int, default=3)
