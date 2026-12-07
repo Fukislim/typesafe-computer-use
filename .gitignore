@@ -6,6 +6,7 @@ __pycache__/
 .ruff_cache/
 .env
 dist/
+site/
 bench/results-*.json
 .osworld/
 infra/gcp/.terraform/

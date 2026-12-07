@@ -6,11 +6,12 @@ import base64
 import io
 import json
 import os
+import sys
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import urlparse
 
-import anthropic
-import openai
 from PIL import Image
 
 from .config import (
@@ -24,21 +25,35 @@ from .config import (
     writer_vision,
 )
 from .dates import now_context
+from .extras import require
 from .models import Guidance, Item, Screen
 from .openai_writer import OpenAIWriter
+
+if TYPE_CHECKING:
+    import anthropic
 
 ANSWER_IMAGE_EDGE = 1568  # the longest edge a vision model reads without shrinking the image itself
 PLACEHOLDER_KEY = "not-needed"  # an endpoint you host yourself does not check a key
 
 
-type Writer = anthropic.Anthropic | OpenAIWriter  # both answer `messages.create` the Anthropic way
+class Messages(Protocol):
+    @property
+    def create(self) -> Callable[..., Any]: ...
+
+
+class Writer(Protocol):
+    """Anything that answers `messages.create` the Anthropic way: `anthropic.Anthropic`,
+    `OpenAIWriter`, or a host's own client."""
+
+    @property
+    def messages(self) -> Messages: ...
 
 
 class WriterError(Exception):
     """The writer could not be reached, or answered with nothing usable. The step it served is refused."""
 
 
-def make_writer() -> Writer | None:
+def make_writer() -> anthropic.Anthropic | OpenAIWriter | None:
     """A client, or None when there is nothing to write with.
 
     A key only ever goes to the endpoint it belongs to. CLICKER_WRITER_BASE_URL (see
@@ -56,14 +71,16 @@ def make_writer() -> Writer | None:
     if base_url:
         # Proxies differ in which header they read, so the key goes in both. Passing any key at all
         # also keeps the SDK from adding ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN on its own.
-        return anthropic.Anthropic(base_url=base_url, api_key=key, auth_token=key)
-    client = anthropic.Anthropic()
+        return require("anthropic").Anthropic(base_url=base_url, api_key=key, auth_token=key)
+    if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
+        return None
+    client = require("anthropic").Anthropic()
     if client.api_key or client.auth_token:
         return client
     return None
 
 
-def provider(writer: Writer) -> str:
+def provider(writer: anthropic.Anthropic | OpenAIWriter) -> str:
     """Where the writer sends its requests, for logging. Credentials and query in the URL are left out."""
     url = writer.base_url
     port = f":{url.port}" if url.port else ""
@@ -107,9 +124,16 @@ def _structured(
             output_config={"format": {"type": "json_schema", "schema": schema}},
             **extra,
         )
-    except (anthropic.APIError, openai.APIError) as e:
+    except Exception as e:
+        if not _api_error(e):
+            raise
         raise WriterError(f"the request failed: {e}") from e
     return checked(parse_json("".join(b.text for b in response.content if b.type == "text")), properties)
+
+
+def _api_error(error: Exception) -> bool:
+    """An error the writer's SDK raised for a failed request; only an imported SDK can have raised one."""
+    return any(isinstance(error, module.APIError) for name in ("anthropic", "openai") if (module := sys.modules.get(name)))
 
 
 def parse_json(text: str) -> dict:

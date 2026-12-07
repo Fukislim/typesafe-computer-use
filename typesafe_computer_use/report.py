@@ -8,6 +8,7 @@ from pathlib import Path
 from PIL import ImageDraw, ImageFont
 
 from .decide import base_state, item_criteria, kind_criteria, offscreen_criteria, site_criteria
+from .events import Message, Subscriber, ignore
 from .models import Guidance, Item, Screen
 
 FONT_PATH = "/System/Library/Fonts/Helvetica.ttc"
@@ -15,14 +16,14 @@ RULE = "=" * 78
 
 
 class Log:
-    """Print and append to a file."""
+    """The run log: every line goes to the run folder's file and to the run's subscriber."""
 
-    def __init__(self, path: Path | None = None):
+    def __init__(self, path: Path | None = None, on_event: Subscriber = ignore):
         self.path = path
+        self.event = on_event
 
     def __call__(self, msg: str = "", echo: bool = True) -> None:
-        if echo:
-            print(msg)
+        self.event(Message(msg, echo))
         if self.path is not None:
             with self.path.open("a", encoding="utf-8") as f:
                 f.write(msg + "\n")

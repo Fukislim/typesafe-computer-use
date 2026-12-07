@@ -124,7 +124,7 @@ def perceive(
     )
     screen.covered.clear()
     screen.covered.update(
-        {it.index: nodes[origin].covered_by for it, origin in merged if origin is not None and nodes[origin].covered_by}
+        {it.index: popup for it, origin in merged if origin is not None and (popup := nodes[origin].covered_by)}
     )
     items = [it for it, _ in merged]
     screen.offscreen.clear()
@@ -147,7 +147,7 @@ def ocr(
     "ocr_ahead".
     """
     ahead = cache.take_ahead(screen) if cache is not None else None
-    lines, read_pct, rects = ahead.lines if ahead is not None else ocr_lines(screen, cache)
+    lines, read_pct, rects = (ahead.lines if ahead is not None else None) or ocr_lines(screen, cache)
     if timing is not None:
         timing[OCR_REGION_PCT] = round(read_pct, 1)
         timing[OCR_RECTS] = rects
@@ -286,6 +286,7 @@ def ocr_lines(screen: Screen, cache: OcrCache | None = None) -> tuple[list[Line]
     thumb = thumbnail(screen.image)
     if not cache.reusable(screen, region, thumb):
         return _read_region(screen, region, reads, thumb, cache), read_pct(reads), 0
+    assert cache.thumb is not None
     changed_by_read = [(read, changed_tiles(thumb, cache.thumb, tiles_in(read))) for read in reads]
     tile_count = sum(len(tiles_in(read)) for read in reads)
     if sum(len(changed) for _, changed in changed_by_read) > REOCR_FRACTION * tile_count:
@@ -353,6 +354,7 @@ def ocr_reads(screen: Screen) -> list[Box]:
 
 
 def _window_px(screen: Screen) -> Box:
+    assert screen.window is not None
     x, y, w, h = screen.window
     scale, margin = screen.scale, REGION_MARGIN_PT
     return ((x - margin) * scale, (y - margin) * scale, (x + w + margin) * scale, (y + h + margin) * scale)
@@ -408,8 +410,8 @@ def tile_changed(
     a, b = _patch(thumb, tile, divisor), _patch(previous, tile, divisor)
     if a.size != b.size or not a.width or not a.height:
         return True
-    diff = ImageChops.difference(a, b)
-    return ImageStat.Stat(diff).mean[0] > threshold or diff.getextrema()[1] > peak
+    stat = ImageStat.Stat(ImageChops.difference(a, b))
+    return stat.mean[0] > threshold or stat.extrema[0][1] > peak
 
 
 def _patch(thumb: Image.Image, tile: Box, divisor: int) -> Image.Image:
@@ -616,7 +618,7 @@ def drawn(image: Image.Image, node: AxNode, scale: float) -> bool:
 
 
 def _ink(patch: Image.Image) -> bool:
-    low, high = patch.getextrema()
+    low, high = ImageStat.Stat(patch).extrema[0]
     return high - low > BLANK_RANGE
 
 

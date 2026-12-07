@@ -15,15 +15,16 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from types import SimpleNamespace
 
 from PIL import Image
 
 from typesafe_computer_use import actions, runner
 from typesafe_computer_use.actions import Context
-from typesafe_computer_use.decider import ChoiceAnswer, Decider, Noul, NoulAnswer, Profile, Reply
+from typesafe_computer_use.decider import ChoiceAnswer, Decider, Noul, NoulAnswer, Profile, Question, Reply
 from typesafe_computer_use.models import AxNode, Field, Item, Popup, Screen
 from typesafe_computer_use.platform_adapter import desktop
 from typesafe_computer_use.runner import RunConfig, RunState, run
@@ -152,7 +153,7 @@ class World:
         """Every item of the current page in reading order. A page still loading shows one line."""
         if self.loading_now:
             return [Cell(LOADING, "", 0, row_box(0))]
-        items = self.page.items(self) if callable(self.page.items) else self.page.items
+        items = self.page.items if isinstance(self.page.items, list) else self.page.items(self)
         out = []
         for n, entry in enumerate(items):
             columns = entry if isinstance(entry, list) else [entry]
@@ -182,9 +183,8 @@ class World:
             text = action[len("type:") :]
             # Keystrokes land after whatever the field already holds; setting a value replaces it.
             self.typed[key] = self.typed.get(key, "") + text if append else text
-        nxt = self.page.on.get(action)
-        if callable(nxt):
-            nxt = nxt(self)
+        step = self.page.on.get(action)
+        nxt = step if step is None or isinstance(step, str) else step(self)
         if nxt is not None:
             self.page = self.pages[nxt]
 
@@ -395,15 +395,16 @@ class FakeDecider:
     def __exit__(self, *exc: object) -> bool:
         return False
 
-    def system_one(self, state: dict, questions: dict, model: str | None = None) -> Reply:
+    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply:
         if any(isinstance(q, Noul) for q in questions.values()):
             return Reply(answers={name: NoulAnswer(noul=self.noul) for name in questions})
+        asked = dict(questions)
         self.states.append(state)
-        self.asked.append(questions)
-        step = self.policy(state, questions)
+        self.asked.append(asked)
+        step = self.policy(state, asked)
         kind, target = step[0], step[1]
         confidence = step[2] if len(step) > 2 else DEFAULT_CONFIDENCE
-        return Reply(answers=self._answers(state, questions, kind, target, confidence))
+        return Reply(answers=self._answers(state, asked, kind, target, confidence))
 
     def _answers(self, state: dict, questions: dict, kind: str, target, confidence: float) -> dict:
         answers = {"kind": _answer(kind, confidence), "site": _answer(target if kind == "use_browser" else "none", confidence)}
@@ -473,9 +474,9 @@ class FakeWriter:
         self.url = url
         self.reviews = list(reviews or [])
         self.packets: list[dict] = []  # the packet of every answer asked for, in order
-        self.messages = SimpleNamespace(create=self._create)
+        self.messages = self
 
-    def _create(self, **request):
+    def create(self, **request):
         self.requests.append(request)
         asked = set(request["output_config"]["format"]["schema"]["properties"])
         packet = json.loads(request["messages"][0]["content"][-1]["text"])
@@ -487,7 +488,7 @@ class FakeWriter:
             self.packets.append(packet)
             earlier = [text for screen in packet.get("earlier_screens", []) for text in screen["text"]]
             scripted = self.reviews.pop(0) if self.reviews else {}
-            scripted = scripted(packet) if callable(scripted) else scripted
+            scripted = scripted if isinstance(scripted, dict) else scripted(packet)
             reply = {
                 "achieved": not scripted,
                 "answer": " ".join(packet["screen_text_in_reading_order"] + earlier),
@@ -505,8 +506,9 @@ def drive(
     policy: Policy,
     goal: str = "do the thing",
     steps: int = 20,
-    monkeypatch=None,
-    tmp_path=None,
+    *,
+    monkeypatch,
+    tmp_path: Path,
     writer: FakeWriter | None = None,
     email: str | None = None,
     noul: float = 0.95,

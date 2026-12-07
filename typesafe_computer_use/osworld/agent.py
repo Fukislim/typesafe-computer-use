@@ -30,10 +30,10 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-from .. import config, deciders, runner
+from .. import config, deciders, events, runner
 from ..actions import Context
 from ..decide import Decision
-from ..decider import Decider
+from ..decider import Decider, choice, choice_answer, maybe_choice
 from ..models import Abort
 from ..platform_adapter import using
 from ..runner import RunConfig
@@ -216,7 +216,7 @@ class _Run:
                 obs, self.agent.recognize_text, self._next_obs, fetch_tree=fetch, save_a11y=save
             )
             with using(adapter):
-                state = runner.run(self.cfg, self._context, self.agent.decider)
+                state = runner.run(self.cfg, self._context, self.agent.decider, events.printer)
             answer = f"; answer: {state.answer.text}" if state.answer is not None else ""
             ended = f"jev ended: {state.outcome}{answer}"
             final = [*self.final, *adapter.actions]  # what ran out the budget, or input no read ended
@@ -294,7 +294,10 @@ class _Watching:
         answers = getattr(reply, "answers", None) or {}
         if "kind" in answers:
             decision = Decision(
-                kind=answers["kind"], item=answers.get("item"), site=answers.get("site"), offscreen=answers.get("offscreen")
+                kind=choice(answers, "kind"),
+                item=maybe_choice(answers, "item"),
+                site=maybe_choice(answers, "site") or choice_answer({"none": 1.0}),
+                offscreen=maybe_choice(answers, "offscreen"),
             )
             self._decided(describe(decision, request.get("state") or {}))
         return reply
@@ -304,12 +307,12 @@ def describe(decision: Decision, state: dict) -> str:
     """A decision as one line: the action, what it acts on, and its confidence."""
     kind = decision.kind.choice
     target = ""
-    if decision.clicking:
+    if kind == "click_item" and decision.item is not None:
         items = {str(it.get("i")): it.get("text") for it in state.get("screen_items_in_reading_order", [])}
         target = f" {items.get(decision.item.choice, decision.item.choice)!r}"
-    elif decision.pressing_offscreen:
+    elif kind == "press_offscreen" and decision.offscreen is not None:
         controls = {str(c.get("k")): c.get("label") for c in state.get("offscreen_controls", [])}
         target = f" {controls.get(decision.offscreen.choice, decision.offscreen.choice)!r}"
-    elif kind == "use_browser" and decision.site is not None:
+    elif kind == "use_browser":
         target = f" {decision.site.choice}"
     return f"{kind}{target} ({decision.confidence:.2f})"

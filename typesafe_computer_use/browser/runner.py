@@ -26,6 +26,7 @@ from pathlib import Path
 from PIL import Image
 
 from ..decider import Decider
+from ..events import Message, Subscriber, ignore
 from ..models import Guidance
 from ..writer import Writer, compose_browser_answer, compose_browser_text, compose_url, looks_credential, writer_vision
 from . import act
@@ -155,7 +156,7 @@ def run_goal(
     min_confidence: float = 0.4,
     allow_type: bool = True,
     change_timeout_ms: int = 300,
-    verbose: bool = True,
+    on_event: Subscriber = ignore,
     model: str | None = None,
     writer: Writer | None = None,
     runfolder: RunFolder | None = None,
@@ -307,8 +308,7 @@ def run_goal(
             text_source=text_source,
         )
         result.steps.append(step)
-        if verbose:
-            print(step.line(), flush=True)
+        on_event(Message(step.line()))
         history.append(f"{kind}: {detail}" + ("" if changed else " (page unchanged)"))
 
         stopped = (

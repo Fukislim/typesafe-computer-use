@@ -7,7 +7,7 @@ one that gives the same text on every machine. `clicker --ocr` and `clicker-insp
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from typing import cast
 
@@ -47,7 +47,7 @@ class ReadingWith:
 
 
 @contextmanager
-def reading_with(choice: str) -> Iterator[None]:
+def reading_with(choice: str) -> Generator[None]:
     """Read the screen with `choice` until the block ends. Raises `Unavailable` before the block
     starts when the reader cannot load here."""
     if choice not in CHOICES:

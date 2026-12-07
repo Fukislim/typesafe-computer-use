@@ -102,6 +102,7 @@ class OSWorldDesktop:
 
     def _fetch(self, index: int) -> ET.Element | None:
         """On the fetching thread: one observation's tree, recorded and saved."""
+        assert self._fetch_tree is not None
         fetched = self._fetch_tree()
         self.fetched.append(fetched)
         self._save(index, fetched.xml)

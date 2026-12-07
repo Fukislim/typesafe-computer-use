@@ -13,7 +13,7 @@ import ipaddress
 import os
 import socket
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Generator
 from typing import Any, Protocol
 
 from ..browser import cdp
@@ -46,7 +46,7 @@ class Patch:
 
 
 @contextlib.contextmanager
-def patched() -> Iterator[Patch]:
+def patched() -> Generator[Patch]:
     patch = Patch()
     try:
         yield patch
@@ -65,7 +65,7 @@ def _adapter(name: str):
     """A platform adapter, or None where its platform's packages are missing: then it cannot
     reach the machine either."""
     try:
-        return importlib.import_module(f"{__package__.rsplit('.', 1)[0]}.{name}")
+        return importlib.import_module(f"{__name__.rsplit('.', 2)[0]}.{name}")
     except ImportError:
         return None
 
@@ -120,8 +120,8 @@ def loopback_only(patch: Patcher) -> None:
     is not even looked up."""
     real_connect, real_connect_ex, real_getaddrinfo = socket.socket.connect, socket.socket.connect_ex, socket.getaddrinfo
 
-    def remote(sock: socket.socket, address: object) -> bool:
-        return sock.family in (socket.AF_INET, socket.AF_INET6) and not is_loopback(address[0])  # type: ignore[index]
+    def remote(sock: socket.socket, address: Any) -> bool:
+        return sock.family in (socket.AF_INET, socket.AF_INET6) and not is_loopback(address[0])
 
     def connect(sock, address):
         if remote(sock, address):

@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, deciders, ocr
+from . import config, deciders, events, ocr
 from .actions import Context
 from .decider import Decider
 from .perception import capture, perceive
@@ -108,7 +108,7 @@ def main(argv: list[str] | None = None) -> None:
 
     try:
         with ocr.reading_with(args.ocr):
-            state = run(cfg, ctx_factory, decider)
+            state = run(cfg, ctx_factory, decider, events.printer)
     except ocr.Unavailable as e:
         sys.exit(str(e))
     if state.outcome.startswith("aborted"):

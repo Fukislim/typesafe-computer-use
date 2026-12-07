@@ -29,6 +29,9 @@ typesafe_computer_use/
   report.py       logging, annotated screenshots, payload dump
   timing.py       phase stopwatches, the timing line, run summary
   cli.py          `clicker` and `clicker-inspect`
+  session.py      `Session` and `Result`, the library's front door (docs/library.md)
+  events.py       the typed event stream a host subscribes to; `printer` is the CLI's subscriber
+  extras.py       imports an optional SDK, or says which extra installs it
   osworld/        jev as an OSWorld agent (see [OSWorld](osworld.md))
     agent.py      `JevAgent`: OSWorld's reset() and predict(), jev's loop on a worker thread
     desktop.py    the adapter over OSWorld's observation: screenshots in, pyautogui code out

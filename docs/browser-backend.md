@@ -90,7 +90,7 @@ ends with "no answer: the writer is disabled".
 artefact, since a browser step has no pixels to re-capture:
 
 ```
-run.log, run.json
+run.json
 step-NN-payload.txt   the exact `state` and every Choice criteria sent
 step-NN-state.json    the state, for comparison on replay
 step-NN-answers.json  every probability returned
