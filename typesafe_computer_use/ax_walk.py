@@ -161,14 +161,14 @@ def walk_actionable(
     found: list[AxNode] = []
     offscreen: list[AxNode] = []
     deadline = clock() + time_cap
-    queue = deque([(root, "", False, False, None)])
+    queue = deque([(root, "", False, False, frozenset())])
     seen = 0
     visited: set = set()  # elements compare by identity across fetches, so a self-listing app is walked once
     visited_keys: set[tuple] = set()  # and a control handed over as several distinct objects is kept once
     while queue:
         if seen >= node_cap or clock() >= deadline:
             return found, offscreen, True
-        node, parent_label, parent_emitted, hidden, parent_key = queue.popleft()
+        node, parent_label, parent_emitted, hidden, ancestor_keys = queue.popleft()
         identity = node_identity(node)
         if identity in visited:
             continue
@@ -181,9 +181,10 @@ def walk_actionable(
         if role in AX_SKIP_SUBTREE_ROLES and not (clickable(frame) and not off_display(frame, display_w_pt, display_h_pt)):
             continue
         key = subtree_key(role, own_label, frame)
-        # A node keyed like its own parent wraps it, as AT-SPI nests nameless panels of one frame:
-        # it is no copy from elsewhere, so its subtree is walked, but it is never a second item.
-        wrapper = key is not None and key == parent_key
+        # A node keyed like one of its own ancestors wraps it, as AT-SPI nests nameless panels of one
+        # frame, and Chrome and SwiftUI do with a node between the two: it is no copy from elsewhere,
+        # so its subtree is walked, but it is never a second item.
+        wrapper = key is not None and key in ancestor_keys
         if key is not None and not wrapper:
             if key in visited_keys:
                 continue
@@ -214,5 +215,6 @@ def walk_actionable(
                 x, y, w, h = frame
                 offscreen.append(AxNode(role=role, label=label, x=x, y=y, w=w, h=h, pressable=True, ref=node))
         child_label = own_label if role in AX_LABEL_PARENT_ROLES else ""
-        queue.extend((kid, child_label, emitted, hidden, key) for kid in kids)
+        below = ancestor_keys if key is None else ancestor_keys | {key}
+        queue.extend((kid, child_label, emitted, hidden, below) for kid in kids)
     return found, offscreen, False

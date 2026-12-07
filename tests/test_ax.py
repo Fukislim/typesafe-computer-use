@@ -475,3 +475,20 @@ def test_macos_walk_keeps_an_open_context_menu_beside_the_focused_window(monkeyp
     monkeypatch.setattr(macos, "_ax_actions", lambda element: ["AXPress"] if element["press"] else [])
     found, _, _ = macos.actionable_elements(42, *DISPLAY)
     assert [element.label for element in found] == ["Front control", "Copy Link"]
+
+
+def test_a_wrapper_nested_two_levels_below_its_twin_keeps_its_subtree():
+    """Chrome and SwiftUI put a node between two nameless groups of one frame. The inner group is the
+    outer one's wrapper, not a copy from elsewhere, so the controls under it are still walked."""
+    box = (0.0, 40.0, 400.0, 300.0)
+    link = node("AXLink", "More information", frame=(10.0, 60.0, 120.0, 18.0), press=True)
+    inner = node("AXGroup", frame=box, children=[link])
+    between = node("AXWebArea", "Example Domain", frame=(0.0, 40.0, 400.0, 299.0), children=[inner])
+    outer = node("AXGroup", frame=box, children=[between])
+    assert labels(app(outer))[0] == ["More information"]
+
+
+def test_a_real_copy_elsewhere_in_the_tree_is_still_kept_once():
+    first = node("AXButton", "Share", frame=(10.0, 10.0, 60.0, 20.0), press=True)
+    copy = node("AXButton", "Share", frame=(10.0, 10.0, 60.0, 20.0), press=True)
+    assert labels(app(node("AXGroup", "Left", children=[first]), node("AXGroup", "Right", children=[copy])))[0] == ["Share"]
