@@ -1,6 +1,7 @@
 from dataclasses import replace
 from types import SimpleNamespace
 
+from typesafe_computer_use import decide as decide_module
 from typesafe_computer_use.config import SITES
 from typesafe_computer_use.decide import (
     Decision,
@@ -125,6 +126,16 @@ def test_item_criteria_and_state_carry_region_and_dates(screen, make_item):
     assert state["previous_actions"] == ["opened https://example.com/"]
     assert state["screen_items_in_reading_order"][1]["when"].startswith("near a line dated")
     assert "today" in state["now"]
+
+
+def test_date_hints_count_from_the_same_today_as_the_state(screen, make_item, monkeypatch):
+    frozen = {"local_time": "2026-06-08 10:00 Monday", "timezone": "CEST", "today": "2026-06-08"}
+    monkeypatch.setattr(decide_module, "now_context", lambda: frozen)
+    items = [make_item(0, "Order placed 3 May", y1=100, y2=130)]
+    state = base_state("find the order", screen, items, [])
+    assert state["now"] == frozen
+    assert state["screen_items_in_reading_order"][0]["when"] == "dated 2026-05-03 (36 days ago)"
+    assert item_criteria(screen, items)["0"].endswith("dated 2026-05-03 (36 days ago))")
 
 
 def test_a_duplicated_label_names_its_row_and_a_unique_one_does_not(screen, make_item):
