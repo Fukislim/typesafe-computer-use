@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import date
 
 from .config import SITES
 from .dates import date_hints, now_context
@@ -106,10 +107,15 @@ def row_mates(items: list[Item], limit: int | None = ROW_MATES) -> dict[int, lis
     return out
 
 
+def today() -> date:
+    """The date the state's `now` names, so the hints and the state agree on it."""
+    return date.fromisoformat(now_context()["today"])
+
+
 def item_criteria(screen: Screen, items: list[Item]) -> dict[str, str]:
     """Each item as one line. A role prefix marks the ones the app itself declared, a
     duplicated label carries its row, and one under a popup says which."""
-    hints = date_hints(items, screen)
+    hints = date_hints(items, screen, today())
     mates = row_mates(items)
     return {
         str(it.index): (
@@ -153,7 +159,7 @@ def base_state(
     """The facts the classifier reads. `tried` lists the actions already taken on this same screen
     earlier in the run, each of which led back here: a fact the code knows and the model cannot.
     `guidance` is what the writer and the user added to the goal when the classifier last stopped."""
-    hints = date_hints(items, screen)
+    hints = date_hints(items, screen, today())
     mates = row_mates(items)
     return {
         "goal": goal,
