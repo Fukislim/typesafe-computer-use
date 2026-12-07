@@ -86,13 +86,20 @@ def test_a_click_on_a_second_display_capture_lands_on_that_display(two_displays)
 
 def test_controls_on_a_second_display_are_kept_and_shifted(two_displays, monkeypatch):
     button = SimpleNamespace(role="AXButton", label="Play", frame=(-1300.0, 400.0, 40.0, 30.0))
-    root = SimpleNamespace(role="AXWindow", label="", frame=WINDOW, kids=[button])
+    window = SimpleNamespace(role="AXWindow", label="", frame=WINDOW, kids=[button])
+    root = SimpleNamespace(role="AXApplication", label="", frame=None, kids=[window])
     button.kids = []
     monkeypatch.setattr(
         macos,
         "AS",
-        SimpleNamespace(AXUIElementCreateApplication=lambda pid: root, AXUIElementSetMessagingTimeout=lambda *a: 0),
+        SimpleNamespace(
+            AXUIElementCreateApplication=lambda pid: root,
+            AXUIElementSetMessagingTimeout=lambda *a: 0,
+            kAXFocusedWindowAttribute="focused",
+            kAXMenuBarAttribute="menu",
+        ),
     )
+    monkeypatch.setattr(macos, "_ax_attr", lambda element, name: window if name == "focused" else None)
     monkeypatch.setattr(macos, "_ax_children", lambda element: element.kids)
     monkeypatch.setattr(macos, "_ax_attrs", lambda element: macos.AxAttrs(element.role, element.label, element.frame))
     monkeypatch.setattr(macos, "_ax_actions", lambda element: ["AXPress"])
