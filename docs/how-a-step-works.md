@@ -63,7 +63,9 @@ Vision is about two thirds of a step, and it charges by the amount of text rathe
 the number of pixels, so the only real saving is reading less of the screen.
 
 - **Crop.** Each step reads the frontmost window with an 8 pt margin, plus the menu bar
-  strip over the same columns, clamped to the display. Text on the desktop and in
+  strip over the same columns, clamped to the display. A window that starts below the strip
+  is read as two rectangles, the strip and the window, so the windows behind it in between
+  go unread. Text on the desktop and in
   background windows is noise to the decision. Clipping the strip to the window's width is
   what makes the crop pay on a full-height window. The cost: the clock and the menu extras
   to the right of the window go unread. They stay clickable through the accessibility tree.
