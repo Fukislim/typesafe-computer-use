@@ -313,7 +313,7 @@ def run_goal(
 
         stopped = (
             "done"
-            if kind == "done" or decision.satisfied.noul >= 0.5
+            if kind == "done"
             else "blocked"
             if kind == "none"
             else f"low_confidence({decision.confidence:.2f})"
@@ -339,7 +339,9 @@ def run_goal(
                 for _ in range(3):  # bound unanswered question rounds
                     image = None
                     try:
-                        if writer_vision():
+                        # A password, one-time code, or card field is scrubbed from the DOM read; a
+                        # screenshot would carry it past that, so a page with one is read as text only.
+                        if writer_vision() and not any(e.secret for e in final.items):
                             shot = session.call("Page.captureScreenshot", {"format": "png"})
                             image = Image.open(io.BytesIO(base64.b64decode(shot["data"]))).convert("RGB")
                         answer = compose_browser_answer(

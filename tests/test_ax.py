@@ -1,9 +1,10 @@
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from conftest import busy_page
 
-from typesafe_computer_use import perception
+from typesafe_computer_use import macos, perception
 from typesafe_computer_use.ax_walk import AxAttrs, walk_actionable
 from typesafe_computer_use.models import AxNode, Item
 from typesafe_computer_use.platform_adapter import desktop
@@ -44,6 +45,16 @@ def test_keeps_labelled_controls_and_reports_no_cap():
     found, _offscreen, capped = walk(app(node("AXButton", "Share"), node("AXLink", "Pricing", frame=(0.0, 40.0, 60.0, 16.0))))
     assert [(n.role, n.label, n.x, n.w) for n in found] == [("AXButton", "Share", 10.0, 100.0), ("AXLink", "Pricing", 0.0, 60.0)]
     assert capped is False
+
+
+def test_two_bare_containers_sharing_a_frame_are_both_walked():
+    """Windows Calculator: the frame window holds an empty input-sink pane, then the content pane
+    with every button, at the same frame. Neither has a role or a label, so keying them as one
+    control dropped the content pane and the app read as three title-bar buttons."""
+    pane = (8.0, 270.0, 320.0, 500.0)
+    sink = node("", frame=pane)
+    content = node("", frame=pane, children=[node("AXButton", "Six", frame=(90.0, 600.0, 76.0, 50.0), press=True)])
+    assert labels(app(sink, content))[0] == ["Six"]
 
 
 def test_a_frameless_root_does_not_prune_the_whole_tree():
@@ -156,6 +167,19 @@ def test_skips_closed_menu_subtrees_but_keeps_the_menu_bar_item():
     )
     bar_item = node("AXMenuBarItem", "File", frame=(50.0, 0.0, 34.0, 24.0), children=[menu])
     assert labels(app(bar_item))[0] == ["File"]
+
+
+def test_walks_into_an_open_menu_whose_frame_is_real_and_on_the_display():
+    """An open menu reports a real frame on the display, not the zero-size one a closed menu reports,
+    so its items are not skipped the way a closed menu's are."""
+    menu = node(
+        "AXMenu",
+        "",
+        frame=(50.0, 24.0, 160.0, 280.0),
+        children=[node("AXMenuItem", "New Folder", frame=(50.0, 24.0, 160.0, 20.0), press=True)],
+    )
+    bar_item = node("AXMenuBarItem", "File", frame=(50.0, 0.0, 34.0, 24.0), children=[menu])
+    assert labels(app(bar_item))[0] == ["File", "New Folder"]
 
 
 def test_decorative_child_does_not_repeat_its_parents_label():
@@ -346,3 +370,236 @@ def test_an_app_that_lists_itself_as_a_child_terminates():
     found, _, cap_hit = walk_actionable("app", lambda n: tree[n], attrs, lambda n: ["AXPress"], 1000, 800)
     assert [n.label for n in found] == ["File"]
     assert not cap_hit
+
+
+def test_macos_walk_focuses_front_window_but_keeps_the_menu_bar(monkeypatch):
+    front = node("AXWindow", "Front", children=[node("AXButton", "Front control", press=True)])
+    background = [
+        node(
+            "AXWindow",
+            f"Background {i}",
+            children=[node("AXButton", f"Back {i}-{j}", frame=(10.0 + j, 40.0 + i * 300, 100.0, 20.0)) for j in range(125)],
+        )
+        for i in range(2)
+    ]
+    bar = node("AXMenuBar", children=[node("AXMenuBarItem", "File", frame=(50.0, 0.0, 34.0, 24.0))])
+    root = app(*background, front, bar)
+    monkeypatch.setattr(
+        macos,
+        "AS",
+        SimpleNamespace(
+            AXUIElementCreateApplication=lambda pid: root,
+            AXUIElementSetMessagingTimeout=lambda root, timeout: None,
+            kAXFocusedWindowAttribute="focused",
+            kAXMenuBarAttribute="menu",
+        ),
+    )
+    monkeypatch.setattr(macos, "_ax_attr", lambda element, name: {"focused": front, "menu": bar}[name])
+    monkeypatch.setattr(macos, "_ax_children", lambda element: element["children"])
+    monkeypatch.setattr(macos, "_ax_attrs", lambda element: AxAttrs(element["role"], element["label"], element["frame"]))
+    monkeypatch.setattr(macos, "_ax_actions", lambda element: ["AXPress"] if element["press"] else [])
+    _, _, full_cap = walk(root, node_cap=250)
+    assert full_cap
+    real_walk = walk_actionable
+    monkeypatch.setattr(macos, "walk_actionable", lambda *args: real_walk(*args, node_cap=250))
+    found, _, capped = macos.actionable_elements(42, *DISPLAY)
+    assert [element.label for element in found] == ["Front control", "File"]
+    assert not capped
+
+
+def test_macos_focused_window_without_menu_bar_still_keeps_its_controls(monkeypatch):
+    front = node("AXWindow", "Front", children=[node("AXButton", "Save")])
+    root = app(front)
+    monkeypatch.setattr(
+        macos,
+        "AS",
+        SimpleNamespace(
+            AXUIElementCreateApplication=lambda pid: root,
+            AXUIElementSetMessagingTimeout=lambda root, timeout: None,
+            kAXFocusedWindowAttribute="focused",
+            kAXMenuBarAttribute="menu",
+        ),
+    )
+    monkeypatch.setattr(macos, "_ax_attr", lambda element, name: front if name == "focused" else None)
+    monkeypatch.setattr(macos, "_ax_children", lambda element: element["children"])
+    monkeypatch.setattr(macos, "_ax_attrs", lambda element: AxAttrs(element["role"], element["label"], element["frame"]))
+    monkeypatch.setattr(macos, "_ax_actions", lambda element: [])
+    found, _, capped = macos.actionable_elements(42, *DISPLAY)
+    assert [element.label for element in found] == ["Save"]
+    assert not capped
+
+
+def test_macos_walk_falls_back_to_app_if_no_focused_window(monkeypatch):
+    root = app(node("AXWindow", "Only", children=[node("AXButton", "Open")]))
+    monkeypatch.setattr(
+        macos,
+        "AS",
+        SimpleNamespace(
+            AXUIElementCreateApplication=lambda pid: root,
+            AXUIElementSetMessagingTimeout=lambda root, timeout: None,
+            kAXFocusedWindowAttribute="focused",
+            kAXMenuBarAttribute="menu",
+        ),
+    )
+    monkeypatch.setattr(macos, "_ax_attr", lambda element, name: None)
+    monkeypatch.setattr(macos, "_ax_children", lambda element: element["children"])
+    monkeypatch.setattr(macos, "_ax_attrs", lambda element: AxAttrs(element["role"], element["label"], element["frame"]))
+    monkeypatch.setattr(macos, "_ax_actions", lambda element: [])
+    found, _, capped = macos.actionable_elements(42, *DISPLAY)
+    assert [element.label for element in found] == ["Open"]
+    assert not capped
+
+
+def test_macos_walk_keeps_an_open_context_menu_beside_the_focused_window(monkeypatch):
+    front = node("AXWindow", "Front", children=[node("AXButton", "Front control", press=True)])
+    context_menu = node(
+        "AXMenu",
+        frame=(300.0, 200.0, 160.0, 60.0),
+        children=[node("AXMenuItem", "Copy Link", frame=(300.0, 200.0, 160.0, 20.0), press=True)],
+    )
+    background = node("AXWindow", "Background", children=[node("AXButton", "Back control", press=True)])
+    root = app(background, front, context_menu)
+    monkeypatch.setattr(
+        macos,
+        "AS",
+        SimpleNamespace(
+            AXUIElementCreateApplication=lambda pid: root,
+            AXUIElementSetMessagingTimeout=lambda root, timeout: None,
+            kAXFocusedWindowAttribute="focused",
+            kAXMenuBarAttribute="menu",
+        ),
+    )
+    monkeypatch.setattr(macos, "_ax_attr", lambda element, name: front if name == "focused" else None)
+    monkeypatch.setattr(macos, "_ax_children", lambda element: element["children"])
+    monkeypatch.setattr(macos, "_ax_attrs", lambda element: AxAttrs(element["role"], element["label"], element["frame"]))
+    monkeypatch.setattr(macos, "_ax_actions", lambda element: ["AXPress"] if element["press"] else [])
+    found, _, _ = macos.actionable_elements(42, *DISPLAY)
+    assert [element.label for element in found] == ["Front control", "Copy Link"]
+
+
+def test_a_wrapper_nested_two_levels_below_its_twin_keeps_its_subtree():
+    """Chrome and SwiftUI put a node between two nameless groups of one frame. The inner group is the
+    outer one's wrapper, not a copy from elsewhere, so the controls under it are still walked."""
+    box = (0.0, 40.0, 400.0, 300.0)
+    link = node("AXLink", "More information", frame=(10.0, 60.0, 120.0, 18.0), press=True)
+    inner = node("AXGroup", frame=box, children=[link])
+    between = node("AXWebArea", "Example Domain", frame=(0.0, 40.0, 400.0, 299.0), children=[inner])
+    outer = node("AXGroup", frame=box, children=[between])
+    assert labels(app(outer))[0] == ["More information"]
+
+
+def test_a_real_copy_elsewhere_in_the_tree_is_still_kept_once():
+    first = node("AXButton", "Share", frame=(10.0, 10.0, 60.0, 20.0), press=True)
+    copy = node("AXButton", "Share", frame=(10.0, 10.0, 60.0, 20.0), press=True)
+    assert labels(app(node("AXGroup", "Left", children=[first]), node("AXGroup", "Right", children=[copy])))[0] == ["Share"]
+
+
+def test_a_control_without_axpress_gets_no_ref_so_its_click_lands_on_the_pixel(screen, monkeypatch):
+    """A Chrome link lists only AXShowMenu and AXScrollToVisible, yet AXPress on it returns success and
+    does nothing. Only a control that offers AXPress is pressed through the tree."""
+    pressable, link = object(), object()
+    nodes = [
+        AxNode(role="AXButton", label="Share", x=400.0, y=50.0, w=60.0, h=20.0, pressable=True, ref=pressable),
+        AxNode(role="AXLink", label="More information", x=50.0, y=52.0, w=120.0, h=20.0, pressable=False, ref=link),
+    ]
+    monkeypatch.setattr(desktop, "actionable_elements", lambda pid, w, h: (nodes, [], False))
+    monkeypatch.setattr(perception, "ocr", lambda screen, budget, goal, *_: [])
+    live = replace(screen, pid=123, image=busy_page(screen.image.size))
+    items = perception.perceive(live, 255, "goal")
+    by_text = {it.text: it.index for it in items}
+    assert live.ax_refs == {by_text["Share"]: pressable}
+
+
+def test_a_link_inside_a_sentence_stays_its_own_item(screen, monkeypatch):
+    """A link clicked where it is drawn must not take the box of the sentence around it: the click
+    would aim at the sentence's centre, and the item would read as the whole sentence."""
+    nodes = [AxNode(role="AXLink", label="iMac Pro", x=230.0, y=52.0, w=60.0, h=16.0, pressable=False, ref=object())]
+    monkeypatch.setattr(desktop, "actionable_elements", lambda pid, w, h: (nodes, [], False))
+    sentence = Item(0, "Not to be confused with iMac Pro or MacBook Pro.", 0.9, 100.0, 102.0, 900.0, 136.0)
+    monkeypatch.setattr(perception, "ocr", lambda screen, budget, goal, *_: [sentence])
+    live = replace(screen, pid=123, image=busy_page(screen.image.size))
+    items = perception.perceive(live, 255, "goal")
+    assert sorted((it.text, it.source) for it in items) == [
+        ("Not to be confused with iMac Pro or MacBook Pro.", "ocr"),
+        ("iMac Pro", "ax"),
+    ]
+
+
+def test_a_link_still_merges_with_its_own_ocr_text(screen, monkeypatch):
+    nodes = [AxNode(role="AXLink", label="iMac Pro", x=230.0, y=52.0, w=60.0, h=16.0, pressable=False, ref=object())]
+    monkeypatch.setattr(desktop, "actionable_elements", lambda pid, w, h: (nodes, [], False))
+    own_text = Item(0, "iMac Pro", 0.9, 462.0, 106.0, 578.0, 134.0)
+    monkeypatch.setattr(perception, "ocr", lambda screen, budget, goal, *_: [own_text])
+    live = replace(screen, pid=123, image=busy_page(screen.image.size))
+    items = perception.perceive(live, 255, "goal")
+    assert [(it.text, it.source) for it in items] == [("iMac Pro", "ax+ocr")]
+
+
+# ------------------------------------------------------------------ links to one place
+
+
+def links_to(*pairs):
+    """AXLinks side by side on one row, each (label, url), not pressable as Chrome's are."""
+    return [
+        AxNode(role="AXLink", label=label, x=50.0 + 150.0 * i, y=52.0, w=120.0, h=16.0, pressable=False, ref=object(), url=url)
+        for i, (label, url) in enumerate(pairs)
+    ]
+
+
+def perceived(screen, monkeypatch, nodes):
+    monkeypatch.setattr(desktop, "actionable_elements", lambda pid, w, h: (nodes, [], False))
+    monkeypatch.setattr(perception, "ocr", lambda screen, budget, goal, *_: [])
+    return perception.perceive(replace(screen, pid=123, image=busy_page(screen.image.size)), 255, "goal")
+
+
+def test_two_links_to_the_same_page_are_one_item(screen, monkeypatch):
+    """On Wikipedia "Philosophy" and "> Philosophy" split the vote 33/33: one destination, one option."""
+    wiki = "https://en.wikipedia.org/wiki/Philosophy"
+    items = perceived(screen, monkeypatch, links_to(("Philosophy", wiki), ("> Philosophy", wiki), ("Communism", wiki + "x")))
+    assert [it.text for it in items] == ["Philosophy", "Communism"]
+
+
+def test_links_that_only_run_a_script_are_never_merged(screen, monkeypatch):
+    nodes = links_to(
+        ("Like", "https://site.example/post#"),
+        ("Share", "https://site.example/post#"),
+        ("Open", "javascript:void(0)"),
+        ("Close", "javascript:void(0)"),
+    )
+    assert [it.text for it in perceived(screen, monkeypatch, nodes)] == ["Like", "Share", "Open", "Close"]
+
+
+def test_query_and_fragment_keep_links_apart(screen, monkeypatch):
+    nodes = links_to(
+        ("Page 1", "https://site.example/list?page=1"),
+        ("Page 2", "https://site.example/list?page=2"),
+        ("Intro", "https://site.example/doc#intro"),
+    )
+    assert [it.text for it in perceived(screen, monkeypatch, nodes)] == ["Page 1", "Page 2", "Intro"]
+
+
+def test_the_macos_walk_reads_where_each_link_goes(monkeypatch):
+    class NSURL:
+        def absoluteString(self):
+            return "https://example.com/more"
+
+    link = node("AXLink", "More information", frame=(10.0, 60.0, 120.0, 18.0), press=True)
+    button = node("AXButton", "Share", frame=(200.0, 60.0, 60.0, 18.0), press=True)
+    root = app(link, button)
+    monkeypatch.setattr(
+        macos,
+        "AS",
+        SimpleNamespace(
+            AXUIElementCreateApplication=lambda pid: root,
+            AXUIElementSetMessagingTimeout=lambda root, timeout: None,
+            kAXFocusedWindowAttribute="focused",
+            kAXMenuBarAttribute="menu",
+            kAXURLAttribute="url",
+        ),
+    )
+    monkeypatch.setattr(macos, "_ax_attr", lambda element, name: NSURL() if name == "url" and element is link else None)
+    monkeypatch.setattr(macos, "_ax_children", lambda element: element["children"])
+    monkeypatch.setattr(macos, "_ax_attrs", lambda element: AxAttrs(element["role"], element["label"], element["frame"]))
+    monkeypatch.setattr(macos, "_ax_actions", lambda element: ["AXPress"] if element["press"] else [])
+    found, _, _ = macos.actionable_elements(42, *DISPLAY)
+    assert [(n.label, n.url) for n in found] == [("More information", "https://example.com/more"), ("Share", None)]

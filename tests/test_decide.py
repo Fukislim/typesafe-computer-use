@@ -92,6 +92,28 @@ def test_kind_criteria_offers_email_only_when_set():
     assert "click_item" in kind_criteria("Google Chrome", None)
 
 
+def test_kind_criteria_drops_go_back_when_a_labelled_back_button_is_on_screen(make_item):
+    """Regression: in System Settings, 'click_item (Go Back)' and 'go_back' are the same move, and
+    the split read as doubt. When the screen already shows a real Back/Go Back button, go_back is
+    redundant with clicking it, so it is dropped from the kind choice."""
+    back = replace(make_item(0, "Back"), role="button", source="ax")
+    assert "go_back" not in kind_criteria("Google Chrome", None, items=[back])
+
+
+def test_kind_criteria_drops_go_back_for_a_go_back_labelled_button(make_item):
+    button = replace(make_item(0, "Go Back"), role="button", source="ax")
+    assert "go_back" not in kind_criteria("Google Chrome", None, items=[button])
+
+
+def test_kind_criteria_keeps_go_back_without_a_real_back_button(make_item):
+    assert "go_back" in kind_criteria("Google Chrome", None)
+    assert "go_back" in kind_criteria("Google Chrome", None, items=[])
+    ocr_text = make_item(0, "Back")  # text read off the screen, not a real AX control
+    assert "go_back" in kind_criteria("Google Chrome", None, items=[ocr_text])
+    other_button = replace(make_item(0, "Save"), role="button", source="ax")
+    assert "go_back" in kind_criteria("Google Chrome", None, items=[other_button])
+
+
 def test_item_criteria_and_state_carry_region_and_dates(screen, make_item):
     items = [make_item(0, "Sale ends Oct 1, 2099", y1=100, y2=130), make_item(1, "Buy", y1=140, y2=170)]
     crit = item_criteria(screen, items)
@@ -166,3 +188,28 @@ def test_the_item_question_steers_around_what_was_tried_here_as_the_kind_questio
     for key in ("kind", "item"):
         assert "already tried on this screen" in questions[key].instructions
         assert "led straight back here" in questions[key].instructions
+
+
+def test_switch_app_is_offered_only_with_windows_to_switch_to(screen):
+    asked = []
+
+    def system_one(state, questions):
+        asked.append((state, questions))
+        return SimpleNamespace(answers={"kind": answer("none", 0.9), "site": answer("none", 1.0)})
+
+    client = SimpleNamespace(system_one=system_one)
+    decide(client, "compute 6 times 7", screen, [], [], "Google Chrome", None)
+    windows = [("window:7", "the 'Calculator' window (ApplicationFrameHost.exe)"), ("launch:Notepad", "start Notepad")]
+    decide(client, "compute 6 times 7", screen, [], [], "Google Chrome", None, windows=windows)
+
+    (bare_state, bare), (state, offered) = asked
+    assert "switch_app" not in bare["kind"].criteria and "app" not in bare
+    assert "other_windows_and_apps" not in bare_state
+    assert "switch_app" in offered["kind"].criteria
+    assert offered["app"].criteria == dict(windows)
+    assert state["other_windows_and_apps"] == [d for _, d in windows]
+
+
+def test_decision_switch_app_takes_the_lower_of_kind_and_app():
+    d = Decision(kind=answer("switch_app", 0.9), item=None, site=answer("none", 1.0), app=answer("window:7", 0.6))
+    assert d.switching and d.chosen == "switch_app" and d.confidence == 0.6 and not d.stops

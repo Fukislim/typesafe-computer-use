@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -25,6 +26,14 @@ from .models import Abort, AxNode, Field
 
 KEYCODES = {"return": 36, "tab": 48, "escape": 53, "a": 0, "delete": 51, "[": 33}
 MIN_WINDOW_SIDE_PT = 50.0  # anything smaller is a palette or a shadow, not the window being worked in
+MAX_DISPLAYS = 16
+SHAPE_TOLERANCE = 0.02  # how far a capture's aspect ratio may stray from its display's and still be that display
+
+# The display the last capture came from, when it is not the main one: screencapture's -D number and
+# the display's bounds in global points. Everything read for that capture (the window, the focused
+# field, the accessibility frames) is in that display's points, with its top-left corner at 0, 0, as
+# a capture of the main display always was; a click adds the corner back. None is the main display.
+_display: tuple[int, Frame] | None = None
 
 # ------------------------------------------------------------------ escape hatch
 
@@ -72,12 +81,23 @@ def _down_then_up(event: Callable[[bool], object]) -> None:
 
 
 def click_at(point: tuple[float, float]) -> None:
+    ox, oy = _origin()
+    point = (point[0] + ox, point[1] + oy)
     # Check before moving: the synthetic move would otherwise take the pointer out of the abort corner.
     check_abort()
     _post(Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventMouseMoved, point, Quartz.kCGMouseButtonLeft))
     check_abort()
     kinds = {True: Quartz.kCGEventLeftMouseDown, False: Quartz.kCGEventLeftMouseUp}
     _down_then_up(lambda down: Quartz.CGEventCreateMouseEvent(None, kinds[down], point, Quartz.kCGMouseButtonLeft))
+
+
+COMMAND_KEYCODE = 55  # kVK_Command
+
+
+def _command_key(down: bool):
+    e = Quartz.CGEventCreateKeyboardEvent(None, COMMAND_KEYCODE, down)
+    Quartz.CGEventSetFlags(e, Quartz.kCGEventFlagMaskCommand if down else 0)
+    return e
 
 
 def press(key: str, command: bool = False) -> None:
@@ -90,7 +110,17 @@ def press(key: str, command: bool = False) -> None:
             Quartz.CGEventSetFlags(e, Quartz.kCGEventFlagMaskCommand)
         return e
 
-    _down_then_up(event)
+    if not command:
+        _down_then_up(event)
+        return
+    # Command's own key carries no flag of its own; without a key-down for it, the system keeps
+    # Command held after this press and every later key and click arrives as a Command one too.
+    # Posted in a finally so an interrupted press still lets go of it.
+    try:
+        _post(_command_key(True))
+        _down_then_up(event)
+    finally:
+        _post(_command_key(False))
 
 
 def _unicode_key(ch: str, down: bool):
@@ -127,16 +157,32 @@ def osascript(script: str) -> str:
     return subprocess.run(["osascript", "-e", script], capture_output=True, text=True, check=True).stdout.strip()
 
 
+def _frontmost_display_name(process_name: str) -> str:
+    """Safari web apps all run as Web App; use their displayed names to tell them apart."""
+    if process_name != "Web App":
+        return process_name
+    try:
+        return (
+            osascript(
+                'tell application "System Events" to get displayed name of first application process whose frontmost is true'
+            )
+            or process_name
+        )
+    except subprocess.CalledProcessError:
+        return process_name
+
+
 def frontmost_app() -> str:
-    return osascript('tell application "System Events" to get name of first application process whose frontmost is true')
+    name = osascript('tell application "System Events" to get name of first application process whose frontmost is true')
+    return _frontmost_display_name(name)
 
 
 def frontmost_app_and_pid() -> tuple[str, int]:
-    """Name and pid of the frontmost process in one AppleScript round trip."""
+    """Frontmost process name and pid; only Safari web apps need a displayed-name lookup."""
     name, _, pid = osascript(
         'tell application "System Events" to tell (first application process whose frontmost is true) to get {name, unix id}'
     ).rpartition(", ")
-    return name, int(pid)
+    return _frontmost_display_name(name), int(pid)
 
 
 def frontmost_pid() -> int:
@@ -159,6 +205,15 @@ def activate(app: str, timeout: float = 3.0) -> bool:
     return frontmost_app() == app
 
 
+def windows() -> list[tuple[str, str]]:
+    """No switch_app on macOS yet: an empty list keeps the action off the menu."""
+    return []
+
+
+def switch_to(key: str, timeout: float = 3.0) -> bool:
+    return False
+
+
 def open_url(browser: str, url: str) -> bool:
     check_abort()
     osascript(f'tell application "{browser}" to open location "{url}"')
@@ -177,24 +232,34 @@ def open_path(path: Path, as_text: bool = False) -> None:
     subprocess.run(["open", *(["-t"] if as_text else []), str(path)], check=False)
 
 
-def frontmost_window_bounds(pid: int | None = None) -> tuple[float, float, float, float] | None:
-    """The frontmost app's topmost on-screen window as x, y, w, h in points. Pure Quartz, no AX needed.
-
-    Pass the pid when the caller already has it; looking it up costs an AppleScript round trip.
-    """
-    pid = frontmost_pid() if pid is None else pid
+def _topmost_window(pid: int | None) -> Frame | None:
+    """The topmost on-screen app window, of `pid` or of any process, in global points."""
     options = Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements
     for window in Quartz.CGWindowListCopyWindowInfo(options, Quartz.kCGNullWindowID) or []:
-        if window.get("kCGWindowOwnerPID") == pid and window.get("kCGWindowLayer") == 0:
+        if (pid is None or window.get("kCGWindowOwnerPID") == pid) and window.get("kCGWindowLayer") == 0:
             b = window["kCGWindowBounds"]
             if b["Width"] > MIN_WINDOW_SIDE_PT and b["Height"] > MIN_WINDOW_SIDE_PT:
                 return float(b["X"]), float(b["Y"]), float(b["Width"]), float(b["Height"])
     return None
 
 
+def frontmost_window_bounds(pid: int | None = None) -> tuple[float, float, float, float] | None:
+    """The frontmost app's topmost on-screen window as x, y, w, h in the captured display's points.
+    Pure Quartz, no AX needed.
+
+    Pass the pid when the caller already has it; looking it up costs an AppleScript round trip.
+    """
+    bounds = _topmost_window(frontmost_pid() if pid is None else pid)
+    if bounds is None:
+        return None
+    ox, oy = _origin()
+    x, y, w, h = bounds
+    return x - ox, y - oy, w, h
+
+
 def frontmost_window_center(pid: int | None = None) -> tuple[float, float] | None:
-    """Center of the frontmost app's topmost on-screen window, in points."""
-    bounds = frontmost_window_bounds(pid)
+    """Center of the frontmost app's topmost on-screen window, in global points (where the pointer goes)."""
+    bounds = _topmost_window(frontmost_pid() if pid is None else pid)
     if bounds is None:
         return None
     x, y, w, h = bounds
@@ -204,14 +269,63 @@ def frontmost_window_center(pid: int | None = None) -> tuple[float, float] | Non
 # ------------------------------------------------------------------ capture and accessibility
 
 
-def screenshot() -> Image.Image:
+def _frame(rect) -> Frame:
+    return float(rect.origin.x), float(rect.origin.y), float(rect.size.width), float(rect.size.height)
+
+
+def _origin() -> tuple[float, float]:
+    """The captured display's top-left corner in global points."""
+    return (0.0, 0.0) if _display is None else (_display[1][0], _display[1][1])
+
+
+def displays() -> list[Frame]:
+    """Every active display's bounds in global points, main display first: screencapture's -D order."""
+    err, ids, count = Quartz.CGGetActiveDisplayList(MAX_DISPLAYS, None, None)
+    if err or not ids:
+        return [_frame(Quartz.CGDisplayBounds(Quartz.CGMainDisplayID()))]
+    return [_frame(Quartz.CGDisplayBounds(display)) for display in list(ids)[:count]]
+
+
+def frontmost_display() -> tuple[int, Frame] | None:
+    """screencapture's -D number and the bounds of the display under the frontmost window's center,
+    or None for the main display (also when there is no window, or it sits on no display)."""
+    window = _topmost_window(None)
+    if window is None:
+        return None
+    cx, cy = window[0] + window[2] / 2, window[1] + window[3] / 2
+    for number, (x, y, w, h) in enumerate(displays(), start=1):
+        if x <= cx < x + w and y <= cy < y + h:
+            return None if number == 1 else (number, (x, y, w, h))
+    return None
+
+
+def _capture(number: int) -> Image.Image:
     path = Path(tempfile.mkdtemp()) / "screen.png"
-    subprocess.run(["screencapture", "-x", "-D", "1", str(path)], check=True, capture_output=True)
+    subprocess.run(["screencapture", "-x", "-D", str(number), str(path)], check=True, capture_output=True)
     return Image.open(path).convert("RGB")
 
 
+def screenshot() -> Image.Image:
+    """The display the frontmost window is on: the main display, unless that window is on another.
+
+    Every later read for this capture is in that display's points (see `_display`). A capture whose
+    shape is not that display's means screencapture numbered the displays differently from Quartz,
+    and the main display is captured instead.
+    """
+    global _display
+    _display = None
+    chosen = frontmost_display()
+    if chosen is not None:
+        image = _capture(chosen[0])
+        _, _, w, h = chosen[1]
+        if abs(image.width / image.height - w / h) <= SHAPE_TOLERANCE * (w / h):
+            _display = chosen
+            return image
+    return _capture(1)
+
+
 def display_scale(image: Image.Image) -> float:
-    points_wide = Quartz.CGDisplayBounds(Quartz.CGMainDisplayID()).size.width
+    points_wide = _display[1][2] if _display is not None else Quartz.CGDisplayBounds(Quartz.CGMainDisplayID()).size.width
     return image.width / points_wide
 
 
@@ -240,7 +354,8 @@ def focused_field() -> Field | None:
     if pos is not None and size is not None:
         _, pt = AS.AXValueGetValue(pos, AS.kAXValueCGPointType, None)
         _, sz = AS.AXValueGetValue(size, AS.kAXValueCGSizeType, None)
-        x, y, w, h = pt.x, pt.y, sz.width, sz.height
+        ox, oy = _origin()
+        x, y, w, h = pt.x - ox, pt.y - oy, sz.width, sz.height
     value = _ax_attr(element, AS.kAXValueAttribute)
     label = _ax_attr(element, AS.kAXTitleAttribute) or _ax_attr(element, AS.kAXDescriptionAttribute) or ""
     return Field(
@@ -252,6 +367,7 @@ def focused_field() -> Field | None:
         y=y,
         w=w,
         h=h,
+        subrole=str(_ax_attr(element, AS.kAXSubroleAttribute) or ""),
         ref=element,
     )
 
@@ -347,4 +463,33 @@ def actionable_elements(pid: int, display_w_pt: float, display_h_pt: float) -> t
     and whether a cap cut the walk short."""
     app = AS.AXUIElementCreateApplication(pid)
     AS.AXUIElementSetMessagingTimeout(app, AX_MESSAGE_TIMEOUT)
-    return walk_actionable(app, _ax_children, _ax_attrs, _ax_actions, display_w_pt, display_h_pt)
+    ox, oy = _origin()
+
+    def attrs(element) -> AxAttrs:
+        found = _ax_attrs(element)
+        if found.frame is None or (ox, oy) == (0.0, 0.0):
+            return found
+        x, y, w, h = found.frame
+        return found._replace(frame=(x - ox, y - oy, w, h))
+
+    window = _ax_attr(app, AS.kAXFocusedWindowAttribute)
+    children = _ax_children
+    if window is not None:
+        bar = _ax_attr(app, AS.kAXMenuBarAttribute)
+        menus = [kid for kid in _ax_children(app) if _ax_attrs(kid).role == "AXMenu"]
+        roots = [window, *([bar] if bar is not None else []), *menus]
+
+        def children(element):
+            return roots if element is app else _ax_children(element)
+
+    found, offscreen, capped = walk_actionable(app, children, attrs, _ax_actions, display_w_pt, display_h_pt)
+    return [_with_url(node) for node in found], offscreen, capped
+
+
+def _with_url(node: AxNode) -> AxNode:
+    """A link with where it goes, read from AXURL: two links to one page are one place to go."""
+    if node.role != "AXLink":
+        return node
+    url = _ax_attr(node.ref, AS.kAXURLAttribute)
+    text = url.absoluteString() if hasattr(url, "absoluteString") else url
+    return replace(node, url=str(text)) if text else node

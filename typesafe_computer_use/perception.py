@@ -28,6 +28,7 @@ REGION_MARGIN_PT = 8.0  # slack around the window, for the shadow and a clipped 
 THUMB_DIVISOR = 8  # the change detector works on a 1/8 scale grayscale copy
 TILE_PX = 256.0  # tile side in capture pixels
 TILE_DIFF = 6.0  # mean absolute 8-bit difference that counts a tile as changed
+TILE_PEAK_DIFF = 32.0  # or one thumbnail pixel moving this much, when a small patch cannot move the mean
 REOCR_FRACTION = 0.6  # above this share of changed tiles, reading the whole region is cheaper
 MAX_REOCR_RECTS = 4  # past this, the per-call overhead outweighs the pixels another rectangle saves
 BLANK_INSET_PX = 4  # how far in from a control's edge its inside is read, past a neighbour's border
@@ -42,7 +43,7 @@ def capture(
     timing: dict[str, float] | None = None,
     ahead: OcrCache | None = None,
 ) -> Screen:
-    """Capture the main display, or load a saved capture for replay (then app/url are taken as given).
+    """Capture the display the frontmost window is on, or load a saved capture for replay (then app/url are taken as given).
 
     Each query below is a round trip to the window server, AX, or AppleScript. Pass `timing` to
     record the seconds each one costs under "screenshot", "app", "window", "field", and "url".
@@ -110,9 +111,17 @@ def perceive(
         nodes = [node for node in nodes if node not in blank]
         hidden = hidden + blank
         controls = to_ax_items(nodes, screen.scale)
-    merged = merge_with_origins([block for block in blocks if not in_field(block, screen)], controls, budget)
+    clicked = {origin for origin, node in enumerate(nodes) if not node.pressable}
+    places = [node.url for node in nodes]
+    merged = merge_with_origins([block for block in blocks if not in_field(block, screen)], controls, budget, clicked, places)
     screen.ax_refs.clear()
-    screen.ax_refs.update({it.index: nodes[origin].ref for it, origin in merged if origin is not None and nodes[origin].ref})
+    screen.ax_refs.update(
+        {
+            it.index: nodes[origin].ref
+            for it, origin in merged
+            if origin is not None and origin not in clicked and nodes[origin].ref
+        }
+    )
     screen.covered.clear()
     screen.covered.update(
         {it.index: nodes[origin].covered_by for it, origin in merged if origin is not None and nodes[origin].covered_by}
@@ -258,47 +267,57 @@ class ReadAhead:
 def ocr_lines(screen: Screen, cache: OcrCache | None = None) -> tuple[list[Line], float, int]:
     """Raw OCR lines for this capture in full-capture pixels, the share of it read, and how many crops.
 
-    Without a cache this reads the region once. With one it reads only the rectangles covering the
-    tiles that changed, one Vision call each, unless too much of the screen moved, in which case the
-    whole region is cheaper than stitching. A line a re-read rectangle touches is dropped and read
-    again whole, because Vision segments a crop slightly differently from the full image.
+    Without a cache this reads each of `ocr_reads` once. With one it reads only the rectangles
+    covering the tiles that changed, one Vision call each, unless too much of the screen moved, in
+    which case reading everything is cheaper than stitching. A line a re-read rectangle touches is
+    dropped and read again whole, because Vision segments a crop slightly differently from the full
+    image.
     """
     region = ocr_region(screen)
+    reads = ocr_reads(screen)
     area = float(max(1, screen.image.width * screen.image.height))
 
     def read_pct(rects: list[Box]) -> float:
         return 100.0 * sum(area_of(rect) for rect in rects) / area
 
     if cache is None:
-        return ocr_crop(screen.image, region), read_pct([region]), 0
+        return _read_all(screen, reads), read_pct(reads), 0
 
     thumb = thumbnail(screen.image)
     if not cache.reusable(screen, region, thumb):
-        return _read_region(screen, region, thumb, cache), read_pct([region]), 0
-    tiles = tiles_in(region)
-    changed = changed_tiles(thumb, cache.thumb, tiles)
-    if len(changed) > REOCR_FRACTION * len(tiles):
-        return _read_region(screen, region, thumb, cache), read_pct([region]), 0
-    rects = reocr_rects(changed, region, cache.lines)
+        return _read_region(screen, region, reads, thumb, cache), read_pct(reads), 0
+    changed_by_read = [(read, changed_tiles(thumb, cache.thumb, tiles_in(read))) for read in reads]
+    tile_count = sum(len(tiles_in(read)) for read in reads)
+    if sum(len(changed) for _, changed in changed_by_read) > REOCR_FRACTION * tile_count:
+        return _read_region(screen, region, reads, thumb, cache), read_pct(reads), 0
+    rects = [
+        rect
+        for read, changed in changed_by_read
+        for rect in reocr_rects(changed, read, [ln for ln in cache.lines if boxes_intersect(ln[2], read)])
+    ]
     if not rects:
         cache.store(screen, region, thumb, cache.lines)
         return cache.lines, 0.0, 0
-    if sum(area_of(rect) for rect in rects) > REOCR_FRACTION * area_of(region):
-        return _read_region(screen, region, thumb, cache), read_pct([region]), 0
+    if sum(area_of(rect) for rect in rects) > REOCR_FRACTION * sum(area_of(read) for read in reads):
+        return _read_region(screen, region, reads, thumb, cache), read_pct(reads), 0
     fresh = [ln for rect in rects for ln in ocr_crop(screen.image, rect)]
     lines = merge_reocr(cache.lines, fresh, rects)
     cache.store(screen, region, thumb, lines)
     return lines, read_pct(rects), len(rects)
 
 
-def _read_region(screen: Screen, region: Box, thumb: Image.Image, cache: OcrCache) -> list[Line]:
-    lines = ocr_crop(screen.image, region)
+def _read_all(screen: Screen, reads: list[Box]) -> list[Line]:
+    return [ln for read in reads for ln in ocr_crop(screen.image, read)]
+
+
+def _read_region(screen: Screen, region: Box, reads: list[Box], thumb: Image.Image, cache: OcrCache) -> list[Line]:
+    lines = _read_all(screen, reads)
     cache.store(screen, region, thumb, lines)
     return lines
 
 
 def ocr_region(screen: Screen) -> Box:
-    """The part of the capture worth reading, in capture pixels.
+    """The box around everything worth reading, in capture pixels; `ocr_reads` says which parts of it.
 
     The frontmost window with a margin, joined with the menu bar strip over the same columns and
     clamped to the display. Text on the desktop and in background windows is noise to the decision,
@@ -311,12 +330,36 @@ def ocr_region(screen: Screen) -> Box:
     width, height = float(screen.image.width), float(screen.image.height)
     if screen.window is None:
         return (0.0, 0.0, width, height)
+    window = _window_px(screen)
+    joined = (window[0], min(window[1], 0.0), window[2], max(window[3], MENU_BAR_PT * screen.scale))
+    clamped = _clamped(joined, width, height)
+    return clamped if clamped[2] > clamped[0] and clamped[3] > clamped[1] else (0.0, 0.0, width, height)
+
+
+def ocr_reads(screen: Screen) -> list[Box]:
+    """The rectangles of `ocr_region` that are read: the region itself, or, for a window that starts
+    below the menu bar strip, the strip and the window apart. What lies between them belongs to the
+    windows behind, often a full-screen app, and reading it costs seconds and fills the items with
+    another app's text."""
+    region = ocr_region(screen)
+    if screen.window is None:
+        return [region]
+    width, height = float(screen.image.width), float(screen.image.height)
+    strip_bottom = MENU_BAR_PT * screen.scale
+    window = _clamped(_window_px(screen), width, height)
+    if window[1] <= strip_bottom or window[3] <= window[1] or window[2] <= window[0]:
+        return [region]
+    return [(region[0], region[1], region[2], strip_bottom), window]
+
+
+def _window_px(screen: Screen) -> Box:
     x, y, w, h = screen.window
     scale, margin = screen.scale, REGION_MARGIN_PT
-    window = ((x - margin) * scale, (y - margin) * scale, (x + w + margin) * scale, (y + h + margin) * scale)
-    joined = (window[0], min(window[1], 0.0), window[2], max(window[3], MENU_BAR_PT * scale))
-    clamped = (max(0.0, joined[0]), max(0.0, joined[1]), min(width, joined[2]), min(height, joined[3]))
-    return clamped if clamped[2] > clamped[0] and clamped[3] > clamped[1] else (0.0, 0.0, width, height)
+    return ((x - margin) * scale, (y - margin) * scale, (x + w + margin) * scale, (y + h + margin) * scale)
+
+
+def _clamped(box: Box, width: float, height: float) -> Box:
+    return (max(0.0, box[0]), max(0.0, box[1]), min(width, box[2]), min(height, box[3]))
 
 
 def ocr_crop(image: Image.Image, rect: Box) -> list[Line]:
@@ -354,13 +397,19 @@ def tile_changed(
     tile: Box,
     divisor: int = THUMB_DIVISOR,
     threshold: float = TILE_DIFF,
+    peak: float = TILE_PEAK_DIFF,
 ) -> bool:
-    """True when the tile's mean absolute pixel difference clears the threshold. A tile whose patch
-    cannot be compared counts as changed, so a doubt is always paid for with a re-read."""
+    """True when the tile's mean absolute pixel difference clears the threshold, or one thumbnail
+    pixel moved past `peak`. A new digit on a display is a handful of pixels out of a 256 px tile:
+    averaged over the whole tile its mean stays under `threshold`, but the pixels it did move are far
+    brighter or darker than the noise `threshold` is tuned for, so a single sharp pixel still counts.
+    A tile whose patch cannot be compared counts as changed, so a doubt is always paid for with a
+    re-read."""
     a, b = _patch(thumb, tile, divisor), _patch(previous, tile, divisor)
     if a.size != b.size or not a.width or not a.height:
         return True
-    return ImageStat.Stat(ImageChops.difference(a, b)).mean[0] > threshold
+    diff = ImageChops.difference(a, b)
+    return ImageStat.Stat(diff).mean[0] > threshold or diff.getextrema()[1] > peak
 
 
 def _patch(thumb: Image.Image, tile: Box, divisor: int) -> Image.Image:
@@ -374,8 +423,9 @@ def changed_tiles(
     tiles: list[Box],
     divisor: int = THUMB_DIVISOR,
     threshold: float = TILE_DIFF,
+    peak: float = TILE_PEAK_DIFF,
 ) -> list[Box]:
-    return [tile for tile in tiles if tile_changed(thumb, previous, tile, divisor, threshold)]
+    return [tile for tile in tiles if tile_changed(thumb, previous, tile, divisor, threshold, peak)]
 
 
 def tile_clusters(changed: list[Box], tile: float = TILE_PX) -> list[list[Box]]:
@@ -633,11 +683,24 @@ def merge_sources(ocr_items: list[Item], ax_items: list[Item], budget: int = MAX
     return [it for it, _ in merge_with_origins(ocr_items, ax_items, budget)]
 
 
-def merge_with_origins(ocr_items: list[Item], ax_items: list[Item], budget: int = MAX_OPTIONS) -> list[tuple[Item, int | None]]:
+def merge_with_origins(
+    ocr_items: list[Item],
+    ax_items: list[Item],
+    budget: int = MAX_OPTIONS,
+    clicked: set[int] | frozenset[int] = frozenset(),
+    places: list[str | None] | None = None,
+) -> list[tuple[Item, int | None]]:
     """The merge, each item paired with the position of the control it came from, or None for plain text.
 
     The pairing survives the budget cut and the renumbering, which is the only way back from a
     final item to the accessibility element behind it.
+
+    `clicked` holds the positions of controls without AXPress, which are clicked where they are
+    drawn. Such a control merges only with its own text, never with a line that merely contains
+    its label: the merged item takes the line's box, so the click would aim at the line's centre.
+
+    `places` holds where each control goes, when it is a link. Two links to one page are one option,
+    the first, with the text each of them read: offered as two, they split the vote between them.
     """
     taken: set[int] = set()
     merged: list[tuple[Item, int | None]] = []
@@ -647,7 +710,8 @@ def merge_with_origins(ocr_items: list[Item], ax_items: list[Item], budget: int 
             if i in taken:
                 continue
             overlap = box_overlap(control, block)
-            if overlap >= best_overlap and texts_match(control.text, block.text):
+            aimed = origin not in clicked or names_itself(block, control)
+            if overlap >= best_overlap and aimed and texts_match(control.text, block.text):
                 best, best_overlap = i, overlap
         if best is None:
             merged.append((control, origin))
@@ -656,10 +720,37 @@ def merge_with_origins(ocr_items: list[Item], ax_items: list[Item], budget: int 
         taken.add(best)
         text = control.text if len(control.text) >= len(block.text) else block.text
         merged.append((replace(block, text=text, role=control.role, source="ax+ocr"), origin))
+    merged = first_per_place(merged, places or [])
     merged += [(block, None) for i, block in enumerate(ocr_items) if i not in taken and not is_icon(block, ax_items)]
     kept = [merged[i] for i in kept_by_budget([it for it, _ in merged], budget)]
     order = reading_order([it for it, _ in kept])
     return [(replace(kept[j][0], index=i), kept[j][1]) for i, j in enumerate(order)]
+
+
+def first_per_place(merged: list[tuple[Item, int | None]], places: list[str | None]) -> list[tuple[Item, int | None]]:
+    """The merged controls with every later link to an already offered page left out. Only a real
+    page counts: links to `#` or to `javascript:` each run a script of their own, whatever they share."""
+    seen: set[str] = set()
+    kept = []
+    for item, origin in merged:
+        place = places[origin] if origin is not None and origin < len(places) else None
+        if place and place.startswith(("http://", "https://")) and not place.endswith("#"):
+            if place in seen:
+                continue
+            seen.add(place)
+        kept.append((item, origin))
+    return kept
+
+
+def names_itself(block: Item, control: Item) -> bool:
+    """The block's centre falls on the control, and at least half the block lies inside it."""
+    cx, cy = block.center
+    if not (control.x1 <= cx <= control.x2 and control.y1 <= cy <= control.y2):
+        return False
+    wide = min(block.x2, control.x2) - max(block.x1, control.x1)
+    tall = min(block.y2, control.y2) - max(block.y1, control.y1)
+    area = (block.x2 - block.x1) * (block.y2 - block.y1)
+    return area > 0 and wide * tall >= MIN_BOX_OVERLAP * area
 
 
 def is_icon(block: Item, controls: list[Item]) -> bool:

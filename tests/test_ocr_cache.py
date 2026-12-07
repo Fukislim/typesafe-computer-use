@@ -115,6 +115,16 @@ def test_faint_noise_does_not_count_as_a_change():
     assert changed_tiles(thumbnail(after), thumbnail(before), tiles) == []
 
 
+def test_a_small_bright_change_is_not_lost_in_the_tile_average():
+    """A new digit on a display is a tiny patch of a 256 px tile. Averaged over the whole tile its
+    mean difference stays under TILE_DIFF, but the patch itself is far brighter than its neighbours,
+    so a tile this small should still be flagged changed."""
+    before = painted((1024, 512))
+    after = painted((1024, 512), boxes=[(300, 300, 312, 312)])
+    tiles = tiles_in((0.0, 0.0, 1024.0, 512.0))
+    assert changed_tiles(thumbnail(after), thumbnail(before), tiles) == [(256.0, 256.0, 512.0, 512.0)]
+
+
 def test_a_rect_pads_by_one_tile_and_clamps_to_the_region():
     region = (0.0, 0.0, 1024.0, 512.0)
     assert reocr_rects([(256.0, 256.0, 512.0, 512.0)], region, []) == [(0.0, 0.0, 768.0, 512.0)]
@@ -426,3 +436,43 @@ def test_capture_starts_the_read_before_it_asks_which_app_and_window_it_shows(mo
     assert events == ["read ahead", "app"]
     perception.capture(browser="Google Chrome")
     assert events == ["read ahead", "app", "app"], "no cache, no read ahead"
+
+
+# ------------------------------------------------------------------ a window low on the display
+
+LOW_WINDOW = (100.0, 300.0, 600.0, 150.0)  # in points: 184..1416 px wide, 584..916 px tall with the margin
+STRIP = (184, 0, 1416, 80)
+WINDOW_PX = (184, 584, 1416, 916)
+
+
+def test_a_window_low_on_the_display_reads_the_menu_bar_strip_and_the_window_apart(reads):
+    """Everything between the menu bar and the window belongs to other apps: a full-screen terminal
+    behind a Finder window took 46 s to read and filled the items with its text."""
+    lines, pct, rects = ocr_lines(capture_of(window=LOW_WINDOW))
+    assert reads == [STRIP, WINDOW_PX] and rects == 0
+    assert pct == pytest.approx(100.0 * (1232 * 80 + 1232 * 332) / (2048 * 1024))
+    assert [t for t, _, _ in lines] == ["read 1", "read 2"]
+
+
+def test_a_window_that_reaches_the_menu_bar_is_still_read_as_one_region(reads):
+    screen = capture_of(window=(100.0, 30.0, 600.0, 150.0))
+    ocr_lines(screen)
+    assert reads == [tuple(round(v) for v in ocr_region(screen))]
+
+
+def test_a_change_in_the_gap_above_the_window_is_never_read(reads):
+    cache = OcrCache()
+    ocr_lines(capture_of(window=LOW_WINDOW), cache)
+    lines, pct, rects = ocr_lines(capture_of(window=LOW_WINDOW, boxes=[(300, 200, 700, 400)]), cache)
+    assert len(reads) == 2 and pct == 0.0 and rects == 0
+    assert [t for t, _, _ in lines] == ["read 1", "read 2"]
+
+
+def test_a_change_inside_a_low_window_is_read_within_the_window(reads):
+    wide = (100.0, 200.0, 900.0, 300.0)  # 184..2016 px wide, 384..1016 px tall with the margin
+    cache = OcrCache()
+    ocr_lines(capture_of(window=wide), cache)
+    _, _, rects = ocr_lines(capture_of(window=wide, boxes=[(600, 700, 700, 760)]), cache)
+    assert rects == 1 and len(reads) == 3
+    x1, y1, x2, y2 = reads[2]
+    assert x1 >= 184 and y1 >= 384 and x2 <= 2016 and y2 <= 1016

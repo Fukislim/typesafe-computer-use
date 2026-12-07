@@ -149,9 +149,10 @@ def choice(key: str, confidence: float = 0.9) -> ChoiceAnswer:
 
 
 class FakeTypeSafe:
-    """The classifier, from a script of (kind, element) pairs, one per step, then done."""
+    """The classifier, from a script of (kind, element) or (kind, element, satisfied) steps,
+    one per step, then done. satisfied defaults to 0.0 when a step leaves it out."""
 
-    def __init__(self, *steps: tuple[str, str | None]):
+    def __init__(self, *steps: tuple[str, str | None] | tuple[str, str | None, float]):
         self.steps = list(steps)
         self.requests: list[dict] = []
 
@@ -159,8 +160,10 @@ class FakeTypeSafe:
         self.requests.append({"state": state, "questions": questions})
         if set(questions) == {"ok"}:  # verify_typed
             return SimpleNamespace(answers={"ok": NoulAnswer(noul=0.95)})
-        kind, element = self.steps.pop(0) if self.steps else ("done", None)
-        answers = {"kind": choice(kind), "satisfied": NoulAnswer(noul=0.0)}
+        step = self.steps.pop(0) if self.steps else ("done", None)
+        kind, element = step[0], step[1]
+        satisfied = step[2] if len(step) > 2 else 0.0
+        answers = {"kind": choice(kind), "satisfied": NoulAnswer(noul=satisfied)}
         if "element" in questions:
             answers["element"] = choice(element or "0")
         return SimpleNamespace(answers=answers)
@@ -230,6 +233,21 @@ def test_the_page_script_never_reads_what_was_typed():
     assert INTERACTIVE_JS.count("el.value") == 1
     assert "BUTTON_TYPES.has(type) ? el.value" in INTERACTIVE_JS
     assert "value:" not in INTERACTIVE_JS
+
+
+def test_the_page_script_stamps_each_element_once_and_never_finds_one_by_its_number():
+    """An element's number is its place in reading order, and reading order is not document
+    order: a sidebar's links come first in the document and are read row by row with the main
+    column. Numbering in document order and then renumbering by finding each element by its
+    old number finds whichever element holds that number by then, so the number reported for
+    one control ends up on another, and a click or typed text follows it. The script keeps
+    the elements and stamps each one once, after the sort. These tests run no browser, so
+    this reads the script itself."""
+    js = INTERACTIVE_JS
+    assert js.count('setAttribute("data-tscu"') == 1
+    assert js.index("out.sort(") < js.index('setAttribute("data-tscu"')
+    # The only query on the stamp is the one that clears the last read's stamps.
+    assert re.findall(r"querySelector(?:All)?\([^)]*data-tscu[^)]*\)", js) == ['querySelectorAll("[data-tscu]")']
 
 
 def test_a_credential_field_is_marked_in_what_the_classifier_reads():
@@ -338,6 +356,17 @@ def test_an_answer_that_lives_only_in_plain_text_reaches_done(tmp_path):
     assert ANSWER in load_step(folder.root, 1)["payload"]
     saved = json.loads((folder.root / "step-01-state.json").read_text())
     assert any(ANSWER in text for text in saved["page_text"])
+
+
+def test_a_borderline_satisfied_score_does_not_override_a_confident_click(tmp_path):
+    """satisfied at 0.5 is a coin flip. It must not end the run in place of a chosen click, with
+    no second look, the way kind == done (a real stop, reviewed like any other answer) does."""
+    browser = FakeBrowser(listing_page())
+    client = FakeTypeSafe(("click", "1", 0.5), ("done", None))
+    result, _folder = run(browser, client, tmp_path, steps=3)
+
+    assert [s.action for s in result.steps] == ["click", "done"]
+    assert result.outcome == "done"
 
 
 def test_page_text_is_evidence_separate_from_click_targets():
