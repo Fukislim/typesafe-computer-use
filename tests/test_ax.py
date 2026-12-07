@@ -438,3 +438,30 @@ def test_macos_walk_falls_back_to_app_if_no_focused_window(monkeypatch):
     found, _, capped = macos.actionable_elements(42, *DISPLAY)
     assert [element.label for element in found] == ["Open"]
     assert not capped
+
+
+def test_macos_walk_keeps_an_open_context_menu_beside_the_focused_window(monkeypatch):
+    front = node("AXWindow", "Front", children=[node("AXButton", "Front control", press=True)])
+    context_menu = node(
+        "AXMenu",
+        frame=(300.0, 200.0, 160.0, 60.0),
+        children=[node("AXMenuItem", "Copy Link", frame=(300.0, 200.0, 160.0, 20.0), press=True)],
+    )
+    background = node("AXWindow", "Background", children=[node("AXButton", "Back control", press=True)])
+    root = app(background, front, context_menu)
+    monkeypatch.setattr(
+        macos,
+        "AS",
+        SimpleNamespace(
+            AXUIElementCreateApplication=lambda pid: root,
+            AXUIElementSetMessagingTimeout=lambda root, timeout: None,
+            kAXFocusedWindowAttribute="focused",
+            kAXMenuBarAttribute="menu",
+        ),
+    )
+    monkeypatch.setattr(macos, "_ax_attr", lambda element, name: front if name == "focused" else None)
+    monkeypatch.setattr(macos, "_ax_children", lambda element: element["children"])
+    monkeypatch.setattr(macos, "_ax_attrs", lambda element: AxAttrs(element["role"], element["label"], element["frame"]))
+    monkeypatch.setattr(macos, "_ax_actions", lambda element: ["AXPress"] if element["press"] else [])
+    found, _, _ = macos.actionable_elements(42, *DISPLAY)
+    assert [element.label for element in found] == ["Front control", "Copy Link"]
