@@ -106,7 +106,14 @@ no screen permission and no OCR:
 from typesafe_computer_use.browser import Chrome, run_goal
 
 with Chrome() as chrome, chrome.attach() as session:
-    result = run_goal(session, decider, "open the docs", start_url="https://example.com", on_event=printer)
+    result = run_goal(
+        session,
+        decider,
+        "open the docs",
+        start_url="https://example.com",
+        policy=Policy.allowing(domains=["example.com"]),
+        on_event=printer,
+    )
 ```
 
 See [browser backend](browser-backend.md).

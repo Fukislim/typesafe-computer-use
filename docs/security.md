@@ -82,9 +82,16 @@ aborted. The `clicker` command runs under `Policy.anything()`.
   ([writer endpoints](writer-endpoints.md)).
 - Where run folders go. They hold every capture, so they hold whatever was on the screen.
 
+## The browser backend
+
+`browser.run_goal(..., policy=...)` takes the same `Policy`. Its kinds are the browser loop's
+own: `click`, `type_text`, `press_enter`, `press_escape`, `scroll_down`, `scroll_up`, `back` and
+`navigate`. An action is judged by the page it acts on; `navigate` and `start_url` by the address
+they open; typed text by the sites it names. A refused start address opens nothing, and the run's
+outcome says why. The browser has no apps, so `apps` does not apply.
+
 ## Known gaps
 
-- The browser backend (`browser.run_goal`) does not take a policy yet.
 - The policy judges an app by name and a page by its URL as the browser reports it. A page that
   shows content from another site inside an allowed one (an embedded frame) is judged as the
   allowed site.

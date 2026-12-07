@@ -28,6 +28,7 @@ from PIL import Image
 from ..decider import Decider
 from ..events import Message, Subscriber, ignore
 from ..models import Guidance
+from ..policy import Policy
 from ..writer import Writer, compose_browser_answer, compose_browser_text, compose_url, looks_credential, writer_vision
 from . import act
 from .decide import Decision, available_actions, decide, field_context, verify_typed
@@ -162,9 +163,17 @@ def run_goal(
     runfolder: RunFolder | None = None,
     max_handoffs: int = 10,
     ask: Callable[[str], str] | None = None,
+    policy: Policy | None = None,
 ) -> RunResult:
+    """Drive the page toward `goal`. Every action, address and typed text goes through `policy`,
+    whose kinds are this loop's own (click, type_text, navigate, back, ...); without one, anything goes."""
+    policy = policy or Policy.anything()
     result = RunResult(goal=goal, url=str(session.evaluate("location.href") or ""), outcome="incomplete")
-    if start_url:
+    max_steps = min(max_steps, max_steps if policy.max_steps is None else policy.max_steps)
+    start_refusal = start_url and policy.refusal(f"opening {start_url}", kind="navigate", url=start_url)
+    if start_refusal:
+        result.outcome = f"refused: {start_refusal}"
+    elif start_url:
         act.navigate(session, start_url)
         act.wait_for_load(session)
         result.url = start_url
@@ -177,8 +186,11 @@ def run_goal(
     stops: list[dict] = []
     earlier: list[dict] = []
 
-    for n in range(1, max_steps + 1):
+    for n in range(1, 0 if start_refusal else max_steps + 1):
         step_started = time.perf_counter()
+        if policy.max_seconds is not None and step_started - started >= policy.max_seconds:
+            result.outcome = f"time limit of {policy.max_seconds:g} seconds"
+            break
 
         if pending is None:
             t0 = time.perf_counter()
@@ -231,7 +243,12 @@ def run_goal(
 
         t0 = time.perf_counter()
         touched = kind in {"click", "type_text", "press_enter", "press_escape", "back", "navigate", "scroll_down", "scroll_up"}
-        if kind == "click":
+        refusal = policy.refusal(f"{kind} on {page.url}", kind=kind, url=page.url) if touched and kind != "navigate" else None
+        if refusal:
+            detail = f"{kind} refused by the policy: {refusal}"
+            noops += 1
+            touched = False
+        elif kind == "click":
             idx = decision.chosen_element
             element = next((e for e in page.items if e.index == idx), None)
             if element is None:
@@ -245,8 +262,9 @@ def run_goal(
             # field is refused whatever the text would have been.
             target, refusal = typing_target(page, decision.chosen_element)
             text, text_source = ("", refusal) if target is None else resolve_text(writer, goal, page, target, history)
-            if target is None or not text:
-                detail = f"type -> {text_source}"
+            text_refusal = text and policy.text_refusal(text)
+            if target is None or not text or text_refusal:
+                detail = f"type refused by the policy: {text_refusal}" if text_refusal else f"type -> {text_source}"
                 noops += 1
                 touched = False
             else:
@@ -271,7 +289,12 @@ def run_goal(
             detail = act.go_back(session)
         elif kind == "navigate":
             target_url, text_source = resolve_url(writer, goal, history)
-            if target_url:
+            url_refusal = target_url and policy.refusal(f"opening {target_url}", kind=kind, url=target_url)
+            if url_refusal:
+                detail = f"navigate refused by the policy: {url_refusal}"
+                noops += 1
+                touched = False
+            elif target_url:
                 detail = act.navigate(session, target_url)
             else:
                 detail = f"navigate -> {text_source}"
@@ -395,7 +418,8 @@ def run_goal(
         if not earlier or earlier[-1]["page_text"] != [tb.text for tb in page.text]:
             earlier.append({"url": page.url, "title": page.title, "page_text": [tb.text for tb in page.text]})
     else:
-        result.outcome = "max_steps"
+        if not start_refusal:
+            result.outcome = "max_steps"
 
     result.wall_ms = (time.perf_counter() - started) * 1000
     result.url_after = str(session.evaluate("location.href") or "")
