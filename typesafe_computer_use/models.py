@@ -182,6 +182,7 @@ class AxNode:
     pressable: bool
     ref: object | None = field(default=None, compare=False, repr=False)
     covered_by: Popup | None = None
+    url: str | None = None  # where a link goes, when the platform says
 
     @property
     def role_word(self) -> str:
