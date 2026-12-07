@@ -207,7 +207,7 @@ otherwise.
   security contact and a release process that does not live on one laptop. Phase 9 covers the
   process, not the people.
 - **Safety scales with adoption.** An MCP server that drives a real computer is a target. The
-  policy defaults to allowing nothing, and Phase 7 does not ship without the threat model.
+  policy defaults to allowing nothing, and docs/security.md holds the threat model.
 - **Upstream is gone.** jev's API can change or close. The hard dependency is gone. The
   recorded loop-eval replies keep the tests meaningful if the endpoint disappears.
 
