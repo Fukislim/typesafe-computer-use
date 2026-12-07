@@ -11,6 +11,8 @@ from typesafe_computer_use import Policy, Session, mcp_server
 from typesafe_computer_use.mcp_server import Clicker
 from typesafe_computer_use.testing.world import FakeDecider, FakeWriter, Page, World, scripted
 
+pytest.importorskip("mcp.server.mcpserver")
+
 SHOP = [
     Page("home", ["Shop", "Pricing"], "https://shop.example/", on={"click:Pricing": "pricing"}),
     Page("pricing", ["Pricing", "Pro: 12 euro"], "https://shop.example/pricing"),
