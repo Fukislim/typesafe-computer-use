@@ -95,6 +95,10 @@ def refuse_real_machine(patch: Patcher, *, network: bool = False) -> None:
         ):
             patch.setattr(windows, name, refuse(f"windows.{name}"))
         patch.setattr(windows, "mouse_location", lambda: (500.0, 500.0))
+    if linux := _adapter("linux"):
+        for name in ("xdotool", "xprop", "screenshot", "open_url", "open_path", "_atspi"):
+            patch.setattr(linux, name, refuse(f"linux.{name}"))
+        patch.setattr(linux, "mouse_location", lambda: (500.0, 500.0))
     patch.setattr(subprocess, "Popen", refuse("subprocess.Popen"))
     for name in ("system", "posix_spawn", "posix_spawnp"):
         if hasattr(os, name):

@@ -20,6 +20,8 @@ and windows.py to it, parameter for parameter.
 from __future__ import annotations
 
 import importlib
+import os
+import shutil
 import sys
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -94,7 +96,8 @@ class NoDesktop:
 
 def pick_host() -> Desktop:
     """The adapter for the OS this process runs on. Off macOS and Windows, macos.py when it loads (the
-    Linux test runner stands in for its packages), and a `NoDesktop` when it does not."""
+    Linux test runner stands in for its packages), then linux.py on an X11 display, and a
+    `NoDesktop` when neither fits."""
     if sys.platform == "win32":
         return cast(Desktop, importlib.import_module(f"{__package__}.windows"))
     try:
@@ -102,7 +105,9 @@ def pick_host() -> Desktop:
     except ImportError as missing:
         if sys.platform == "darwin":
             raise
-        return NoDesktop(f"{sys.platform} has no desktop adapter ({missing})")
+        if sys.platform.startswith("linux") and os.environ.get("DISPLAY") and shutil.which("xdotool") and shutil.which("xprop"):
+            return cast(Desktop, importlib.import_module(f"{__package__}.linux"))
+        return NoDesktop(f"{sys.platform} has no desktop adapter ({missing}); on Linux it needs X11, xdotool and xprop")
 
 
 host: Desktop = pick_host()
