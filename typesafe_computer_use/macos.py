@@ -27,6 +27,7 @@ from .models import Abort, AxNode, Field
 KEYCODES = {"return": 36, "tab": 48, "escape": 53, "a": 0, "delete": 51, "[": 33}
 MIN_WINDOW_SIDE_PT = 50.0  # anything smaller is a palette or a shadow, not the window being worked in
 MAX_DISPLAYS = 16
+BROWSER_SECONDS = 3.0
 SHAPE_TOLERANCE = 0.02  # how far a capture's aspect ratio may stray from its display's and still be that display
 
 # The display the last capture came from, when it is not the main one: screencapture's -D number and
@@ -153,8 +154,8 @@ def scroll(lines: int) -> None:
 # ------------------------------------------------------------------ apps and windows
 
 
-def osascript(script: str) -> str:
-    return subprocess.run(["osascript", "-e", script], capture_output=True, text=True, check=True).stdout.strip()
+def osascript(script: str, timeout: float | None = None) -> str:
+    return subprocess.run(["osascript", "-e", script], capture_output=True, text=True, check=True, timeout=timeout).stdout.strip()
 
 
 def _frontmost_display_name(process_name: str) -> str:
@@ -222,8 +223,9 @@ def open_url(browser: str, url: str) -> bool:
 
 def browser_url(browser: str) -> str | None:
     try:
-        return osascript(f'tell application "{browser}" to get URL of active tab of front window') or None
-    except subprocess.CalledProcessError:
+        script = f'tell application "{browser}" to get URL of active tab of front window'
+        return osascript(script, timeout=BROWSER_SECONDS) or None
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return None
 
 

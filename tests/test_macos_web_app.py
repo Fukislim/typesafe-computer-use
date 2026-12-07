@@ -61,3 +61,15 @@ def test_failed_web_app_lookup_and_activation_do_not_claim_success(monkeypatch):
     assert macos.frontmost_app_and_pid() == ("Web App", 84)
     assert macos.activate("YouTube", timeout=0.1) is False
     assert any("set frontmost" in script for script in scripts)
+
+
+def test_a_browser_that_does_not_answer_costs_seconds_not_minutes(monkeypatch):
+    limits = []
+
+    def hung(script, timeout=None):
+        limits.append(timeout)
+        raise subprocess.TimeoutExpired("osascript", timeout)
+
+    monkeypatch.setattr(macos, "osascript", hung)
+    assert macos.browser_url("Google Chrome") is None
+    assert limits == [macos.BROWSER_SECONDS]
