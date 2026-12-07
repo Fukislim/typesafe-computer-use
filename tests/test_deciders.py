@@ -9,7 +9,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
 import pytest
-from world import Page, World, drive, scripted
 
 from typesafe_computer_use import deciders, letters
 from typesafe_computer_use.decider import (
@@ -25,6 +24,7 @@ from typesafe_computer_use.decider import (
     question_to_wire,
 )
 from typesafe_computer_use.letters import Letters
+from typesafe_computer_use.testing.world import Page, World, drive, scripted
 
 
 @pytest.fixture

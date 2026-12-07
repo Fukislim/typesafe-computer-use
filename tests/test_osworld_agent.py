@@ -18,7 +18,6 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import busy_page
-from world import FakeDecider, FakeWriter, scripted
 
 from typesafe_computer_use import deciders
 from typesafe_computer_use.decide import Decision
@@ -26,6 +25,7 @@ from typesafe_computer_use.osworld import ocr, tree
 from typesafe_computer_use.osworld.agent import SAVE_A11Y, JevAgent, describe
 from typesafe_computer_use.osworld.desktop import APP_PID, OSWorldDesktop
 from typesafe_computer_use.platform_adapter import current, host
+from typesafe_computer_use.testing.world import FakeDecider, FakeWriter, scripted
 
 FIXTURE = (Path(__file__).parent / "fixtures" / "osworld" / "ubuntu-chrome.xml").read_text()
 NO_ACTIVE_WINDOW = Path(__file__).parent / "fixtures" / "osworld" / "ubuntu-chrome-no-active-window-captured.xml"

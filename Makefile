@@ -1,8 +1,8 @@
 .DEFAULT_GOAL := help
-.PHONY: help check lint test eval run build clean
+.PHONY: help check lint test eval eval-loop eval-browser run build clean
 
 help: ## list the targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-13s %s\n", $$1, $$2}'
 
 check: lint test ## lint and run the offline tests; never touches the screen or a paid API
 
@@ -19,6 +19,14 @@ eval: ## score the decision model in CLICKER_DECIDER as NAME=<name> on dev, test
 	uv run clicker-eval run $(NAME) --split test
 	uv run clicker-eval run $(NAME) --split test --shuffled
 	uv run clicker-eval report
+
+eval-loop: ## run the decision model in CLICKER_DECIDER through the simulated loop tasks as NAME=<name>; RECORD=1 keeps its replies for CI
+	@test -n "$(NAME)" || { echo "usage: make eval-loop NAME=<model name> [RECORD=1]"; exit 2; }
+	uv run clicker-eval loop $(NAME) $(if $(RECORD),--record)
+
+eval-browser: ## run the browser loop on the fixture page inside the sandbox container as NAME=<name>
+	@test -n "$(NAME)" || { echo "usage: make eval-browser NAME=<model name>"; exit 2; }
+	scripts/sandbox run clicker-bench loop --fixture --out evals/results/$(NAME)/browser.json
 
 run: ## run clicker with ARGS="goal ..." (takes over this machine's screen and input)
 	uv run clicker $(ARGS)

@@ -11,9 +11,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from world import FakeWriter, Page, World, drive, scripted
 
 from typesafe_computer_use.runner import MAX_REPEATS, MAX_STALLS, STOPPED
+from typesafe_computer_use.testing.world import FakeWriter, Page, World, drive, scripted
 
 GOAL = "buy a ticket to the next show"
 

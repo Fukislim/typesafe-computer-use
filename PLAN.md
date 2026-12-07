@@ -107,7 +107,8 @@ plain Qwen 4B with option-letter logits as the baseline. Hosted jev and hosted d
 references when keys exist.
 
 Per model: download, serve on loopback, run the dev split, fit temperature and `min_confidence`,
-run the test split once, record the profile.
+run the test split once, run the loop eval (`make eval-loop`), record the profile. Record the
+default model's loop replies (`RECORD=1`) so CI gates on them.
 
 Every download and every local server start needs the maintainer's yes first, with the size
 stated (AGENTS.md). Phase 3 proposes a narrower standing rule, see open decision 3.
@@ -122,7 +123,7 @@ A decision model is "supported" when, on the test split:
 1. its error rate among acted-on decisions is at most 2 points above the reference, with the
    95% bootstrap interval of the difference below that margin, and
 2. it acts on at least 80% as many decisions as the reference, and
-3. it loses no scenario in Phase 5's loop eval that the reference wins.
+3. it loses no task in the loop eval (docs/evals.md) that the reference wins.
 
 The reference is jev while a key is available. Without one, the reference is the best model
 measured, and the docs say so. A model that fails is listed as "experimental" with its numbers.
@@ -136,20 +137,6 @@ score chunks, keep each chunk's winners, score the winners. Evaluate it on the 6
 buckets against the unwrapped model. Keep it only if it clears the gate. Otherwise the answer is
 documented: open models are supported up to their limit, and the perception stage must offer
 fewer items.
-
-### Phase 5. Loop and browser evals
-
-One pull request each.
-
-- **Loop eval**: a scenario library on `tests/world.py`, about 50 tasks: multi-step forms, dead
-  ends, loading screens, pop-ups, wrong-page recovery, injected instructions. Metrics: tasks
-  solved, steps, handoffs, false "done".
-- **Browser eval**: `clicker-bench` on fixture pages inside `scripts/sandbox`, which never
-  touches this Mac's screen.
-- **Regression gate in CI**: recorded replies per model are replayed, so CI stays offline. A
-  pull request that lowers a supported model's score fails.
-- **OSWorld**: stays the expensive end-to-end check, run by hand before a release. Each run
-  needs approval and a stated cost.
 
 ### Phase 6. Library API
 
@@ -241,7 +228,7 @@ otherwise.
 - **Safety scales with adoption.** An MCP server that drives a real computer is a target. The
   policy defaults to allowing nothing, and Phase 7 does not ship without the threat model.
 - **Upstream is gone.** jev's API can change or close. The hard dependency is gone. The
-  recorded replies of Phase 5 keep the tests meaningful if the endpoint disappears.
+  recorded loop-eval replies keep the tests meaningful if the endpoint disappears.
 
 ## Manual checks (never run on this fork)
 
