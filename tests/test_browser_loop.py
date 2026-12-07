@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+from typesafe_computer_use import Policy
 from typesafe_computer_use.browser.decide import base_state, decide, element_criteria
 from typesafe_computer_use.browser.perceive import INTERACTIVE_JS, perceive, to_json
 from typesafe_computer_use.browser.report import RunFolder, load_step
@@ -192,7 +193,7 @@ class FakeWriter:
         return SimpleNamespace(content=[block])
 
 
-def run(browser, client, tmp_path: Path, writer=None, steps: int = 3):
+def run(browser, client, tmp_path: Path, writer=None, steps: int = 3, **options):
     folder = RunFolder.create(tmp_path)
     result = run_goal(
         browser,
@@ -202,6 +203,7 @@ def run(browser, client, tmp_path: Path, writer=None, steps: int = 3):
         change_timeout_ms=0,
         writer=writer,
         runfolder=folder,
+        **options,
     )
     return result, folder
 
@@ -326,6 +328,53 @@ def test_navigate_opens_only_the_writers_https_address(tmp_path):
     result, _ = run(browser, FakeDecider(("navigate", None)), tmp_path, writer=writer, steps=1)
     assert browser.navigations == []
     assert result.steps[0].text_source == "writer_declined"
+
+
+# ---------------------------------------------------------------- policy
+ONLY_EXAMPLE = Policy.allowing(domains=["example.test"])
+
+
+def test_the_policy_refuses_acting_on_a_site_outside_it_and_says_why(tmp_path):
+    browser = FakeBrowser(login_page(url="https://elsewhere.test/login"))
+    result, _ = run(browser, FakeDecider(("click", "2")), tmp_path, steps=1, policy=ONLY_EXAMPLE)
+    assert browser.inputs == []
+    assert result.steps[0].detail == "click refused by the policy: the site 'elsewhere.test' is outside the policy"
+
+
+def test_a_refused_kind_is_never_carried_out(tmp_path):
+    browser = FakeBrowser(login_page())
+    policy = Policy.allowing(domains=None, refused=["click"])
+    result, _ = run(browser, FakeDecider(("click", "2")), tmp_path, steps=1, policy=policy)
+    assert browser.inputs == [] and result.steps[0].detail == "click refused by the policy: click is refused"
+
+
+def test_the_writer_cannot_open_or_type_a_site_outside_the_policy(tmp_path):
+    browser = FakeBrowser(login_page())
+    writer = FakeWriter({"ok": True, "url": "https://evil.test/", "reason": "the site"})
+    run(browser, FakeDecider(("navigate", None)), tmp_path, writer=writer, steps=1, policy=ONLY_EXAMPLE)
+    assert browser.navigations == []
+    writer = FakeWriter({"fill": True, "text": "see https://evil.test/x", "reason": "the goal"})
+    result, _ = run(browser, FakeDecider(("type_text", "0")), tmp_path, writer=writer, steps=1, policy=ONLY_EXAMPLE)
+    assert browser.typed == [] and "evil.test" in result.steps[0].detail
+
+
+def test_a_start_address_outside_the_policy_is_never_opened(tmp_path):
+    browser = FakeBrowser(login_page())
+    result, _ = run(browser, FakeDecider(), tmp_path, start_url="https://evil.test/", policy=ONLY_EXAMPLE)
+    assert browser.navigations == [] and result.steps == []
+    assert result.outcome == "refused: the site 'evil.test' is outside the policy"
+
+
+def test_the_policy_budget_caps_steps_and_seconds(tmp_path):
+    steps = [("scroll_down", None)] * 5
+    result, _ = run(
+        FakeBrowser(login_page()), FakeDecider(*steps), tmp_path, steps=5, policy=Policy(apps=None, domains=None, max_steps=2)
+    )
+    assert (len(result.steps), result.outcome) == (2, "max_steps")
+    result, _ = run(
+        FakeBrowser(login_page()), FakeDecider(*steps), tmp_path, steps=5, policy=Policy(apps=None, domains=None, max_seconds=0)
+    )
+    assert (result.steps, result.outcome) == ([], "time limit of 0 seconds")
 
 
 # ---------------------------------------------------------------- decide

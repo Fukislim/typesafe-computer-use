@@ -138,12 +138,6 @@ buckets against the unwrapped model. Keep it only if it clears the gate. Otherwi
 documented: open models are supported up to their limit, and the perception stage must offer
 fewer items.
 
-### Phase 7. Policy follow-up
-
-`Policy`, docs/security.md and `clicker-mcp` are done.
-
-- `browser.run_goal` takes a `Policy` as well (docs/security.md, known gaps).
-
 ### Phase 8. Extension points
 
 The `clicker.deciders` entry-point group and `testing.conformance` for decision models are done.
