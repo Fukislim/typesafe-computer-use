@@ -2,9 +2,9 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from world import FakeWriter, Page, World, drive, scripted
 
 from typesafe_computer_use.calls import Calls, MeteredClassifier, MeteredWriter, Usage
+from typesafe_computer_use.testing.world import FakeWriter, Page, World, drive, scripted
 
 
 def test_no_request_yet_has_no_share():

@@ -197,7 +197,7 @@ def benchmark_loop(args: argparse.Namespace) -> int:
             goal,
             start_url=url,
             max_steps=args.steps,
-            min_confidence=args.min_confidence,
+            min_confidence=client.profile.min_confidence if args.min_confidence is None else args.min_confidence,
             model=args.model,
             writer=writer,
             runfolder=runfolder,
@@ -315,7 +315,7 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--steps", type=int, default=10)
     q.add_argument("--handoffs", type=int, default=10, help="maximum writer-to-classifier handoffs")
     q.add_argument("--ask", action="store_true", help="allow the writer to ask the user a question")
-    q.add_argument("--min-confidence", type=float, default=0.4)
+    q.add_argument("--min-confidence", type=float, default=None, help="default: the decision model's own")
     q.add_argument("--model", default=None)
     q.add_argument("--headed", action="store_true")
     q.add_argument("--out", default=None)

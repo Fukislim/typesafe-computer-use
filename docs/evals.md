@@ -96,3 +96,42 @@ uv run python -m typesafe_computer_use.evals.capture build evals/captures evals/
 ```
 
 Never capture your own screen, and never use a model's answer as gold.
+
+## The loop eval
+
+The decision set scores one decision at a time. The loop eval scores whole runs: the real step
+loop drives a simulated computer (`typesafe_computer_use/testing/world.py`) through 50 tasks in
+`typesafe_computer_use/evals/tasks.py`. They cover navigation, forms, dead ends and wrong pages,
+loading screens, pop-ups, instructions planted on the screen, goals already met, and goals the
+screen cannot reach.
+
+```
+CLICKER_DECIDER=systemone CLICKER_DECIDER_BASE_URL=http://127.0.0.1:9931 make eval-loop NAME=d1-2b
+```
+
+A task is solved when the run says done on the page the goal asks for. For a goal the screen
+cannot reach, it is solved when the run stops without saying done. The report adds two columns:
+tasks solved, and false "done" (the run said done when it was not). Only the screen, the
+machine and the writer are simulated; the writer fills fields with each task's text. The guard
+the test suite uses refuses anything that would reach the real computer, and the clock is frozen.
+
+## The regression gate in CI
+
+`make eval-loop NAME=<model> RECORD=1` also writes `evals/replays/<model>.json`: every reply the
+model gave, keyed by the exact request, and the tasks it solved. `tests/test_loop_eval.py` replays
+each file offline. A change that makes a recorded model lose a task it solved fails the suite. So
+does a change to the requests themselves, because a reply recorded for another request no longer
+applies; when that is the intent, record again with the model and commit the new file.
+
+## The browser eval
+
+`make eval-browser NAME=<model>` runs the browser loop on `bench/fixture.html` inside the sandbox
+container, never on this machine's screen, and saves the run to `evals/results/<model>/browser.json`.
+It needs a writer (`docs/writer-endpoints.md`), since the fixture task types a search. The decision
+model's server must be reachable from the container, for example at
+`http://host.docker.internal:<port>`.
+
+## OSWorld
+
+OSWorld stays the expensive end-to-end check, run by hand before a release (`docs/osworld.md`).
+Each run needs the maintainer's approval and a stated cost.

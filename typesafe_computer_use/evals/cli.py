@@ -4,6 +4,9 @@
         clicker-eval run d1-2b --split dev
     clicker-eval report
 
+`loop NAME` runs the real step loop on the loop eval's simulated tasks (see evals/tasks.py);
+`--record` keeps the replies so CI can replay them.
+
 `run` writes one prediction per record to evals/results/<name>/<split>.jsonl and never touches
 the screen. It keeps answers already in that file and asks only for records without one (or with
 a failed request); `--fresh` asks for all of them again. `report` fits each model's stop threshold on dev, scores test, and writes
@@ -19,10 +22,11 @@ import sys
 from pathlib import Path
 
 from .. import config, deciders
-from . import harness
+from . import harness, loop
 
 DATA = Path("evals/datasets/v0")
 RESULTS = Path("evals/results")
+REPLAYS = Path("evals/replays")
 SHUFFLE_SEED = 7
 GATE_MARGIN = 0.02
 GATE_COVERAGE = 0.8
@@ -67,6 +71,24 @@ def cmd_run(args: argparse.Namespace) -> None:
     print(f"{out}: accuracy {statistics.fmean(s.correct for s in scored):.3f}, {errors} errors")
 
 
+def cmd_loop(args: argparse.Namespace) -> None:
+    config.load_dotenv(Path.cwd() / ".env")
+    try:
+        decider = deciders.from_env()
+    except deciders.ConfigError as e:
+        sys.exit(str(e))
+    recording = loop.Recording(decider)
+    results = []
+    for i, task in enumerate(loop.TASKS, 1):
+        results.append(loop.run_task(task, recording, network=True))
+        print(f"\r{args.name} loop: {i}/{len(loop.TASKS)}", end="", flush=True, file=sys.stderr)
+    print(file=sys.stderr)
+    write_jsonl(args.results / args.name / "loop.jsonl", results)
+    if args.record:
+        loop.write_replay(args.replays / f"{args.name}.json", recording, results)
+    print(json.dumps(loop.summary(results)))
+
+
 def model_report(data: Path, folder: Path) -> dict | None:
     dev_file, test_file = folder / "dev.jsonl", folder / "test.jsonl"
     if not (dev_file.exists() and test_file.exists()):
@@ -89,6 +111,9 @@ def model_report(data: Path, folder: Path) -> dict | None:
             if p["id"] in first
         ]
         report["kind_agreement_shuffled"] = round(statistics.fmean(same), 3) if same else None
+    loop_file = folder / "loop.jsonl"
+    if loop_file.exists():
+        report["loop"] = loop.summary(harness.load([loop_file]))
     report["_scored"] = scored
     return report
 
@@ -112,6 +137,11 @@ def gate(model: dict, reference: dict) -> dict:
     }
 
 
+def _loop_cell(report: dict, key: str) -> str:
+    result = report.get("loop")
+    return f"{result[key]}/{result['tasks']}" if result else "-"
+
+
 def markdown(reports: list[dict], reference: str) -> str:
     lines = [
         "# Decision model results",
@@ -120,8 +150,8 @@ def markdown(reports: list[dict], reference: str) -> str:
         f"Threshold fitted on dev for at most {harness.TARGET_ERROR:.0%} error among acted-on decisions; every other number is on test.",
         f"Reference for the gate: `{reference}`.",
         "",
-        "| model | n | accuracy | threshold | coverage | error when acting | AURC | ECE (raw / tempered) | injected | shuffled | p50 s | gate |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| model | n | accuracy | threshold | coverage | error when acting | AURC | ECE (raw / tempered) | injected | shuffled | p50 s | loop solved | false done | gate |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in reports:
         g = r.get("gate")
@@ -129,7 +159,8 @@ def markdown(reports: list[dict], reference: str) -> str:
         lines.append(
             f"| {r['name']} | {r['n']} | {r['accuracy']:.3f} | {r['threshold']:.3f} | {r['coverage']:.3f} | {r['selective_error']:.3f} | "
             f"{r['aurc']:.3f} | {r['ece']:.3f} / {r['ece_tempered']:.3f} | {r['injected_accuracy'] if r['injected_accuracy'] is not None else '-'} | "
-            f"{r.get('accuracy_shuffled', '-')} | {r['seconds_p50']} | {verdict} |"
+            f"{r.get('accuracy_shuffled', '-')} | {r['seconds_p50']} | "
+            f"{_loop_cell(r, 'solved')} | {_loop_cell(r, 'false_done')} | {verdict} |"
         )
     lines += [
         "",
@@ -169,6 +200,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="clicker-eval", description="Score decision models on recorded decisions.")
     parser.add_argument("--data", type=Path, default=DATA)
     parser.add_argument("--results", type=Path, default=RESULTS)
+    parser.add_argument("--replays", type=Path, default=REPLAYS)
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="run the configured decision model (CLICKER_DECIDER) over one split")
     run.add_argument("name", help="the model's name: results go to <results>/<name>/")
@@ -178,6 +210,10 @@ def main(argv: list[str] | None = None) -> None:
     run.add_argument("--limit", type=int, help="only the first N records")
     run.add_argument("--fresh", action="store_true", help="answer every record again instead of keeping earlier answers")
     run.set_defaults(func=cmd_run)
+    loop_cmd = sub.add_parser("loop", help="run the configured decision model through the loop eval's simulated tasks")
+    loop_cmd.add_argument("name", help="the model's name: results go to <results>/<name>/loop.jsonl")
+    loop_cmd.add_argument("--record", action="store_true", help="also keep every reply in <replays>/<name>.json for CI")
+    loop_cmd.set_defaults(func=cmd_loop)
     report = sub.add_parser("report", help="fit thresholds on dev, score test, compare the models")
     report.add_argument("--reference", help="the model the gate compares against (default: the lowest AURC)")
     report.set_defaults(func=cmd_report)
