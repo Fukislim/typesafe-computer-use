@@ -138,12 +138,10 @@ buckets against the unwrapped model. Keep it only if it clears the gate. Otherwi
 documented: open models are supported up to their limit, and the perception stage must offer
 fewer items.
 
-### Phase 7. MCP server
+### Phase 7. Policy follow-up
 
-`Policy` and docs/security.md are done.
+`Policy`, docs/security.md and `clicker-mcp` are done.
 
-- `clicker-mcp`: tools `run_task`, `inspect_screen`, `stop`. Dry run is the default. Every call
-  goes through `Policy`. This is how agents in any language use the engine.
 - `browser.run_goal` takes a `Policy` as well (docs/security.md, known gaps).
 
 ### Phase 8. Extension points

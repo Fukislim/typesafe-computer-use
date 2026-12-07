@@ -41,6 +41,7 @@ openai = ["openai==2.54.0"]
 # Portable OCR for Linux, where macOS Vision does not exist: the OSWorld benchmark reads the VM's
 # screen with it (`--ocr rapidocr`). Optional, so a Mac that stays on Vision never installs it.
 rapidocr = ["rapidocr==3.9.2", "onnxruntime==1.30.0"]
+mcp = ["mcp==2.3.0"]
 
 [project.urls]
 Homepage = "https://github.com/Fukislim/typesafe-computer-use"
@@ -51,13 +52,14 @@ clicker = "typesafe_computer_use.cli:main"
 clicker-inspect = "typesafe_computer_use.cli:inspect"
 clicker-bench = "typesafe_computer_use.browser.bench:main"
 clicker-eval = "typesafe_computer_use.evals.cli:main"
+clicker-mcp = "typesafe_computer_use.mcp_server:main"
 
 [dependency-groups]
 dev = [
     "pytest==9.1.1",
     "ruff==0.16.8",
-    "ty>=1.3.0",
-    "typesafe-computer-use[anthropic,openai]",
+    "ty==1.3.0",
+    "typesafe-computer-use[anthropic,openai,mcp]",
 ]
 
 [build-system]

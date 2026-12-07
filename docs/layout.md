@@ -35,6 +35,7 @@ typesafe_computer_use/
   events.py       the typed event stream a host subscribes to; `printer` is the CLI's subscriber
   extras.py       imports an optional SDK, or says which extra installs it
   policy.py       `Policy`: the apps and sites a run may touch, refused actions, budgets
+  mcp_server.py   `clicker-mcp`: run_task, inspect_screen and stop over MCP, under a policy
   osworld/        jev as an OSWorld agent (see [OSWorld](osworld.md))
     agent.py      `JevAgent`: OSWorld's reset() and predict(), jev's loop on a worker thread
     desktop.py    the adapter over OSWorld's observation: screenshots in, pyautogui code out
