@@ -25,7 +25,7 @@ so a stall can be replayed offline with `--image`.
 ## A task the loop cannot do
 
 Write it as a scenario in `tests/test_scenarios.py`: a page graph on the simulated
-computer in `tests/world.py`, a policy standing in for the classifier, and assertions on
+computer in `typesafe_computer_use/testing/world.py`, a policy standing in for the classifier, and assertions on
 the outcome, the final page, and the actions the world received. Leave it failing under
 `xfail` until the loop can do it, then fix the loop rather than the scenario. The
 scenarios run the real `runner.run`, so a failure there is an architecture finding, not
@@ -45,3 +45,26 @@ checks `infra/gcp` (format, validation, and `terraform test` against mock provid
 
 Add a replay-based note to the PR when a change alters what the model sees:
 which run folder, which step, what the decision was before and after.
+
+## Versions and deprecation
+
+Versions follow [SemVer](https://semver.org). The public API is what `typesafe_computer_use`,
+`typesafe_computer_use.browser` and `typesafe_computer_use.testing` export, the command-line
+flags, the environment variables, and the run folder's files. Everything else is internal.
+
+Before 1.0 a minor release may change the public API. A name that goes away first keeps
+working for one minor release with a `DeprecationWarning` that names its replacement, and the
+change is listed under **Deprecated** in `CHANGELOG.md`. From 1.0 on, only a major release
+removes anything.
+
+## Releasing
+
+1. Move the **Unreleased** entries in `CHANGELOG.md` under the new version and date, and set
+   `version` in `pyproject.toml` to match (`uv version X.Y.Z`).
+2. Merge that through a pull request with green checks.
+3. Tag the merge commit on `main` and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+The tag runs `.github/workflows/publish.yml`: it checks the tag matches the version, runs the
+tests, builds, and publishes to PyPI through trusted publishing, so no token is stored
+anywhere. The `pypi` environment in the repository settings and the trusted publisher on PyPI
+must exist first (see `TEARDOWN.md` for both).

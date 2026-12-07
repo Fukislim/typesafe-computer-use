@@ -153,7 +153,8 @@ a one-command machine in Google Cloud.
 Bug reports with a run folder attached are the most useful thing you can send. `make` lists the
 development commands; before a pull request, `make check` must pass.
 The ground rules, and how to write a scenario for a task the loop cannot do, are in
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[CONTRIBUTING.md](CONTRIBUTING.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md); report a vulnerability
+as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 

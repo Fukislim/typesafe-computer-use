@@ -35,3 +35,13 @@ OSWorld's own Docker provider pulls its VM image; remove it with `docker image l
 ```
 rm -rf .osworld
 ```
+
+## PyPI publishing
+
+Publishing needs two things outside the repository, created by hand once:
+
+- A `pypi` environment in the GitHub repository settings (Settings > Environments), which
+  `.github/workflows/publish.yml` runs in. Remove it there.
+- A trusted publisher on PyPI for this repository, workflow `publish.yml` and environment
+  `pypi` (the project's Publishing settings on pypi.org, or a pending publisher before the first
+  release). Remove it there. A version once published stays on PyPI; it can only be yanked.

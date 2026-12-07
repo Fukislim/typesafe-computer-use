@@ -1,0 +1,87 @@
+# Changelog
+
+Every release and what changed in it. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow SemVer, with the
+deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation).
+
+## [Unreleased]
+
+### Added
+
+- The engine as a library: `Session` and `Result`, a typed event stream (`Message`, `Decided`,
+  `Acted`, `HandedOff`, `Stopped`) instead of printing, lazy exports, `py.typed`, and
+  docs/library.md with three examples.
+- `Policy`: the apps and sites a run may touch, refused action kinds, step and time budgets, a
+  confirm callback, and a `stop` callable on `Session.run`. `Policy()` allows nothing.
+  docs/security.md holds the threat model; SECURITY.md says how to report a vulnerability.
+  `browser.run_goal` takes the same policy.
+- Linux on X11: an adapter over xdotool, xprop, RapidOCR and AT-SPI (docs/linux.md).
+- `clicker-mcp`: `run_task`, `inspect_screen` and `stop` over MCP, under a policy, with the
+  `mcp` extra.
+- The decision model seam: `Decider`, `SystemOne` for any `/v1/systemone` server (jev, Liquid
+  AI's d1, Kev, Laya), `Letters` for an open LLM on llama.cpp, and `CLICKER_DECIDER` to pick one.
+- `Knockout`: a question with more options than a model takes is asked in rounds.
+- The `clicker.deciders` entry-point group, and `testing.conformance` for a third-party
+  decision model.
+- Decision evals (`clicker-eval run`, `report`): dataset v0 with 1,022 labelled decisions,
+  fitted thresholds, AURC, calibration, a cluster bootstrap and the gate a model must pass.
+- The loop eval (`clicker-eval loop`): 50 simulated tasks through the real loop, with recorded
+  replies replayed in CI.
+- `--ocr rapidocr` for `clicker` and `clicker-inspect`.
+- Windows: the `switch_app` action and Store-app controls in the accessibility walk.
+- A window on a second display is captured and read on that display.
+- `ty` type checking in `make check` and CI; a Makefile as the single entry point.
+
+### Changed
+
+- `anthropic` and `openai` are optional extras; the core installs neither.
+- `Writer` is a Protocol: any client with `messages.create` the Anthropic way.
+- The simulated computer and the machine guard moved from `tests/` to
+  `typesafe_computer_use.testing`.
+- The browser loop's `verbose` flag is replaced by `on_event`.
+- The repository is an independent fork of awlevin/typesafe-computer-use.
+
+### Fixed
+
+- A build from source failed: the pinned hatchling 1.32.1 was yanked.
+- The desktop loop no longer types into a real macOS password field.
+- `fill_field` no longer types into a field it did not capture.
+- A Command shortcut no longer leaves Command held down.
+- Two links to one page are offered as one item; links that ignore AXPress are clicked where
+  they are drawn.
+- An open menu is walked, and a wrapper whose twin is any ancestor is walked.
+- A small bright change in a tile, or one changing display line, is no longer averaged away.
+- The menu bar strip and a low window are read apart by OCR.
+- `go_back` leaves the action list when a Back button is on screen.
+- Browser perception retries while a navigation swaps the page, and a stopped browser run gets
+  a final writer answer.
+- Reading the browser's URL on macOS gives up after three seconds instead of AppleScript's two
+  minutes.
+- A writer reply wrapped in a copy of its schema, or with a null string, is read instead of
+  failing the step; seen with gemma3:4b on Ollama through the Anthropic API.
+- Date hints count from the same day as the state, so a frozen clock freezes both.
+
+## [0.2.0] - 2026-09-22
+
+### Added
+
+- A browser backend that reads the DOM over Chrome DevTools: no screenshots, no OCR, no
+  password values.
+- Windows support, experimental, behind one desktop adapter.
+- The writer on any Anthropic-compatible endpoint, or on OpenAI's Chat Completions API.
+- The writer hands a stopped run back to the classifier with a focus, or asks the user.
+
+### Changed
+
+- A corner abort stops every input, and a failed check never empties another field.
+- A writer failure refuses its step instead of ending the run.
+- Tests and agents stay off the machine they run on.
+
+## [0.1.0] - 2026-09-18
+
+The first release: deterministic screen state from the accessibility tree and OCR, one
+closed-list decision per step on TypeSafe's jev, and a writer model for free text only.
+
+[Unreleased]: https://github.com/Fukislim/typesafe-computer-use/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Fukislim/typesafe-computer-use/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Fukislim/typesafe-computer-use/releases/tag/v0.1.0
