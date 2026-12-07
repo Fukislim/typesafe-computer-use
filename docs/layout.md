@@ -42,7 +42,8 @@ typesafe_computer_use/
     a11y.py       the Ubuntu accessibility tree OSWorld returns, in AX terms
     ocr.py        the OCR backends a run names
     results.py    each task's score, steps, time, and tokens, for `scripts/osworld results`
-  testing/        a simulated computer (world.py) and the guard that keeps tests off the real one
+  testing/        a simulated computer (world.py), the guard that keeps tests off the real one, and
+                  the conformance suite a third-party decision model runs (conformance.py)
   evals/          the decision evals (see [decision evals](evals.md)); never imported by the loop
     scenarios.py  the hand-written screens, goals and right moves the generated set comes from
     generate.py   expands each scenario to every size, plus an injected variant, through the real decide()

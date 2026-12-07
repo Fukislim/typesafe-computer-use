@@ -146,12 +146,11 @@ fewer items.
 
 ### Phase 8. Extension points
 
-One pull request, and only after a second real implementation of a seam exists outside this
-repository.
+The `clicker.deciders` entry-point group and `testing.conformance` for decision models are done.
 
-- Entry-point groups `clicker.deciders`, `clicker.desktops`, `clicker.ocr`, `clicker.writers`.
-- `clicker.testing`: a conformance suite a third-party backend runs to prove it honours the
-  Protocol, including the machine guard.
+- `clicker.desktops`, `clicker.ocr` and `clicker.writers` groups, each once a second real
+  implementation of that seam exists outside this repository. Until then the seam's Protocol is
+  the extension point.
 
 ### Phase 9. Release engineering
 

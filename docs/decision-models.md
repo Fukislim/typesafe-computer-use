@@ -54,3 +54,31 @@ A backend is any object with a `profile` (`decider.Profile`: name, `max_options`
 `decider.Reply`. Questions are `decider.Choice` and `decider.Noul`; answers are
 `decider.ChoiceAnswer` and `decider.NoulAnswer`. `question_to_wire` and `answer_from_wire` convert
 to and from the JSON every System One server speaks.
+
+Prove it keeps the contract with the conformance suite, in your own tests:
+
+```python
+from typesafe_computer_use.testing.conformance import problems
+
+
+def test_my_backend_conforms():
+    assert problems(MyBackend()) == []
+```
+
+It sends an action question, an item question as large as the backend's `max_options`, and a
+yes/no check, with the screen, input and other processes refused while it runs. It names every
+broken promise: an option that was not offered, a question left unanswered, a probability
+outside 0 to 1, an exception other than `DeciderError`, a reach for the machine.
+
+### Ship it as a package
+
+Name a factory in the `clicker.deciders` entry-point group of your package:
+
+```toml
+[project.entry-points."clicker.deciders"]
+word = "word_decider:factory"
+```
+
+Once the package is installed, `CLICKER_DECIDER=word` calls `factory(env)` with the environment
+and uses the backend it returns. `CLICKER_DECIDER_MAX_OPTIONS` and `CLICKER_MIN_CONFIDENCE` still
+override its profile. A name the package picks that is built in already is ignored.

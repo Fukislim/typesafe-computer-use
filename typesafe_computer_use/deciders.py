@@ -1,7 +1,8 @@
 """Build the decision model a command line asked for, from the environment.
 
 Only the CLI and the benchmark entry points call this; the loop takes a `Decider` and never reads
-the environment itself.
+the environment itself. A package adds a backend by naming a factory in the `clicker.deciders`
+entry-point group: `CLICKER_DECIDER=<its name>` then calls it with the environment.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from dataclasses import replace
+from importlib.metadata import EntryPoint, entry_points
 
 from .config import MAX_OPTIONS
 from .decider import Decider, Profile, SystemOne
@@ -21,6 +23,7 @@ LIQUID_BASE_URL = "https://api.liquid.ai/decisions"
 LIQUID_MODEL = "d1.2"
 LETTERS_BASE_URL = "http://127.0.0.1:8080"
 KINDS = ("typesafe", "liquid", "systemone", "letters")
+GROUP = "clicker.deciders"
 
 
 class ConfigError(ValueError):
@@ -54,10 +57,17 @@ def from_env(env: Mapping[str, str] | None = None) -> Decider:
         decider = Letters(
             base_url or LETTERS_BASE_URL, _number(get, "CLICKER_DECIDER_TEMPERATURE", 1.0), Profile(model or "letters", 16)
         )
+    elif kind in (found := plugins()):
+        decider = found[kind].load()(env)
     else:
-        raise ConfigError(f"CLICKER_DECIDER must be one of {', '.join(KINDS)}, not {kind!r}")
+        raise ConfigError(f"CLICKER_DECIDER must be one of {', '.join([*KINDS, *sorted(found)])}, not {kind!r}")
     decider = _tuned(decider, get)
     return Knockout(decider) if decider.profile.max_options < MAX_OPTIONS else decider
+
+
+def plugins() -> dict[str, EntryPoint]:
+    """The backends installed packages add, by name."""
+    return {ep.name.lower(): ep for ep in entry_points(group=GROUP) if ep.name.lower() not in KINDS}
 
 
 def _tuned(decider: Decider, get) -> Decider:

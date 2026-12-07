@@ -119,6 +119,8 @@ See [browser backend](browser-backend.md).
   (`FakeDecider`, `scripted`) and writer (`FakeWriter`).
 - `testing.guard`: `refuse_real_machine` fails any call that would reach the real screen,
   input, processes or network, so a test cannot take over the machine by mistake.
+- `testing.conformance`: `problems(decider)` lists every way a decision model breaks the
+  contract ([decision models](decision-models.md#writing-a-backend)).
 
 [`examples/own_decision_model.py`](../examples/own_decision_model.py) shows both together.
 
