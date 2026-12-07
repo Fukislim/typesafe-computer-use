@@ -603,3 +603,48 @@ def test_the_macos_walk_reads_where_each_link_goes(monkeypatch):
     monkeypatch.setattr(macos, "_ax_actions", lambda element: ["AXPress"] if element["press"] else [])
     found, _, _ = macos.actionable_elements(42, *DISPLAY)
     assert [(n.label, n.url) for n in found] == [("More information", "https://example.com/more"), ("Share", None)]
+
+
+def test_a_chrome_page_link_is_found_beside_the_menu_bar(monkeypatch):
+    """#66: example.com in Chrome offered menu-bar items and background windows, never its link."""
+    page = (0.0, 120.0, 1728.0, 900.0)
+    link = node("AXLink", "More information...", frame=(400.0, 420.0, 130.0, 18.0))
+    web = node("AXWebArea", "Example Domain", frame=page, children=[node("AXGroup", frame=page, children=[link])])
+    twin = node("AXGroup", frame=page, children=[web])
+    front = node(
+        "AXWindow",
+        "Example Domain",
+        frame=(0.0, 33.0, 1728.0, 987.0),
+        children=[
+            node("AXButton", "Reload", frame=(80.0, 80.0, 28.0, 28.0), press=True),
+            node("AXGroup", frame=page, children=[node("AXScrollArea", frame=page, children=[twin])]),
+        ],
+    )
+    closed = node(
+        "AXMenu", frame=(0.0, 982.0, 0.0, 0.0), children=[node("AXMenuItem", f"Item {i}", press=True) for i in range(30)]
+    )
+    bar = node(
+        "AXMenuBar", children=[node("AXMenuBarItem", "Help", frame=(346.0, 3.0, 49.0, 30.0), press=True, children=[closed])]
+    )
+    behind = node("AXWindow", "Downloads", children=[node("AXButton", f"File {i}", press=True) for i in range(40)])
+    root = app(behind, front, bar)
+    monkeypatch.setattr(
+        macos,
+        "AS",
+        SimpleNamespace(
+            AXUIElementCreateApplication=lambda pid: root,
+            AXUIElementSetMessagingTimeout=lambda root, timeout: None,
+            kAXFocusedWindowAttribute="focused",
+            kAXMenuBarAttribute="menu",
+            kAXURLAttribute="url",
+        ),
+    )
+    monkeypatch.setattr(macos, "_ax_attr", lambda element, name: {"focused": front, "menu": bar}.get(name))
+    monkeypatch.setattr(macos, "_ax_children", lambda element: element["children"])
+    monkeypatch.setattr(macos, "_ax_attrs", lambda element: AxAttrs(element["role"], element["label"], element["frame"]))
+    monkeypatch.setattr(
+        macos, "_ax_actions", lambda element: ["AXShowMenu"] if element is link else ["AXPress"] * element["press"]
+    )
+    found, _, capped = macos.actionable_elements(42, *DISPLAY)
+    assert [(n.label, n.pressable) for n in found] == [("Reload", True), ("Help", True), ("More information...", False)]
+    assert not capped
