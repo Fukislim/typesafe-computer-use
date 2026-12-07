@@ -62,3 +62,18 @@ def test_never_reaches_the_desktop_adapter(start):
             todo.extend(f"{name}.{p.stem}" for p in path.parent.glob("*.py") if p.stem != "__init__")
         todo.extend(imports_of(path))
     assert not {name.split(".")[-1] for name in seen} & PLATFORM, sorted(seen)
+
+
+def test_no_module_depends_on_a_decision_vendors_sdk():
+    """Every decision model is reached through `decider.py`; none of them ships its SDK into the package."""
+    offenders = [
+        str(path.relative_to(PACKAGE))
+        for path in PACKAGE.rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text()))
+        if isinstance(node, ast.Import | ast.ImportFrom)
+        and any(
+            name.split(".")[0] == "typesafe_sdk"
+            for name in ([node.module or ""] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names])
+        )
+    ]
+    assert offenders == []

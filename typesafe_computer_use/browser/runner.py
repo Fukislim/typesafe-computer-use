@@ -24,8 +24,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from PIL import Image
-from typesafe_sdk import TypeSafeClient
 
+from ..decider import Decider
 from ..models import Guidance
 from ..writer import Writer, compose_browser_answer, compose_browser_text, compose_url, looks_credential, writer_vision
 from . import act
@@ -147,7 +147,7 @@ def resolve_url(writer: Writer | None, goal: str, history: list[str]) -> tuple[s
 
 def run_goal(
     session,
-    client: TypeSafeClient,
+    client: Decider,
     goal: str,
     *,
     start_url: str | None = None,

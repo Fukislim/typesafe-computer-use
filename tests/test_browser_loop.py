@@ -1,7 +1,7 @@
 """The browser step loop, end to end, with Chrome faked at the session boundary.
 
 No Chrome, no network, no API key. `FakeBrowser` answers the JavaScript the backend sends
-from a page it holds, the way a page would, and records every input event; `FakeTypeSafe`
+from a page it holds, the way a page would, and records every input event; `FakeDecider`
 answers the classifier from a script. So these tests run the real `run_goal`, `decide`,
 `perceive` and run folder, and assert on what reached the classifier, the writer, the page
 and the disk.
@@ -14,12 +14,11 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-from typesafe_sdk import Choice, ChoiceAnswer, Noul, NoulAnswer
-
 from typesafe_computer_use.browser.decide import base_state, decide, element_criteria
 from typesafe_computer_use.browser.perceive import INTERACTIVE_JS, perceive, to_json
 from typesafe_computer_use.browser.report import RunFolder, load_step
 from typesafe_computer_use.browser.runner import run_goal, typing_target
+from typesafe_computer_use.decider import Choice, ChoiceAnswer, Noul, NoulAnswer, Profile
 from typesafe_computer_use.writer import ANSWER_SYSTEM
 
 SECRET = "hunter2-do-not-leak"
@@ -149,9 +148,11 @@ def choice(key: str, confidence: float = 0.9) -> ChoiceAnswer:
     return ChoiceAnswer(choice=key, probabilities={key: confidence}, confidence=confidence)
 
 
-class FakeTypeSafe:
+class FakeDecider:
     """The classifier, from a script of (kind, element) or (kind, element, satisfied) steps,
     one per step, then done. satisfied defaults to 0.0 when a step leaves it out."""
+
+    profile = Profile("fake")
 
     def __init__(self, *steps: tuple[str, str | None] | tuple[str, str | None, float]):
         self.steps = list(steps)
@@ -215,7 +216,7 @@ def test_a_password_value_never_leaves_the_page(tmp_path):
     """Whatever the page script hands back, a field's value reaches nothing: not the element,
     its label, the classifier's state or criteria, the run folder, or the step log."""
     browser = FakeBrowser(login_page())
-    client = FakeTypeSafe(("click", "1"))
+    client = FakeDecider(("click", "1"))
     result, folder = run(browser, client, tmp_path)
 
     page = perceive(FakeBrowser(login_page()))
@@ -260,7 +261,7 @@ def test_a_credential_field_is_marked_in_what_the_classifier_reads():
 # ------------------------------------------------------------- typing guard
 def test_no_writer_offers_no_typing_and_types_nothing(tmp_path):
     browser = FakeBrowser(login_page())
-    client = FakeTypeSafe(("type_text", "0"))
+    client = FakeDecider(("type_text", "0"))
     result, _ = run(browser, client, tmp_path)
 
     offered = client.requests[0]["questions"]["kind"].criteria
@@ -271,7 +272,7 @@ def test_no_writer_offers_no_typing_and_types_nothing(tmp_path):
 
 def test_the_named_password_field_is_refused_before_the_writer_is_asked(tmp_path):
     browser = FakeBrowser(login_page())
-    client = FakeTypeSafe(("type_text", "1"))
+    client = FakeDecider(("type_text", "1"))
     writer = FakeWriter({"fill": True, "text": "hunter2", "reason": "the goal"})
     result, folder = run(browser, client, tmp_path, writer=writer, steps=1)
 
@@ -303,7 +304,7 @@ def test_a_field_labelled_like_a_credential_is_refused_even_when_not_a_password_
 
 def test_the_writer_types_into_an_ordinary_field_and_the_step_says_so(tmp_path):
     browser = FakeBrowser(login_page(), values={0: "alice"})
-    client = FakeTypeSafe(("type_text", "0"))
+    client = FakeDecider(("type_text", "0"))
     writer = FakeWriter({"fill": True, "text": "alice", "reason": "the goal"})
     result, folder = run(browser, client, tmp_path, writer=writer, steps=1)
 
@@ -315,7 +316,7 @@ def test_the_writer_types_into_an_ordinary_field_and_the_step_says_so(tmp_path):
 
 def test_navigate_opens_only_the_writers_https_address(tmp_path):
     browser = FakeBrowser(login_page())
-    client = FakeTypeSafe(("navigate", None))
+    client = FakeDecider(("navigate", None))
     writer = FakeWriter({"ok": True, "url": "https://example.test/", "reason": "the site"})
     result, _ = run(browser, client, tmp_path, writer=writer, steps=1)
     assert browser.navigations == ["https://example.test/"]
@@ -323,16 +324,16 @@ def test_navigate_opens_only_the_writers_https_address(tmp_path):
 
     browser = FakeBrowser(login_page())
     writer = FakeWriter({"ok": True, "url": "file:///etc/passwd", "reason": "no"})
-    result, _ = run(browser, FakeTypeSafe(("navigate", None)), tmp_path, writer=writer, steps=1)
+    result, _ = run(browser, FakeDecider(("navigate", None)), tmp_path, writer=writer, steps=1)
     assert browser.navigations == []
     assert result.steps[0].text_source == "writer_declined"
 
 
 # ---------------------------------------------------------------- decide
 def test_decide_survives_an_answer_without_a_satisfied_noul():
-    """The fallback for a missing `satisfied` answer builds a NoulAnswer the SDK accepts."""
+    """A reply without the `satisfied` answer reads as not satisfied."""
 
-    class Partial(FakeTypeSafe):
+    class Partial(FakeDecider):
         def system_one(self, *, state, questions, model=None):
             assert isinstance(questions["kind"], Choice) and isinstance(questions["satisfied"], Noul)
             return SimpleNamespace(answers={"kind": choice("wait"), "satisfied": None})
@@ -346,7 +347,7 @@ def test_an_answer_that_lives_only_in_plain_text_reaches_done(tmp_path):
     """The issue's done-when: the answer is in no control's label, only in the page's
     visible text, and the run still finishes - because the text reached the classifier."""
     browser = FakeBrowser(listing_page())
-    client = FakeTypeSafe(("done", None))
+    client = FakeDecider(("done", None))
     result, folder = run(browser, client, tmp_path, steps=1)
 
     state = client.requests[0]["state"]
@@ -363,7 +364,7 @@ def test_a_borderline_satisfied_score_does_not_override_a_confident_click(tmp_pa
     """satisfied at 0.5 is a coin flip. It must not end the run in place of a chosen click, with
     no second look, the way kind == done (a real stop, reviewed like any other answer) does."""
     browser = FakeBrowser(listing_page())
-    client = FakeTypeSafe(("click", "1", 0.5), ("done", None))
+    client = FakeDecider(("click", "1", 0.5), ("done", None))
     result, _folder = run(browser, client, tmp_path, steps=3)
 
     assert [s.action for s in result.steps] == ["click", "done"]
@@ -432,7 +433,7 @@ def test_done_hands_plain_page_text_to_writer_and_saves_answer(tmp_path, monkeyp
     monkeypatch.setenv("CLICKER_WRITER_VISION", "false")
     writer = FakeWriter(ANSWER_REPLY)
     browser = FakeBrowser(listing_page())
-    result, folder = run(browser, FakeTypeSafe(("done", None)), tmp_path, writer=writer, steps=1)
+    result, folder = run(browser, FakeDecider(("done", None)), tmp_path, writer=writer, steps=1)
     packet = json.loads(writer.requests[0]["messages"][0]["content"][0]["text"])
     assert packet["screen_text_in_reading_order"] == [
         "Upcoming shows",
@@ -461,7 +462,7 @@ def test_focus_returns_to_classifier_and_is_bounded(tmp_path, monkeypatch):
             return SimpleNamespace(content=[SimpleNamespace(type="text", text=json.dumps(self.replies.pop(0)))])
 
     writer = ScriptedWriter()
-    client = FakeTypeSafe(("none", None), ("done", None))
+    client = FakeDecider(("none", None), ("done", None))
     folder = RunFolder.create(tmp_path)
     result = run_goal(
         FakeBrowser(listing_page()),
@@ -499,7 +500,7 @@ def test_question_goes_to_user_then_writer_gets_reply(tmp_path, monkeypatch):
     folder = RunFolder.create(tmp_path)
     result = run_goal(
         FakeBrowser(listing_page()),
-        FakeTypeSafe(("none", None), ("done", None)),
+        FakeDecider(("none", None), ("done", None)),
         "find the concert date",
         max_steps=2,
         verbose=False,
@@ -514,10 +515,10 @@ def test_question_goes_to_user_then_writer_gets_reply(tmp_path, monkeypatch):
 
 def test_disabled_or_failed_writer_has_no_answer_and_no_crash(tmp_path, monkeypatch):
     monkeypatch.setenv("CLICKER_WRITER_VISION", "false")
-    result, _ = run(FakeBrowser(listing_page()), FakeTypeSafe(("done", None)), tmp_path, steps=1)
+    result, _ = run(FakeBrowser(listing_page()), FakeDecider(("done", None)), tmp_path, steps=1)
     assert result.answer == "no answer: the writer is disabled"
     writer = FakeWriter({"bad": "reply"})
-    result, folder = run(FakeBrowser(listing_page()), FakeTypeSafe(("done", None)), tmp_path, writer=writer, steps=1)
+    result, folder = run(FakeBrowser(listing_page()), FakeDecider(("done", None)), tmp_path, writer=writer, steps=1)
     assert result.answer.startswith("no answer: the writer failed")
     assert result.outcome == "done"
     assert "error" in json.loads((folder.root / "step-01-review.json").read_text())[0]
@@ -544,7 +545,7 @@ def test_writer_vision_capture_is_sent_only_when_enabled(tmp_path, monkeypatch):
     monkeypatch.setenv("CLICKER_WRITER_VISION", "true")
     writer = FakeWriter(ANSWER_REPLY)
     browser = Browser(listing_page())
-    result, _ = run(browser, FakeTypeSafe(("done", None)), tmp_path, writer=writer, steps=1)
+    result, _ = run(browser, FakeDecider(("done", None)), tmp_path, writer=writer, steps=1)
     assert result.achieved and any(method == "Page.captureScreenshot" for method, _ in browser.inputs)
     content = writer.requests[0]["messages"][0]["content"]
     assert content[0]["type"] == "image" and content[1]["type"] == "text"
@@ -562,7 +563,7 @@ def test_a_page_with_a_secret_field_is_answered_from_text_alone(tmp_path, monkey
 
     monkeypatch.setenv("CLICKER_WRITER_VISION", "true")
     writer = FakeWriter(ANSWER_REPLY)
-    result, _ = run(Browser(login_page()), FakeTypeSafe(("done", None)), tmp_path, writer=writer, steps=1)
+    result, _ = run(Browser(login_page()), FakeDecider(("done", None)), tmp_path, writer=writer, steps=1)
     assert result.achieved
     content = writer.requests[0]["messages"][0]["content"]
     assert all(block.get("type") != "image" for block in content if isinstance(block, dict))

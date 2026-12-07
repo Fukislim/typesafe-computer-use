@@ -23,19 +23,17 @@ to an LLM instead of guessing.
 
 - The repository is detached from the fork network, public, with 0 issues and 0 pull requests.
   Actions are enabled, and no workflow has run yet.
-- The package makes exactly one kind of decision call: `client.system_one(state=..., questions=...)`
-  in `decide.py` and `browser/decide.py`. `runner.py` and `browser/runner.py` import
-  `TypeSafeClient` directly. That is the whole coupling to TypeSafe.
+- Every decision goes through `decider.Decider` (`docs/decision-models.md`). Backends: `SystemOne`
+  over HTTP (jev, hosted d1, any local `/v1/systemone` server) and `Letters` (llama.cpp answer-letter
+  probabilities). `typesafe-sdk` is no longer a dependency. Every step writes
+  `step-NNN-request.json`, so run folders replay against any model.
 - One request holds up to five Choice questions (kind, site, item, offscreen, app). The item
   question holds up to 255 options (`config.MAX_OPTIONS`). A run stops when confidence falls
   below 0.4 (`DEFAULT_MIN_CONFIDENCE`), a value tuned for jev.
-- `Desktop` in `platform_adapter.py` is already a Protocol with `using(adapter)`. The writer
-  already has two API shapes. The decision model has no such seam.
+- `Desktop` in `platform_adapter.py` is a Protocol with `using(adapter)`. The writer has two API
+  shapes.
 - `tests/world.py` is a deterministic simulated computer that drives the real step loop offline.
-- A run folder stores the request as text (`step-NNN-payload.txt`) and the reply as JSON
-  (`step-NNN-answers.json`). The request is not machine-readable, so a run cannot be replayed
-  against another model yet.
-- `anthropic`, `openai` and `typesafe-sdk` are hard dependencies.
+- `anthropic` and `openai` are hard dependencies.
 - This Mac: Apple M5, 32 GB, `llama-server` 1.1.1 and `ollama` installed. No `TYPESAFE_API_KEY`.
 - `typesafe-computer-use` is not on PyPI.
 
@@ -47,7 +45,7 @@ here. Phase 3 replaces this table with our own measurements.
 | Model | Size | Weights licence | Speaks `/v1/systemone` | Options per question | Notes |
 |---|---|---|---|---|---|
 | jev (TypeSafe, hosted) | not published | closed | yes, the reference | 255 | needs `TYPESAFE_API_KEY` |
-| d1.2 (Liquid AI, hosted) | not published | closed | yes, through `typesafe-sdk` with a `base_url` | not stated | needs a Liquid API key |
+| d1.2 (Liquid AI, hosted) | not published | closed | yes | not stated | needs a Liquid API key |
 | d1-2B (Liquid AI) | 1.92B | LFM Open License v1.0 | yes, through `llama serve` (llama.cpp 0.8.0 or later) | not stated | MLX 4-bit, 8-bit and GGUF Q8_0 builds |
 | d1-omni-600M (Liquid AI) | 587M | LFM Open License v1.0 | yes, through llama.cpp | not stated | early research release, 16K context |
 | JevK5 4B and 9B | 4B, 9B | Apache-2.0 | yes, `jevk5-serve` | 16 per pass, more through extra passes | Q8_0 files 4.48 GB and 9.53 GB. Closest published result to jev: 62.04 against 63.29 on JevBench v1.4, measured by JevBench |
@@ -65,9 +63,9 @@ Three facts shape the plan:
   10 million USD annual revenue, counted per company, and a downstream user is not covered by
   ours. d1 is a supported option, with that warning in the docs. The documented default open
   model must carry Apache-2.0 or MIT weights.
-- **Most candidates speak the same HTTP shape.** One plain HTTP backend for `/v1/systemone`
-  covers jev, hosted d1.2, local d1, JevK5 and probably Kev and Laya. The `typesafe-sdk`
-  dependency becomes optional.
+- **Two client shapes cover every candidate.** `/v1/systemone` over HTTP serves jev, hosted d1.2,
+  local d1 and Laya through llama.cpp, and Kev through `kev.serve`. JevK5 and plain open LLMs are
+  read from llama.cpp's answer-letter log-probabilities.
 
 This repository never ships weights. A backend is an endpoint the user starts or pays for.
 
@@ -98,25 +96,6 @@ Rules for every phase:
 
 Order matters. Phases 1 to 3 answer the question everything else depends on: is an open model
 good enough? Do them first and in order. Phases 5 to 8 can then run in parallel.
-
-### Phase 1. Decider seam
-
-Branch `feat/decider-seam`. One pull request, no behaviour change with the default backend.
-
-1. `Decider` Protocol in a new `decider.py`: `ask(state, questions) -> answers`, plus a
-   `profile`. Own dataclasses for Choice and Noul answers, each with `choice`, `probabilities`
-   and `confidence`.
-2. Backend `typesafe`: wraps the SDK, as today. Stays the default.
-3. Backend `systemone`: plain HTTP to any `/v1/systemone` endpoint, no SDK. Configured with
-   `CLICKER_DECIDER`, `CLICKER_DECIDER_BASE_URL`, `CLICKER_DECIDER_MODEL`, read by the CLI only.
-4. `runner.py`, `browser/runner.py` and `osworld/agent.py` take a `Decider` and stop importing
-   `TypeSafeClient`. `MeteredClassifier` wraps a `Decider`.
-5. Every step also writes `step-NNN-request.json`: the exact `state` and `questions`. From here
-   on every run folder is replayable eval data.
-6. `test_import_boundaries.py` asserts that only the `typesafe` backend imports `typesafe_sdk`.
-
-Done when: all existing tests pass unchanged against the `typesafe` backend, and a test drives
-`tests/world.py` scenarios through `systemone` against a fake transport.
 
 ### Phase 2. Decision evals
 
@@ -301,13 +280,13 @@ otherwise.
   process, not the people.
 - **Safety scales with adoption.** An MCP server that drives a real computer is a target. The
   policy defaults to allowing nothing, and Phase 7 does not ship without the threat model.
-- **Upstream is gone.** jev's API can change or close. Phase 1 removes the hard dependency. The
+- **Upstream is gone.** jev's API can change or close. The hard dependency is gone. The
   recorded replies of Phase 5 keep the tests meaningful if the endpoint disappears.
 
 ## Manual checks (never run on this fork)
 
 Each needs this Mac's screen and input, so each command gets the maintainer's approval first
-(AGENTS.md). Checks 3 to 7 also need `TYPESAFE_API_KEY`, or a local decision model after Phase 1.
+(AGENTS.md). Checks 3 to 7 also need `TYPESAFE_API_KEY`, or a local decision model (`CLICKER_DECIDER`).
 
 1. `uv run clicker-bench perception --fixture --no-ocr --n 2` leaves no Chrome process and no
    temporary profile behind.

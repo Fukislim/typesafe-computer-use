@@ -13,7 +13,11 @@ typesafe_computer_use/
                   block merging, goal-echo filter, the accessibility item
                   source, and the merge of the two
   dates.py        date parsing and "in N days" hints
-  decide.py       state, criteria, the three-Choice request, the Noul check
+  decide.py       state, criteria, the multi-Choice request, the Noul check
+  decider.py      the decision model seam: questions, answers, `Decider`, the System One
+                  wire format, and `SystemOne`, the HTTP backend
+  letters.py      a decision model from an open LLM's answer-letter probabilities (llama.cpp)
+  deciders.py     the backend `CLICKER_DECIDER` names, built from the environment
   writer.py       the writer model, structured replies, URL validation, the answer
                   with its focus or question
   openai_writer.py the writer's requests on an OpenAI-compatible endpoint

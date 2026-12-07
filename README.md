@@ -75,7 +75,8 @@ cp .env.example .env     # fill in the keys
 
 | variable | required | purpose |
 |---|---|---|
-| `TYPESAFE_API_KEY` | yes | every decision |
+| `TYPESAFE_API_KEY` | with the default decision model | every decision, on TypeSafe's jev |
+| `CLICKER_DECIDER` | no | another decision model: Liquid AI's d1, or a local one; see [decision models](docs/decision-models.md) |
 | `ANTHROPIC_API_KEY` | no | `type_text`, writer-proposed URLs, and the final answer |
 | `CLICKER_EMAIL` | no | enables the `type_email` action |
 | `CLICKER_BROWSER` | no | defaults to `Google Chrome` |
@@ -137,6 +138,7 @@ a one-command machine in Google Cloud.
 - [Writer endpoints](docs/writer-endpoints.md): every writer variable, and other models over the Anthropic or OpenAI API
 - [Windows](docs/windows.md): the experimental adapter and how it differs from macOS
 - [OSWorld](docs/osworld.md): setup, the two run commands, results, and the Google Cloud machine
+- [Decision models](docs/decision-models.md): jev, Liquid AI's d1, or a local open model
 - [Layout](docs/layout.md): every module and what it owns
 - [Known limits](docs/known-limits.md)
 - [Sandbox](docs/sandbox.md): a Linux computer in a container, for running the agent on a screen that is not yours

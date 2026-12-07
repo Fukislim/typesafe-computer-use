@@ -1,4 +1,4 @@
-"""The TypeSafe side of the browser backend: one request, three questions.
+"""The decision side of the browser backend: one request, three questions.
 
 Same discipline as the original — split the decision so screen noise cannot leak
 into the action choice — but the option sets are browser-only, so they are
@@ -9,10 +9,8 @@ mattered most ("every stall came from two options that meant the same thing").
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
 
-from typesafe_sdk import Choice, ChoiceAnswer, Noul, NoulAnswer, ScoreAnswer, TypeSafeClient
-
+from ..decider import Choice, ChoiceAnswer, Decider, Noul, NoulAnswer, Question, answer_to_wire
 from ..models import Guidance
 from .perceive import Page
 
@@ -149,7 +147,7 @@ def base_state(
 
 
 def decide(
-    client: TypeSafeClient,
+    client: Decider,
     goal: str,
     page: Page,
     history: list[str],
@@ -162,7 +160,7 @@ def decide(
 ) -> Decision:
     actions = available_actions(page, allow_type=allow_type, can_write=can_write)
 
-    questions: dict[str, Any] = {
+    questions: dict[str, Question] = {
         "kind": Choice(
             instructions=(
                 "You are driving a web browser one action at a time. Which single action makes the "
@@ -202,7 +200,7 @@ def decide(
 
 
 def verify_typed(
-    client: TypeSafeClient, goal: str, element_label: str, typed: str, value_now: str | None, *, model: str | None = None
+    client: Decider, goal: str, element_label: str, typed: str, value_now: str | None, *, model: str | None = None
 ) -> float:
     """Probability the field now holds a sensible value. Same guard as the original."""
     state = {
@@ -233,30 +231,10 @@ def field_context(page: Page, index: int, *, span: int = 6) -> list[str]:
 
 
 def serialize_answers(answers: dict) -> dict[str, dict]:
-    """The SDK returns frozen msgspec structs with no `raw` payload.
-
-    Rebuild the wire shape so a run folder holds exactly what the API returned,
-    without depending on the SDK's internal decoding.
-    """
-    out: dict[str, dict] = {}
-    for key, ans in (answers or {}).items():
-        if isinstance(ans, ChoiceAnswer):
-            out[key] = {
-                "type": "choice",
-                "choice": ans.choice,
-                "probabilities": dict(ans.probabilities),
-                "confidence": ans.confidence,
-            }
-        elif isinstance(ans, NoulAnswer):
-            out[key] = {"type": "noul", "noul": ans.noul}
-        elif isinstance(ans, ScoreAnswer):
-            out[key] = {
-                "type": "score",
-                "score": ans.score,
-                "confidence": ans.confidence,
-                "legend": dict(getattr(ans, "legend", {}) or {}),
-                "probabilities": dict(ans.probabilities),
-            }
-        else:
-            out[key] = {"type": type(ans).__name__, "repr": repr(ans)}
-    return out
+    """The answers in their wire shape, so a run folder holds exactly what came back."""
+    return {
+        key: answer_to_wire(ans)
+        if isinstance(ans, ChoiceAnswer | NoulAnswer)
+        else {"type": type(ans).__name__, "repr": repr(ans)}
+        for key, ans in (answers or {}).items()
+    }

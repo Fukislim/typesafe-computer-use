@@ -20,10 +20,10 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 from PIL import Image
-from typesafe_sdk import Noul
 
 from typesafe_computer_use import actions, runner
 from typesafe_computer_use.actions import Context
+from typesafe_computer_use.decider import ChoiceAnswer, Decider, Noul, NoulAnswer, Profile
 from typesafe_computer_use.models import AxNode, Field, Item, Popup, Screen
 from typesafe_computer_use.platform_adapter import desktop
 from typesafe_computer_use.runner import RunConfig, RunState, run
@@ -135,7 +135,7 @@ class World:
         self.typed: dict[str, str] = {}
         self.log: list[str] = []
         self.mouse: list[tuple[float, float]] = []
-        self.fake: FakeTypeSafe | None = None  # the classifier `drive` built, for fake.states
+        self.fake: FakeDecider | None = None  # the classifier `drive` built, for fake.states
         self.asked: list[str] = []  # the questions the writer put to the user
         self.loading = {p.name: p.loads_in for p in pages}
         self.ticks = 0  # captures taken so far, so a page can show something that moves on its own
@@ -369,7 +369,7 @@ class World:
 DEFAULT_CONFIDENCE = 0.9  # comfortably over the runner's 0.4 floor, so a scenario stops for a reason
 
 
-class FakeTypeSafe:
+class FakeDecider:
     """The classifier, replaced by a policy over the state the real `decide` builds.
 
     A policy returns (kind, target) and this maps the target to whatever key the question wants:
@@ -381,21 +381,23 @@ class FakeTypeSafe:
     state, so it is answered without being recorded and `states` stays one entry per step.
     """
 
+    profile = Profile("fake")
+
     def __init__(self, policy: Policy, noul: float = 0.95):
         self.policy = policy
         self.noul = noul
         self.states: list[dict] = []
         self.asked: list[dict] = []  # the questions each decision was asked, so a test can read the criteria offered
 
-    def __enter__(self) -> FakeTypeSafe:
+    def __enter__(self) -> FakeDecider:
         return self
 
     def __exit__(self, *exc: object) -> bool:
         return False
 
-    def system_one(self, state: dict, questions: dict) -> SimpleNamespace:
+    def system_one(self, state: dict, questions: dict, model: str | None = None) -> SimpleNamespace:
         if any(isinstance(q, Noul) for q in questions.values()):
-            return SimpleNamespace(answers={name: SimpleNamespace(noul=self.noul) for name in questions})
+            return SimpleNamespace(answers={name: NoulAnswer(noul=self.noul) for name in questions})
         self.states.append(state)
         self.asked.append(questions)
         step = self.policy(state, questions)
@@ -432,9 +434,9 @@ class FakeTypeSafe:
         raise AssertionError(f"no off-screen control is labelled {label!r}")
 
 
-def _answer(choice: str, confidence: float) -> SimpleNamespace:
+def _answer(choice: str, confidence: float) -> ChoiceAnswer:
     """One ChoiceAnswer. The distribution names only real keys, since the runner logs them by key."""
-    return SimpleNamespace(choice=choice, confidence=confidence, probabilities={choice: confidence})
+    return ChoiceAnswer(choice=choice, confidence=confidence, probabilities={choice: confidence})
 
 
 def scripted(*steps: Step) -> Policy:
@@ -510,16 +512,17 @@ def drive(
     noul: float = 0.95,
     replies: list[str] | None = None,
     handoffs: int | None = None,
+    decider: Callable[[FakeDecider], Decider] | None = None,
 ) -> RunState:
     """Run the real loop against the world until it stops itself. `world.fake` holds the classifier.
 
     `replies` are what the user types when the writer asks, in order; with none, nobody is at the
     terminal and the writer is told so. `world.asked` collects the questions that were put.
+    `decider` wraps the scripted fake in what the loop should talk to, such as an HTTP backend.
     """
     world.install(monkeypatch)
-    fake = FakeTypeSafe(policy, noul)
+    fake = FakeDecider(policy, noul)
     world.fake = fake
-    monkeypatch.setattr(runner, "TypeSafeClient", lambda: fake)
     cfg = RunConfig(goal=goal, out=tmp_path / "run", act=True, steps=steps, delay=0)
     if handoffs is not None:
         cfg.handoffs = handoffs
@@ -532,13 +535,14 @@ def drive(
 
     return run(
         cfg,
-        lambda typesafe, history: Context(
+        lambda decider, history: Context(
             goal=goal,
             browser="Google Chrome",
             email=email,
-            typesafe=typesafe,
+            decider=decider,
             writer=client,
             history=history,
             ask=ask if replies is not None else None,
         ),
+        decider(fake) if decider else fake,
     )
