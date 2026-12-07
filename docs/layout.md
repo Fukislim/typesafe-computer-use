@@ -4,10 +4,12 @@
 typesafe_computer_use/
   platform_adapter.py
                   `desktop`, the one way to the platform: windows.py on Windows,
-                  macos.py everywhere else; `Desktop` names what both provide
+                  macos.py on macOS, linux.py on an X11 display; `Desktop` names what
+                  each provides
   macos.py        the macOS adapter: Quartz, AX, AppleScript, Vision OCR
   windows.py      the Windows adapter (experimental): UI Automation, SendInput,
                   Windows.Media.Ocr
+  linux.py        the Linux adapter (experimental): xdotool, xprop, RapidOCR, AT-SPI
   ax_walk.py      the bounded accessibility-tree walk, shared by both adapters
   perception.py   capture, OCR, the read region and the changed-tile cache,
                   block merging, goal-echo filter, the accessibility item

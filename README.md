@@ -64,7 +64,7 @@ does for free has to be rebuilt here as deterministic state.
 ## Install
 
 macOS 14 or newer, Python 3.12 or newer, [uv](https://docs.astral.sh/uv/). Windows 10 and 11
-are experimental; see [Windows](docs/windows.md).
+are experimental; see [Windows](docs/windows.md). So is Linux on X11; see [Linux](docs/linux.md).
 
 ```
 git clone https://github.com/Fukislim/typesafe-computer-use
@@ -136,6 +136,7 @@ a one-command machine in Google Cloud.
 - [Run folder](docs/run-folder.md): what every run writes, the timing line, and offline replay
 - [Browser backend](docs/browser-backend.md): DOM perception over Chrome DevTools, no OCR, no screen permission
 - [Writer endpoints](docs/writer-endpoints.md): every writer variable, and other models over the Anthropic or OpenAI API
+- [Linux](docs/linux.md): the experimental X11 adapter, with AT-SPI
 - [Windows](docs/windows.md): the experimental adapter and how it differs from macOS
 - [OSWorld](docs/osworld.md): setup, the two run commands, results, and the Google Cloud machine
 - [Security](docs/security.md): screen text as untrusted input, the closed action list, and the policy

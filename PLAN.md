@@ -169,9 +169,19 @@ repository.
 
 ### Phase 10. Reach
 
-- Linux desktop adapter over AT-SPI. Today Linux exists only as the OSWorld adapter.
+The Linux X11 adapter (`linux.py`, docs/linux.md) is done and checked in a Debian 13 container.
+
+- Run it on a real Linux desktop session, and give the sandbox image PyGObject (a Debian 13
+  base) so the sandbox loop reads AT-SPI too.
 - Windows: run the manual checks on a real machine and drop "experimental".
-- Revisit the unmerged branches below against the new seams.
+- Unmerged branches, revisited against the new seams (2026-12-08):
+  - `jev-no-wait`, `jev-wait-pick`, `jev-action-outcome`: rejected. Each lost to the 2 s wait
+    on OSWorld (see below); nothing to port.
+  - `pr/63`: port as a `Writer` (now a Protocol) only for CLIs that can run with every tool off;
+    the injection finding below still holds.
+  - `pr/64`: build on `Session` and the event stream as a separate front door, with its
+    microphone, keyboard tap and audio added to `testing.guard` and its frameworks in an extra.
+  - `pr/18`: split into rebased pull requests per feature; its new actions go through `Policy`.
 
 ## Open decisions
 
