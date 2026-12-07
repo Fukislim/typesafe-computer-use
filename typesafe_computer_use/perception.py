@@ -266,47 +266,57 @@ class ReadAhead:
 def ocr_lines(screen: Screen, cache: OcrCache | None = None) -> tuple[list[Line], float, int]:
     """Raw OCR lines for this capture in full-capture pixels, the share of it read, and how many crops.
 
-    Without a cache this reads the region once. With one it reads only the rectangles covering the
-    tiles that changed, one Vision call each, unless too much of the screen moved, in which case the
-    whole region is cheaper than stitching. A line a re-read rectangle touches is dropped and read
-    again whole, because Vision segments a crop slightly differently from the full image.
+    Without a cache this reads each of `ocr_reads` once. With one it reads only the rectangles
+    covering the tiles that changed, one Vision call each, unless too much of the screen moved, in
+    which case reading everything is cheaper than stitching. A line a re-read rectangle touches is
+    dropped and read again whole, because Vision segments a crop slightly differently from the full
+    image.
     """
     region = ocr_region(screen)
+    reads = ocr_reads(screen)
     area = float(max(1, screen.image.width * screen.image.height))
 
     def read_pct(rects: list[Box]) -> float:
         return 100.0 * sum(area_of(rect) for rect in rects) / area
 
     if cache is None:
-        return ocr_crop(screen.image, region), read_pct([region]), 0
+        return _read_all(screen, reads), read_pct(reads), 0
 
     thumb = thumbnail(screen.image)
     if not cache.reusable(screen, region, thumb):
-        return _read_region(screen, region, thumb, cache), read_pct([region]), 0
-    tiles = tiles_in(region)
-    changed = changed_tiles(thumb, cache.thumb, tiles)
-    if len(changed) > REOCR_FRACTION * len(tiles):
-        return _read_region(screen, region, thumb, cache), read_pct([region]), 0
-    rects = reocr_rects(changed, region, cache.lines)
+        return _read_region(screen, region, reads, thumb, cache), read_pct(reads), 0
+    changed_by_read = [(read, changed_tiles(thumb, cache.thumb, tiles_in(read))) for read in reads]
+    tile_count = sum(len(tiles_in(read)) for read in reads)
+    if sum(len(changed) for _, changed in changed_by_read) > REOCR_FRACTION * tile_count:
+        return _read_region(screen, region, reads, thumb, cache), read_pct(reads), 0
+    rects = [
+        rect
+        for read, changed in changed_by_read
+        for rect in reocr_rects(changed, read, [ln for ln in cache.lines if boxes_intersect(ln[2], read)])
+    ]
     if not rects:
         cache.store(screen, region, thumb, cache.lines)
         return cache.lines, 0.0, 0
-    if sum(area_of(rect) for rect in rects) > REOCR_FRACTION * area_of(region):
-        return _read_region(screen, region, thumb, cache), read_pct([region]), 0
+    if sum(area_of(rect) for rect in rects) > REOCR_FRACTION * sum(area_of(read) for read in reads):
+        return _read_region(screen, region, reads, thumb, cache), read_pct(reads), 0
     fresh = [ln for rect in rects for ln in ocr_crop(screen.image, rect)]
     lines = merge_reocr(cache.lines, fresh, rects)
     cache.store(screen, region, thumb, lines)
     return lines, read_pct(rects), len(rects)
 
 
-def _read_region(screen: Screen, region: Box, thumb: Image.Image, cache: OcrCache) -> list[Line]:
-    lines = ocr_crop(screen.image, region)
+def _read_all(screen: Screen, reads: list[Box]) -> list[Line]:
+    return [ln for read in reads for ln in ocr_crop(screen.image, read)]
+
+
+def _read_region(screen: Screen, region: Box, reads: list[Box], thumb: Image.Image, cache: OcrCache) -> list[Line]:
+    lines = _read_all(screen, reads)
     cache.store(screen, region, thumb, lines)
     return lines
 
 
 def ocr_region(screen: Screen) -> Box:
-    """The part of the capture worth reading, in capture pixels.
+    """The box around everything worth reading, in capture pixels; `ocr_reads` says which parts of it.
 
     The frontmost window with a margin, joined with the menu bar strip over the same columns and
     clamped to the display. Text on the desktop and in background windows is noise to the decision,
@@ -319,12 +329,36 @@ def ocr_region(screen: Screen) -> Box:
     width, height = float(screen.image.width), float(screen.image.height)
     if screen.window is None:
         return (0.0, 0.0, width, height)
+    window = _window_px(screen)
+    joined = (window[0], min(window[1], 0.0), window[2], max(window[3], MENU_BAR_PT * screen.scale))
+    clamped = _clamped(joined, width, height)
+    return clamped if clamped[2] > clamped[0] and clamped[3] > clamped[1] else (0.0, 0.0, width, height)
+
+
+def ocr_reads(screen: Screen) -> list[Box]:
+    """The rectangles of `ocr_region` that are read: the region itself, or, for a window that starts
+    below the menu bar strip, the strip and the window apart. What lies between them belongs to the
+    windows behind, often a full-screen app, and reading it costs seconds and fills the items with
+    another app's text."""
+    region = ocr_region(screen)
+    if screen.window is None:
+        return [region]
+    width, height = float(screen.image.width), float(screen.image.height)
+    strip_bottom = MENU_BAR_PT * screen.scale
+    window = _clamped(_window_px(screen), width, height)
+    if window[1] <= strip_bottom or window[3] <= window[1] or window[2] <= window[0]:
+        return [region]
+    return [(region[0], region[1], region[2], strip_bottom), window]
+
+
+def _window_px(screen: Screen) -> Box:
     x, y, w, h = screen.window
     scale, margin = screen.scale, REGION_MARGIN_PT
-    window = ((x - margin) * scale, (y - margin) * scale, (x + w + margin) * scale, (y + h + margin) * scale)
-    joined = (window[0], min(window[1], 0.0), window[2], max(window[3], MENU_BAR_PT * scale))
-    clamped = (max(0.0, joined[0]), max(0.0, joined[1]), min(width, joined[2]), min(height, joined[3]))
-    return clamped if clamped[2] > clamped[0] and clamped[3] > clamped[1] else (0.0, 0.0, width, height)
+    return ((x - margin) * scale, (y - margin) * scale, (x + w + margin) * scale, (y + h + margin) * scale)
+
+
+def _clamped(box: Box, width: float, height: float) -> Box:
+    return (max(0.0, box[0]), max(0.0, box[1]), min(width, box[2]), min(height, box[3]))
 
 
 def ocr_crop(image: Image.Image, rect: Box) -> list[Line]:
