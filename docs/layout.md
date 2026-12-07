@@ -32,6 +32,7 @@ typesafe_computer_use/
   session.py      `Session` and `Result`, the library's front door (docs/library.md)
   events.py       the typed event stream a host subscribes to; `printer` is the CLI's subscriber
   extras.py       imports an optional SDK, or says which extra installs it
+  policy.py       `Policy`: the apps and sites a run may touch, refused actions, budgets
   osworld/        jev as an OSWorld agent (see [OSWorld](osworld.md))
     agent.py      `JevAgent`: OSWorld's reset() and predict(), jev's loop on a worker thread
     desktop.py    the adapter over OSWorld's observation: screenshots in, pyautogui code out

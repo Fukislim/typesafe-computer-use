@@ -28,6 +28,7 @@ def test_a_session_runs_a_goal_and_reports_through_events_only(monkeypatch, tmp_
         FakeDecider(scripted(("click_item", "Pricing"), ("done", None))),
         writer=FakeWriter(),
         on_event=heard.append,
+        policy=clicker.Policy.allowing(apps=["Google Chrome"], domains=["acme.example"]),
         runs=tmp_path,
     )
 

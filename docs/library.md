@@ -26,14 +26,16 @@ A missing extra fails with the install command to run, at the moment it is first
 ## Drive a goal
 
 ```python
-from typesafe_computer_use import Session, SystemOne, printer
+from typesafe_computer_use import Policy, Session, SystemOne, printer
 
-session = Session(SystemOne("http://127.0.0.1:9931"), on_event=printer)
+policy = Policy.allowing(apps=["Google Chrome"], domains=["example.com"])
+session = Session(SystemOne("http://127.0.0.1:9931"), on_event=printer, policy=policy)
 result = session.run("open the pricing page", act=True)
 print(result.outcome, result.actions, result.folder)
 ```
 
-`run` acts on the machine only with `act=True`. Without it the first decision is made and
+`run` acts on the machine only with `act=True`, and only in the apps and sites the policy
+names. Without it the first decision is made and
 reported, and nothing is touched. Every capture, request and answer lands in `result.folder`
 (see [run folder](run-folder.md)).
 
@@ -47,10 +49,12 @@ reported, and nothing is touched. Every capture, request and answer lands in `re
 | `email` | `None` | what the `type_email` action types |
 | `ask` | `None` | puts the writer's question to a person; `None` when nobody is there |
 | `on_event` | ignore | your subscriber |
+| `policy` | allows nothing | the apps and sites a run may touch, refused actions, budgets ([security](security.md)) |
 | `runs` | `runs/` | where run folders go |
 
 `run` takes the goal and `act`, `steps`, `handoffs`, `delay`, `min_confidence` (the decider's
-profile value when left out) and `out` (a run folder of your choosing).
+profile value when left out), `out` (a run folder of your choosing) and `stop`, asked before
+every step, which ends the run as aborted when it returns True.
 
 `Result` holds `outcome` (`done`, `nothing helps`, `low confidence`, `stalled`, `stuck`,
 `step limit`, `dry run`, or `aborted (...)`), the writer's `answer` and whether it judged the

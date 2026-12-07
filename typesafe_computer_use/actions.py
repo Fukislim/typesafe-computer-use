@@ -11,6 +11,7 @@ from .decide import OFFSCREEN_PREFIX, Decision, row_mates, verify_typed
 from .decider import Decider
 from .models import Field, Guidance, Item, Missed, Popup, Screen
 from .platform_adapter import desktop
+from .policy import Policy
 from .writer import Writer, WriterError, compose_text, compose_url
 
 VERIFY_THRESHOLD = 0.5
@@ -28,12 +29,18 @@ class Context:
     history: list[str]
     ask: Callable[[str], str] | None = None  # puts the writer's question to the user; None when nobody is there to answer
     guidance: Guidance = field(default_factory=Guidance)  # the runner replaces the context when the writer or the user adds to it
+    policy: Policy = field(default_factory=Policy.anything)
 
 
 def perform(decision: Decision, screen: Screen, items: list[Item], ctx: Context) -> str:
     desktop.check_abort()
     key = decision.chosen
+    kind = decision.kind.choice
     by_index = {str(it.index): it for it in items}
+    what = f"{kind} {by_index[key].text!r}" if key in by_index else key
+    refused = ctx.policy.refusal(what, kind=kind, **_where(decision, screen, ctx))
+    if refused:
+        return f"{kind} refused by the policy: {refused}"
     if key in by_index:
         what = click_item(by_index[key], screen)
         mates = row_mates(items, limit=None).get(int(key))
@@ -46,6 +53,15 @@ def perform(decision: Decision, screen: Screen, items: list[Item], ctx: Context)
     if handler is None:
         raise ValueError(f"unknown action {key!r}")
     return handler(decision, screen, items, ctx)
+
+
+def _where(decision: Decision, screen: Screen, ctx: Context) -> dict[str, str | None]:
+    """The app an action happens in and the page it acts on, as the policy judges them."""
+    if decision.kind.choice == "use_browser":
+        return {"app": ctx.browser, "url": None}
+    if decision.switching and decision.app is not None:
+        return {"app": decision.app.choice, "url": None}
+    return {"app": screen.app, "url": screen.url}
 
 
 def click_item(item: Item, screen: Screen) -> str:
@@ -161,6 +177,9 @@ def _use_browser(decision: Decision, screen, items, ctx: Context) -> str:
             return f"use_browser refused: the writer failed ({e})"
     if not url:
         return "use_browser refused: the writer proposed no usable URL for this goal"
+    refused = ctx.policy.refusal(f"opening {url}", kind="use_browser", url=url)
+    if refused:
+        return f"use_browser refused by the policy: {refused}"
     if desktop.open_url(ctx.browser, url):
         return f"opened {url}"
     return f"use_browser failed: opened {url} but {ctx.browser} did not come to the front"
@@ -207,6 +226,9 @@ def _type_text(decision, screen: Screen, items, ctx: Context) -> str:
     text = fill.text
     if not text:
         return "type_text refused: writer declined to fill this field"
+    refused = ctx.policy.text_refusal(text)
+    if refused:
+        return f"type_text refused by the policy: {refused}"
     how = fill_field(screen.field, text)
     if how.startswith("refused"):
         return f"type_text {how}"

@@ -20,27 +20,39 @@ from .actions import Context
 from .config import DEFAULT_DELAY, DEFAULT_HANDOFFS, DEFAULT_STEPS
 from .decider import Decider
 from .events import Subscriber, ignore
+from .policy import Policy
 from .runner import RunConfig, run
 from .writer import Writer
 
 
 @dataclass(frozen=True)
 class Result:
-    outcome: str  # done, nothing helps, low confidence, stalled, stuck, step limit, dry run, aborted (...)
-    answer: str | None  # the writer's answer for the user, when there is a writer
-    achieved: bool | None  # whether the writer judged the goal reached
-    actions: list[str]  # what was done, in order
-    folder: Path  # the run folder: every capture, request and answer (docs/run-folder.md)
+    """How a run ended: `outcome` is done, nothing helps, low confidence, stalled, stuck, step
+    limit, dry run or aborted (...). `answer` and `achieved` are the writer's, when there is one.
+    `actions` lists what was done in order, and `folder` holds every capture, request and answer
+    (docs/run-folder.md)."""
+
+    outcome: str
+    answer: str | None
+    achieved: bool | None
+    actions: list[str]
+    folder: Path
 
 
 @dataclass
 class Session:
+    """The models and settings every run shares. Without a `writer`, typing and answers are off.
+    `email` is what `type_email` types. `ask` puts the writer's question to a person, and None
+    means nobody is there. `policy` says what a run may touch; the default allows nothing, so a
+    run only looks until the host names apps and sites (docs/security.md)."""
+
     decider: Decider
-    writer: Writer | None = None  # free text and the final answer; without one, typing and answers are off
+    writer: Writer | None = None
     browser: str = "Google Chrome"
-    email: str | None = None  # what `type_email` types
-    ask: Callable[[str], str] | None = None  # puts the writer's question to a person; None when nobody is there
+    email: str | None = None
+    ask: Callable[[str], str] | None = None
     on_event: Subscriber = ignore
+    policy: Policy = field(default_factory=Policy)
     runs: Path = field(default_factory=lambda: Path("runs"))
 
     def run(
@@ -53,9 +65,11 @@ class Session:
         delay: float = DEFAULT_DELAY,
         min_confidence: float | None = None,
         out: Path | None = None,
+        stop: Callable[[], bool] | None = None,
     ) -> Result:
         """Drive the loop toward `goal`. With `act` false the first decision is made and reported,
-        and nothing on the machine is touched."""
+        and nothing on the machine is touched. `stop` is asked before every step; True ends the run
+        as aborted, from any thread."""
         cfg = RunConfig(
             goal=goal,
             out=out or self.runs / time.strftime("%Y%m%d-%H%M%S"),
@@ -67,9 +81,9 @@ class Session:
         )
 
         def context(decider: Decider, history: list[str]) -> Context:
-            return Context(goal, self.browser, self.email, decider, self.writer, history, self.ask)
+            return Context(goal, self.browser, self.email, decider, self.writer, history, self.ask, policy=self.policy)
 
-        state = run(cfg, context, self.decider, self.on_event)
+        state = run(cfg, context, self.decider, self.on_event, stop)
         return Result(
             outcome=state.outcome,
             answer=state.answer.text if state.answer else None,

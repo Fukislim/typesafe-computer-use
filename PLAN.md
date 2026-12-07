@@ -138,18 +138,13 @@ buckets against the unwrapped model. Keep it only if it clears the gate. Otherwi
 documented: open models are supported up to their limit, and the perception stage must offer
 fewer items.
 
-### Phase 7. MCP server and policy
+### Phase 7. MCP server
 
-One pull request each. The policy lands first.
+`Policy` and docs/security.md are done.
 
-- `Policy`: allowed apps, allowed domains, refused action kinds, step and time budgets, the
-  existing secret-field guard, and a confirm callback for anything outside the lists. The
-  top-left-corner abort stays. Default policy allows nothing until the host names it.
 - `clicker-mcp`: tools `run_task`, `inspect_screen`, `stop`. Dry run is the default. Every call
   goes through `Policy`. This is how agents in any language use the engine.
-- Threat model in `docs/security.md`: screen text is untrusted input. The closed option list
-  bounds what a decision can do. The writer types free text, so its output is checked against
-  the policy before it is typed.
+- `browser.run_goal` takes a `Policy` as well (docs/security.md, known gaps).
 
 ### Phase 8. Extension points
 
