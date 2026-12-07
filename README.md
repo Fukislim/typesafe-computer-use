@@ -103,7 +103,8 @@ and the writer then reads the screen and prints the answer. Every run writes
 ## How a step works
 
 1. The screen is read deterministically: Vision OCR on a crop of the frontmost window, plus the
-   labelled controls from the accessibility tree, which sees the icons OCR cannot.
+   labelled controls from the accessibility tree, which sees the icons OCR cannot. `--ocr rapidocr`
+   reads with RapidOCR instead, the same on every OS (`uv sync --extra rapidocr`).
 2. Code adds the facts: the date on any block and how far off it is, the row of a repeated
    label, the focused field, the app and URL, and the actions already tried on this screen.
 3. One TypeSafe request answers three `Choice`s: which kind of action, which item, which site.
