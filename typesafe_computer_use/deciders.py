@@ -10,7 +10,9 @@ import os
 from collections.abc import Mapping
 from dataclasses import replace
 
+from .config import MAX_OPTIONS
 from .decider import Decider, Profile, SystemOne
+from .knockout import Knockout
 from .letters import Letters
 
 TYPESAFE_BASE_URL = "https://api.typesafe.ai"
@@ -54,7 +56,8 @@ def from_env(env: Mapping[str, str] | None = None) -> Decider:
         )
     else:
         raise ConfigError(f"CLICKER_DECIDER must be one of {', '.join(KINDS)}, not {kind!r}")
-    return _tuned(decider, get)
+    decider = _tuned(decider, get)
+    return Knockout(decider) if decider.profile.max_options < MAX_OPTIONS else decider
 
 
 def _tuned(decider: Decider, get) -> Decider:

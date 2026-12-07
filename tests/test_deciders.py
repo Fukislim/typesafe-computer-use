@@ -23,6 +23,7 @@ from typesafe_computer_use.decider import (
     question_from_wire,
     question_to_wire,
 )
+from typesafe_computer_use.knockout import Knockout
 from typesafe_computer_use.letters import Letters
 from typesafe_computer_use.testing.world import Page, World, drive, scripted
 
@@ -202,6 +203,7 @@ def test_letters_refuses_more_options_than_it_has_letters_for(server):
 )
 def test_the_environment_picks_the_backend(env, kind, base, model):
     decider = deciders.from_env(env)
+    decider = decider.inner if isinstance(decider, Knockout) else decider
     assert isinstance(decider, kind)
     assert decider.base_url == base
     assert getattr(decider, "model", None) == model
@@ -211,8 +213,16 @@ def test_the_environment_tunes_the_profile():
     decider = deciders.from_env(
         {"CLICKER_DECIDER": "letters", "CLICKER_DECIDER_TEMPERATURE": "1.22", "CLICKER_MIN_CONFIDENCE": "0.55"}
     )
-    assert decider.temperature == 1.22
-    assert (decider.profile.max_options, decider.profile.min_confidence) == (16, 0.55)
+    assert isinstance(decider, Knockout)
+    assert decider.inner.temperature == 1.22
+    assert (decider.inner.profile.max_options, decider.inner.profile.min_confidence) == (16, 0.55)
+    assert (decider.profile.max_options, decider.profile.min_confidence) == (255, 0.55)
+
+
+def test_a_model_that_takes_every_option_is_not_wrapped():
+    env = {"CLICKER_DECIDER": "systemone", "CLICKER_DECIDER_BASE_URL": "http://127.0.0.1:9931"}
+    assert isinstance(deciders.from_env(env), SystemOne)
+    assert isinstance(deciders.from_env(env | {"CLICKER_DECIDER_MAX_OPTIONS": "32"}), Knockout)
 
 
 @pytest.mark.parametrize(
