@@ -20,6 +20,7 @@ from typesafe_computer_use.browser.decide import base_state, decide, element_cri
 from typesafe_computer_use.browser.perceive import INTERACTIVE_JS, perceive, to_json
 from typesafe_computer_use.browser.report import RunFolder, load_step
 from typesafe_computer_use.browser.runner import run_goal, typing_target
+from typesafe_computer_use.writer import ANSWER_SYSTEM
 
 SECRET = "hunter2-do-not-leak"
 
@@ -275,7 +276,7 @@ def test_the_named_password_field_is_refused_before_the_writer_is_asked(tmp_path
     result, folder = run(browser, client, tmp_path, writer=writer, steps=1)
 
     assert browser.typed == []
-    assert writer.requests == []
+    assert [r["system"] for r in writer.requests] == [ANSWER_SYSTEM]  # only the final answer, never a fill
     assert result.steps[0].text_source == "refused_credential"
     assert json.loads((folder.root / "run.json").read_text())["steps"][0]["text_source"] == "refused_credential"
 
@@ -547,3 +548,21 @@ def test_writer_vision_capture_is_sent_only_when_enabled(tmp_path, monkeypatch):
     assert result.achieved and any(method == "Page.captureScreenshot" for method, _ in browser.inputs)
     content = writer.requests[0]["messages"][0]["content"]
     assert content[0]["type"] == "image" and content[1]["type"] == "text"
+
+
+def test_a_page_with_a_secret_field_is_answered_from_text_alone(tmp_path, monkeypatch):
+    """The DOM read scrubs password, one-time-code and card fields; a screenshot would carry what
+    they show past that, so a page with one gets no capture even with vision on."""
+
+    class Browser(FakeBrowser):
+        def call(self, method, params=None):
+            if method == "Page.captureScreenshot":
+                raise AssertionError("no screenshot of a page with a secret field")
+            return super().call(method, params)
+
+    monkeypatch.setenv("CLICKER_WRITER_VISION", "true")
+    writer = FakeWriter(ANSWER_REPLY)
+    result, _ = run(Browser(login_page()), FakeTypeSafe(("done", None)), tmp_path, writer=writer, steps=1)
+    assert result.achieved
+    content = writer.requests[0]["messages"][0]["content"]
+    assert all(block.get("type") != "image" for block in content if isinstance(block, dict))
