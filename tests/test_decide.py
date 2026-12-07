@@ -5,6 +5,7 @@ from typesafe_computer_use.config import SITES
 from typesafe_computer_use.decide import (
     Decision,
     base_state,
+    decide,
     item_criteria,
     kind_criteria,
     offscreen_criteria,
@@ -91,6 +92,28 @@ def test_kind_criteria_offers_email_only_when_set():
     assert "click_item" in kind_criteria("Google Chrome", None)
 
 
+def test_kind_criteria_drops_go_back_when_a_labelled_back_button_is_on_screen(make_item):
+    """Regression: in System Settings, 'click_item (Go Back)' and 'go_back' are the same move, and
+    the split read as doubt. When the screen already shows a real Back/Go Back button, go_back is
+    redundant with clicking it, so it is dropped from the kind choice."""
+    back = replace(make_item(0, "Back"), role="button", source="ax")
+    assert "go_back" not in kind_criteria("Google Chrome", None, items=[back])
+
+
+def test_kind_criteria_drops_go_back_for_a_go_back_labelled_button(make_item):
+    button = replace(make_item(0, "Go Back"), role="button", source="ax")
+    assert "go_back" not in kind_criteria("Google Chrome", None, items=[button])
+
+
+def test_kind_criteria_keeps_go_back_without_a_real_back_button(make_item):
+    assert "go_back" in kind_criteria("Google Chrome", None)
+    assert "go_back" in kind_criteria("Google Chrome", None, items=[])
+    ocr_text = make_item(0, "Back")  # text read off the screen, not a real AX control
+    assert "go_back" in kind_criteria("Google Chrome", None, items=[ocr_text])
+    other_button = replace(make_item(0, "Save"), role="button", source="ax")
+    assert "go_back" in kind_criteria("Google Chrome", None, items=[other_button])
+
+
 def test_item_criteria_and_state_carry_region_and_dates(screen, make_item):
     items = [make_item(0, "Sale ends Oct 1, 2099", y1=100, y2=130), make_item(1, "Buy", y1=140, y2=170)]
     crit = item_criteria(screen, items)
@@ -145,3 +168,23 @@ def test_guidance_reaches_the_state_only_when_there_is_some(screen, make_item):
     assert state["current_focus"] == "Click '15 inch'"
     assert state["user_said"] == [{"asked": "13 or 15 inch?", "replied": "15"}]
     assert list(state)[:3] == ["goal", "current_focus", "user_said"]  # beside the goal they refine
+
+
+def test_the_item_question_steers_around_what_was_tried_here_as_the_kind_question_does(screen, make_item):
+    """bb5e4c0d clicked 'Microsoft Bing' three times running. The click selected Bing's radio and
+    changed no text, so each one led back to the same screen and joined the tried list, but only the
+    kind question was told to steer around that list, and the item question chose Bing every time."""
+    asked = []
+
+    def system_one(state, questions):
+        asked.append(questions)
+        return SimpleNamespace(answers={"kind": answer("click_item", 0.9), "item": answer("1", 0.9), "site": answer("none", 1.0)})
+
+    items = [make_item(0, "Microsoft Bing"), make_item(1, "Set as default", y1=200, y2=230)]
+    tried = ["clicked 'Microsoft Bing'"]
+    decide(SimpleNamespace(system_one=system_one), "make Bing the default", screen, items, [], "Google Chrome", None, tried)
+
+    (questions,) = asked
+    for key in ("kind", "item"):
+        assert "already tried on this screen" in questions[key].instructions
+        assert "led straight back here" in questions[key].instructions

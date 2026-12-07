@@ -39,6 +39,23 @@ def test_a_clock_or_a_ticker_does_not_make_a_new_screen():
     assert LINES_PER_DIFFERENCE == 10
 
 
+def test_a_tabs_memory_figure_does_not_make_a_new_screen(screen, make_item):
+    """OSWorld's Chrome names each tab with the memory it uses, and the figure drifts from one capture
+    to the next. With the clock that was two changed lines, and a click that did nothing looked like one
+    that did."""
+
+    def capture(tab: str, clock: str):
+        lines = [tab, clock, *[f"Setting {n}" for n in range(9)]]
+        return signature(screen, [make_item(n, text, y1=100 + 40 * n, y2=130 + 40 * n) for n, text in enumerate(lines)])
+
+    before = capture("Settings - Memory usage - 56.0 MB", "Sep 29 03:07")
+    assert same_screen(before, capture("Settings - Memory usage - 57.3 MB", "Sep 29 03:08"))
+    assert same_screen(before, capture("Settings - High memory usage - 1.2 GB", "Sep 29 03:08"))
+    assert before[3][0] == ("Settings", 3)
+    assert not same_screen(before, capture("Downloads - Memory usage - 56.0 MB", "Sep 29 03:08"))  # another tab is a change
+    assert signature(screen, [make_item(0, "Memory usage - 56.0 MB")])[3][0][0] == "Memory usage - 56.0 MB"  # page text stays
+
+
 def test_a_small_modal_on_a_dense_page_is_a_new_screen():
     lines = [f"Row {n}" for n in range(40)]
     page = ("Google Chrome", None, None, texts(*lines))
@@ -54,6 +71,15 @@ def test_one_line_changing_on_a_short_page_is_a_new_screen():
         ("Notes", None, None, texts(*[f"L{n}" for n in range(5)])),
         ("Notes", None, None, texts(*[f"L{n}" for n in range(4)], "L9")),
     )
+
+
+def test_a_display_line_changing_is_a_new_screen_even_on_a_longer_page():
+    """A calculator-style display that gains a digit is not a clock or an OCR slip: the ratio rule
+    alone let it hide behind nine unrelated lines, so one digit press never read as a change."""
+    keys = [f"Key {n}" for n in range(9)]
+    before = ("Calculator", None, None, texts(*keys, "0"))
+    after = ("Calculator", None, None, texts(*keys, "29"))
+    assert not same_screen(before, after)
 
 
 def test_a_page_that_gained_a_section_is_a_new_screen():
