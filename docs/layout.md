@@ -18,6 +18,7 @@ typesafe_computer_use/
                   wire format, and `SystemOne`, the HTTP backend
   letters.py      a decision model from an open LLM's answer-letter probabilities (llama.cpp)
   deciders.py     the backend `CLICKER_DECIDER` names, built from the environment
+  knockout.py     asks a question with more options than a model takes in rounds
   writer.py       the writer model, structured replies, URL validation, the answer
                   with its focus or question
   openai_writer.py the writer's requests on an OpenAI-compatible endpoint

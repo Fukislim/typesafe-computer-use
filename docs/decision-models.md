@@ -38,6 +38,15 @@ llama-server --hf-repo alibiserikbay/JevK5-GGUF --hf-file jevk5-4b-v0.3-Q8_0.ggu
 CLICKER_DECIDER=letters CLICKER_DECIDER_TEMPERATURE=1.22 CLICKER_DECIDER_MAX_OPTIONS=16 uv run clicker "..."
 ```
 
+## More options than a model takes
+
+A screen can hold up to 255 items; JevK5 and the letters backend take 16 options per question.
+When a model's `max_options` is below 255, `CLICKER_DECIDER` wraps it in `knockout.Knockout`: a
+question with too many options is split into near-equal runs in screen order, each run is asked,
+and the runs' winners are asked once more. An option's probability is its share of its run times
+its winner's share of the final, so the confidence the loop compares with its threshold covers
+both rounds. A big question costs two requests instead of one.
+
 ## Writing a backend
 
 A backend is any object with a `profile` (`decider.Profile`: name, `max_options`,
