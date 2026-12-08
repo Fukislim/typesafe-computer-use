@@ -62,6 +62,9 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Fixed
 
+- macOS opens a URL with `open -a`, the URL an argument rather than text inside AppleScript.
+- The credential guard matches its hints as whole words: "Free Shipping" no longer counts as a
+  PIN field, and paste and typing are no longer withheld there.
 - A build from source failed: the pinned hatchling 1.32.1 was yanked.
 - The desktop loop no longer types into a real macOS password field.
 - `fill_field` no longer types into a field it did not capture.

@@ -181,13 +181,15 @@ def test_render_payload_shows_state_criteria_and_elements():
 # ----------------------------------------------------------------- writer
 @pytest.mark.parametrize(
     "label",
-    ["Password", "Enter your one-time code", "CVV", "Card number", "API key", "PIN", "seed phrase"],
+    ["Password", "Enter your one-time code", "CVV", "Card number", "API key", "PIN", "seed phrase", "New passwords", "PIN-code"],
 )
 def test_credential_guard_catches_dangerous_fields(label):
     assert looks_credential(label)
 
 
-@pytest.mark.parametrize("label", ["Search invoices", "Customer name", "PO number", "Email address"])
+@pytest.mark.parametrize(
+    "label", ["Search invoices", "Customer name", "PO number", "Email address", "Free Shipping", "Your opinion", "Footpath"]
+)
 def test_credential_guard_allows_ordinary_fields(label):
     assert not looks_credential(label)
 

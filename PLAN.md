@@ -182,9 +182,7 @@ The Linux X11 adapter (`linux.py`, docs/linux.md) is done, and the sandbox image
     the providers catalog, clipboard sharing, icon naming and `LiveGoal`. Open: measure the six on
     OSWorld against the run before them, since every request now carries `press_key` and its key
     question (about 1.2 KB, some 300 tokens) and double and right clicks whenever there are items;
-    drop or gate whichever splits the vote. `macos.open_url` still splices the URL into
-    AppleScript (pr/18 fixed it with `open -a`), and `looks_credential` still matches `pin` inside
-    "Shipping".
+    drop or gate whichever splits the vote.
 
 ## Open decisions
 

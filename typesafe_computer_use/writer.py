@@ -6,6 +6,7 @@ import base64
 import io
 import json
 import os
+import re
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -346,9 +347,12 @@ CREDENTIAL_HINTS = (
 )
 
 
+CREDENTIAL_WORDS = re.compile(rf"\b(?:{'|'.join(map(re.escape, CREDENTIAL_HINTS))})s?\b", re.IGNORECASE)
+
+
 def looks_credential(label: str) -> bool:
-    lowered = (label or "").lower()
-    return any(hint in lowered for hint in CREDENTIAL_HINTS)
+    """A hint as a whole word, so a PIN field counts and Free Shipping does not."""
+    return bool(CREDENTIAL_WORDS.search(label or ""))
 
 
 def compose_browser_text(

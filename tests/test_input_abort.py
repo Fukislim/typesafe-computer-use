@@ -168,3 +168,12 @@ def test_accessibility_helpers_do_not_swallow_abort(action, monkeypatch):
     monkeypatch.setattr(macos, "mouse_location", lambda: (0, 0))
     with pytest.raises(Abort):
         action()
+
+
+def test_a_url_reaches_the_browser_as_an_argument_never_inside_a_script(monkeypatch):
+    launched = []
+    monkeypatch.setattr(macos, "_launch", lambda *args: launched.append(args) or True)
+    monkeypatch.setattr(macos, "activate", lambda app: True)
+    hostile = 'https://example.com/"&quit&"'
+    assert macos.open_url("Google Chrome", hostile)
+    assert launched == [("Google Chrome", hostile)]
