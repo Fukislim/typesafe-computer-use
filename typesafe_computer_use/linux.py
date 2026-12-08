@@ -115,6 +115,10 @@ def sleep_watching(seconds: float) -> None:
         time.sleep(0.1)
 
 
+def reads_in_parallel() -> bool:
+    return False
+
+
 def accessibility_trusted() -> bool:
     """X11 has no permission gate on synthetic input; what is needed is xdotool and a display."""
     try:

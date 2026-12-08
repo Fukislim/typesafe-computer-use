@@ -7,6 +7,7 @@ walk itself lives in ax_walk.py, shared by both.
 
 from __future__ import annotations
 
+import dis
 import operator
 import subprocess
 import tempfile
@@ -15,7 +16,9 @@ from collections.abc import Callable, Iterable
 from contextlib import ExitStack
 from dataclasses import replace
 from functools import partial, reduce
+from itertools import pairwise
 from pathlib import Path
+from types import CodeType, FunctionType
 
 import AppKit
 import ApplicationServices as AS
@@ -35,6 +38,7 @@ KEYCODES = {
 MIN_WINDOW_SIDE_PT = 50.0  # anything smaller is a palette or a shadow, not the window being worked in
 MAX_DISPLAYS = 16
 BROWSER_SECONDS = 3.0
+FRAMEWORKS = {"AppKit": AppKit, "AS": AS, "Quartz": Quartz}
 SHAPE_TOLERANCE = 0.02  # how far a capture's aspect ratio may stray from its display's and still be that display
 
 # The display the last capture came from, when it is not the main one: screencapture's -D number and
@@ -66,6 +70,13 @@ def sleep_watching(seconds: float) -> None:
     while time.monotonic() < end:
         check_abort()
         time.sleep(0.1)
+
+
+def reads_in_parallel() -> bool:
+    """AX, Quartz and AppleScript queries are answered from any thread, so one capture asks them at once.
+    PyObjC looks a framework name up on its first use, and two threads doing that at once race, so
+    `_resolve_framework_names` looks up every name this module reads off them when it loads."""
+    return True
 
 
 def accessibility_trusted() -> bool:
@@ -422,8 +433,8 @@ def frontmost_display() -> tuple[int, Frame] | None:
 
 def _capture(number: int) -> Image.Image:
     with tempfile.TemporaryDirectory(prefix="clicker-") as folder:
-        path = Path(folder) / "screen.png"
-        subprocess.run(["screencapture", "-x", "-D", str(number), str(path)], check=True, capture_output=True)
+        path = Path(folder) / "screen.tiff"
+        subprocess.run(["screencapture", "-x", "-t", "tiff", "-D", str(number), str(path)], check=True, capture_output=True)
         return Image.open(path).convert("RGB")
 
 
@@ -678,3 +689,22 @@ def _menu_commands(element, path: str, depth: int, budget: int) -> list[MenuItem
             chord = menu_chord(_ax_attr(item, "AXMenuItemCmdChar"), _ax_attr(item, "AXMenuItemCmdModifiers"))
             found.append(MenuItem(full, chord, ref=item))
     return found
+
+
+def _framework_names(code: CodeType) -> set[tuple[str, str]]:
+    """(framework, name) for each `Framework.name` the code reads, its nested functions' included."""
+    used = {
+        (load.argval, read.argval)
+        for load, read in pairwise(dis.get_instructions(code))
+        if load.opname == "LOAD_GLOBAL" and load.argval in FRAMEWORKS and read.opname == "LOAD_ATTR"
+    }
+    return used.union(*(_framework_names(c) for c in code.co_consts if isinstance(c, CodeType)))
+
+
+def _resolve_framework_names() -> None:
+    functions = [f for f in list(globals().values()) if isinstance(f, FunctionType) and f.__module__ == __name__]
+    for framework, name in set().union(*(_framework_names(f.__code__) for f in functions)):
+        getattr(FRAMEWORKS[framework], name)
+
+
+_resolve_framework_names()

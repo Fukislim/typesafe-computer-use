@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import ImageDraw, ImageFont
@@ -103,6 +105,22 @@ def render_payload(
     if screen.field:
         parts += ["", "FOCUSED FIELD", json.dumps(screen.field.record(), indent=2)]
     return "\n".join(parts) + "\n"
+
+
+class Saver:
+    """Writes a run's step images on a thread of its own, in order, so no step waits on PNG encoding.
+    `close` waits for the last one and hands back what failed."""
+
+    def __init__(self) -> None:
+        self._pool = ThreadPoolExecutor(1, thread_name_prefix="images")
+        self._pending: list[Future[None]] = []
+
+    def save[**P](self, write: Callable[P, None], *args: P.args, **kwargs: P.kwargs) -> None:
+        self._pending.append(self._pool.submit(write, *args, **kwargs))
+
+    def close(self) -> list[BaseException]:
+        self._pool.shutdown(wait=True)
+        return [error for future in self._pending if (error := future.exception()) is not None]
 
 
 def annotate(screen: Screen, items: list[Item], chosen: str, out: Path) -> None:

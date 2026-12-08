@@ -198,37 +198,38 @@ request with tests. Steps that change what a request holds (marked *request*) re
 records, so they land after the Phase 3 bake-off and each reruns `clicker-eval run` for d1-2b and
 the best local model as proof, against the bake-off numbers.
 
-1. Step latency, no request change. Read menu, windows and apps once per frontmost pid, not every
-   step. Batch each node's AX attributes in one `AXUIElementCopyMultipleAttributeValues` call
-   (cua's cua-driver `ax/batch.rs` does this). Run the AX walk beside OCR. Time the PNG writes
-   as their own phase and take them off the step's critical path. Measure each change with the
-   timing line on the same pages before and after.
-2. Settle on a stable screen instead of the fixed 2 s wait: poll the thumbnail diff, at least
+1. Settle on a stable screen instead of the fixed 2 s wait: poll the thumbnail diff, at least
    0.3 s, at most 2 s. OSWorld A/B against the 2 s wait before it becomes the default, since the
    no-wait branches lost there.
-3. Chromium and Electron content: set `AXManualAccessibility` (else `AXEnhancedUserInterface`) on
+2. Chromium and Electron content: set `AXManualAccessibility` (else `AXEnhancedUserInterface`) on
    the frontmost app once per pid, and hit-test the web area before reading it, as cua's
    `ax/enablement.rs` does. Check on Chrome, Slack and VS Code that web content reaches the tree.
-4. Safety. Refuse any action while a macOS security prompt (password, TCC, Gatekeeper) is
+3. Safety. Refuse any action while a macOS security prompt (password, TCC, Gatekeeper) is
    frontmost. `Policy` gains an expiry and an idle timeout for unattended hosts.
-5. *request* The kind question. d1-2b picks the last option, `none`, in 205 of 512 generated test
+4. *request* The kind question. d1-2b picks the last option, `none`, in 205 of 512 generated test
    records in the given order and 8 when shuffled (kind accuracy 0.39 against 0.77). Put the stop
    kinds first or ask "done?" as its own Noul question; ask double and right click only after
    `click_item` wins; send the screen items once instead of in both the state and the item
    question (a median 53% of request bytes). Fit `min_confidence` per model from the dev split.
-6. *request* Eval coverage for `press_menu`, `focus_window` and `open_app`: scenarios with a menu
+5. *request* Eval coverage for `press_menu`, `focus_window` and `open_app`: scenarios with a menu
    bar, windows and apps in dataset v0.
-7. Evals in a macOS VM: Lume (MIT) with a golden image whose TCC grants are seeded the way cua's
+6. Evals in a macOS VM: Lume (MIT) with a golden image whose TCC grants are seeded the way cua's
    `seed-tcc.sh` does, telemetry off, reset per task; then the loop eval and cua-bench-basic
    tasks (MIT) run on real macOS without touching this Mac.
-8. Background input: an optional desktop adapter over `cua-driver mcp` (MIT), so actions land
+7. Background input: an optional desktop adapter over `cua-driver mcp` (MIT), so actions land
    without moving the pointer or taking focus. Measure it against the native adapter on the VM
    before porting any of its private SkyLight calls.
-9. Typing and cleanup: bring `macos.py`, `windows.py` and `voice_macos.py` under ty; TypedDicts
-    for the request and state; one copy of the abort helpers; split `browser/runner.run_goal`;
-    `report.render_payload` from the request that was sent; drop the explanatory comments.
+8. Typing and cleanup: bring `macos.py`, `windows.py` and `voice_macos.py` under ty; TypedDicts
+   for the request and state; one copy of the abort helpers; split `browser/runner.run_goal`;
+   `report.render_payload` from the request that was sent; drop the explanatory comments.
 
 Not borrowed from cua: OmniParser perception (AGPL, and weaker than `name_icons`).
+
+Measured and left out of step latency (2026-12-08): batching a node's AX attributes in one call
+gave the same nodes 20-30% faster, 10-15 ms a walk, which the walk now spends in OCR's shadow.
+Caching menu, windows and apps per pid would offer commands whose enabled state changed after an
+action, and those reads now overlap the rest. `NSWorkspace.frontmostApplication` is no faster
+substitute for the System Events lookup: without a run loop it was stale in 363 of 582 polls.
 
 ## Open decisions
 

@@ -156,6 +156,9 @@ class OSWorldDesktop:
         else:
             self.actions.append(WAIT)
 
+    def reads_in_parallel(self) -> bool:
+        return False
+
     def accessibility_trusted(self) -> bool:
         return True
 

@@ -419,7 +419,7 @@ def test_a_read_ahead_that_raised_leaves_the_step_to_read_and_raise_itself(monke
     assert calls == ["jev-ocr-ahead", threading.current_thread().name]
 
 
-def test_capture_starts_the_read_before_it_asks_which_app_and_window_it_shows(monkeypatch):
+def test_capture_starts_the_read_before_it_asks_which_window_it_shows(monkeypatch):
     events = []
     image = painted()
     cache = OcrCache()
@@ -428,17 +428,17 @@ def test_capture_starts_the_read_before_it_asks_which_app_and_window_it_shows(mo
     monkeypatch.setattr(cache, "read_ahead", lambda image, scale: events.append("read ahead"))
     monkeypatch.setattr(desktop, "screenshot", lambda: image)
     monkeypatch.setattr(desktop, "display_scale", lambda image: 2.0)
-    monkeypatch.setattr(desktop, "frontmost_app_and_pid", lambda: events.append("app") or ("Google Chrome", 7))
-    monkeypatch.setattr(desktop, "frontmost_window_bounds", lambda pid: (0.0, 0.0, 1024.0, 512.0))
+    monkeypatch.setattr(desktop, "frontmost_app_and_pid", lambda: ("Google Chrome", 7))
+    monkeypatch.setattr(desktop, "frontmost_window_bounds", lambda pid: events.append("window") or (0.0, 0.0, 1024.0, 512.0))
     monkeypatch.setattr(desktop, "focused_field", lambda: None)
     monkeypatch.setattr(desktop, "browser_url", lambda browser: None)
     monkeypatch.setattr(desktop, "menu_items", lambda pid: [])
     monkeypatch.setattr(desktop, "app_windows", lambda pid: [])
     monkeypatch.setattr(desktop, "installed_apps", lambda: [])
     perception.capture(browser="Google Chrome", ahead=cache)
-    assert events == ["read ahead", "app"]
+    assert events == ["read ahead", "window"]
     perception.capture(browser="Google Chrome")
-    assert events == ["read ahead", "app", "app"], "no cache, no read ahead"
+    assert events == ["read ahead", "window", "window"], "no cache, no read ahead"
 
 
 # ------------------------------------------------------------------ a window low on the display
