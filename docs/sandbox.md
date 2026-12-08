@@ -14,7 +14,8 @@ scripts/sandbox down      # stop and remove it; `destroy` also removes the image
 ```
 
 One sandbox stays up across experiments, so a run starts in under a second; `reset` gives
-each experiment a clean desktop. Only the browser backend runs there so far: the desktop loop
-(`clicker`) still needs its macOS adapter. Chromium runs with `--no-sandbox`, since the
-container is the boundary. Watch it at http://localhost:6080/vnc.html?autoconnect=1&resize=scale,
+each experiment a clean desktop. Both backends run there: the browser backend through the
+DevTools protocol, and the desktop loop (`clicker`, `clicker-inspect`) through the
+[Linux adapter](linux.md), with RapidOCR and the AT-SPI tree. Chromium runs with `--no-sandbox`,
+since the container is the boundary, and with accessibility on, so its controls are in the tree. Watch it at http://localhost:6080/vnc.html?autoconnect=1&resize=scale,
 reachable from this machine only.

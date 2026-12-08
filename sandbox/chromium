@@ -5,4 +5,4 @@
 #     the container is the boundary here.
 #   --disable-dev-shm-usage: /dev/shm is small in a container.
 #   --start-maximized: a headed window fills the virtual display.
-exec /usr/bin/chromium --no-sandbox --disable-dev-shm-usage --start-maximized "$@"
+exec /usr/bin/chromium --no-sandbox --disable-dev-shm-usage --start-maximized --force-renderer-accessibility "$@"

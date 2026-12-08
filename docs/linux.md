@@ -36,5 +36,5 @@ What differs from macOS:
 - `switch_app` offers every titled window other than the frontmost one.
 - The browser URL is read off an editable field named for the address bar, through AT-SPI.
 
-The [sandbox](sandbox.md) image has xdotool and x11-utils but not PyGObject, so the loop there
-runs on OCR alone.
+The [sandbox](sandbox.md) image has all of it: Chromium there shows up in the AT-SPI tree, and
+`scripts/sandbox run clicker-inspect` reads its controls and address bar.
