@@ -32,7 +32,8 @@ def _count(value: Any, *path: str) -> int:
 @dataclass
 class Meter:
     """One task's requests to one model. `input_tokens` leaves out the cached ones, as jev's run.json
-    does; the Responses API counts them in. `reasoning_tokens` are part of `output_tokens`."""
+    does; the Responses API counts them in. `reasoning_tokens` are part of `output_tokens`.
+    `settings` holds what the model ran with, such as its reasoning effort."""
 
     model: str
     requests: int = 0
@@ -41,7 +42,7 @@ class Meter:
     output_tokens: int = 0
     reasoning_tokens: int = 0
     seconds: float = 0.0
-    settings: dict[str, str] = field(default_factory=dict)  # what the model ran with, such as its reasoning effort
+    settings: dict[str, str] = field(default_factory=dict)
 
     def add(self, response: Any, seconds: float) -> None:
         """Count one reply. A reply without usage still counts as a request."""

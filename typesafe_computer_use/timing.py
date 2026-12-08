@@ -1,4 +1,11 @@
-"""Phase stopwatches: seconds per phase in a plain dict."""
+"""Phase stopwatches: seconds per phase in a plain dict.
+
+The `EXTRAS` are no phases: they print as notes on the ocr and ax phases. `OCR_REGION_PCT` is the
+share of the capture handed to Vision, `OCR_RECTS` how many rectangles that took (0 for a full read
+or for nothing to read), and `OCR_AHEAD` the seconds a read made ahead of the step took on its own
+thread. `AX_CAPPED` is 1 when the walk stopped at its node or time limit, and `AX_FAILED` 1 when the
+app or the bridge refused the walk.
+"""
 
 from __future__ import annotations
 
@@ -24,12 +31,11 @@ PHASE_ORDER = (
     "act",
     "total",
 )
-# None of these is a phase: each prints on the ocr phase rather than as a phase of its own.
-OCR_REGION_PCT = "ocr_region_pct"  # share of the capture handed to Vision
-OCR_RECTS = "ocr_rects"  # how many rectangles it took, 0 for a full read or for nothing to read
-OCR_AHEAD = "ocr_ahead"  # seconds the read took on a thread of its own, when it was read ahead of the step
-AX_CAPPED = "ax_capped"  # 1 when the walk stopped at its node or time limit
-AX_FAILED = "ax_failed"  # 1 when the app or the bridge refused the walk
+OCR_REGION_PCT = "ocr_region_pct"
+OCR_RECTS = "ocr_rects"
+OCR_AHEAD = "ocr_ahead"
+AX_CAPPED = "ax_capped"
+AX_FAILED = "ax_failed"
 EXTRAS = (OCR_REGION_PCT, OCR_RECTS, OCR_AHEAD, AX_CAPPED, AX_FAILED)
 
 

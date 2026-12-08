@@ -42,7 +42,7 @@ class Calls:
 
     count: dict[str, int] = field(default_factory=lambda: dict.fromkeys(MODELS, 0))
     seconds: dict[str, float] = field(default_factory=lambda: dict.fromkeys(MODELS, 0.0))
-    usage: dict[str, Usage] = field(default_factory=dict)  # keyed by the model id each reply names
+    usage: dict[str, Usage] = field(default_factory=dict)
 
     @contextmanager
     def record(self, model: str) -> Generator[None]:

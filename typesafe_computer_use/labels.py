@@ -20,10 +20,10 @@ from .models import AxNode, Screen
 from .report import FONT_PATH
 from .writer import Writer, WriterError, compose_icon_names
 
-PAD_PX = 24  # slack around the controls, so the crop shows what each icon sits beside
-WHOLE_SCREEN = 0.6  # a crop bigger than this share of the capture is no crop; the whole capture goes
-MIN_EDGE_PX = 240  # never a sliver: a tiny crop tells the model nothing about the app
-MAX_ICONS = 24  # boxes one request names; past this the crop turns into a thicket of numbers
+PAD_PX = 24
+WHOLE_SCREEN = 0.6
+MIN_EDGE_PX = 240
+MAX_ICONS = 24
 
 Layout = tuple[str, tuple[tuple[str, int, int, int, int], ...]]
 
@@ -33,6 +33,10 @@ def bounds(screen: Screen, nodes: list[AxNode]) -> tuple[int, int, int, int]:
 
     A window button is sixteen points across, eight pixels once a whole screen is shrunk to the edge
     a model reads: too small to recognise. The same icon in a crop of its own corner stays legible.
+
+    `PAD_PX` of slack shows what each icon sits beside. A crop over `WHOLE_SCREEN` of the capture
+    sends the whole capture instead, and every side is at least `MIN_EDGE_PX`, since a sliver tells
+    the model nothing about the app.
     """
     width, height, scale = screen.image.width, screen.image.height, screen.scale
     left = max(0, int(min(n.x for n in nodes) * scale) - PAD_PX)
@@ -95,7 +99,8 @@ class IconNames:
         self.asked: list[Asked] = []
 
     def name(self, writer: Writer, screen: Screen, nodes: list[AxNode]) -> list[AxNode]:
-        """The controls the model could name, each carrying its name as its label."""
+        """The controls the model could name, each carrying its name as its label. One request names
+        the first `MAX_ICONS` at most: past that the crop turns into a thicket of numbers."""
         nodes = nodes[:MAX_ICONS]
         key = (screen.app, tuple((n.role, round(n.x), round(n.y), round(n.w), round(n.h)) for n in nodes))
         if key not in self.seen:

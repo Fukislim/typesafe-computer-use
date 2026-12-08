@@ -3,6 +3,10 @@
 This is the only module that touches Quartz, ApplicationServices, AppleScript, or Vision OCR.
 windows.py provides the same functions for Windows; platform_adapter.py picks one. The bounded tree
 walk itself lives in ax_walk.py, shared by both.
+
+`ax_press`, `ax_focus`, and `ax_set_value` act on an element directly, so a press lands on the control
+the app declared, whatever pixel sits at its center. Each is best effort: the element may be dead,
+the app may refuse, and the bridge raises on both. False means "use synthetic input".
 """
 
 from __future__ import annotations
@@ -36,19 +40,13 @@ KEYCODES = {
     "a": 0, "c": 8, "f": 3, "n": 45, "r": 15, "s": 1, "t": 17, "v": 9, "w": 13, "x": 7, "z": 6,
     "left": 123, "right": 124, "down": 125, "up": 126,
 }  # fmt: skip
-MIN_WINDOW_SIDE_PT = 50.0  # anything smaller is a palette or a shadow, not the window being worked in
+MIN_WINDOW_SIDE_PT = 50.0
 MAX_DISPLAYS = 16
 BROWSER_SECONDS = 3.0
 FRAMEWORKS = {"AppKit": AppKit, "AS": AS, "Quartz": Quartz}
-SHAPE_TOLERANCE = 0.02  # how far a capture's aspect ratio may stray from its display's and still be that display
+SHAPE_TOLERANCE = 0.02
 
-# The display the last capture came from, when it is not the main one: screencapture's -D number and
-# the display's bounds in global points. Everything read for that capture (the window, the focused
-# field, the accessibility frames) is in that display's points, with its top-left corner at 0, 0, as
-# a capture of the main display always was; a click adds the corner back. None is the main display.
 _display: tuple[int, Frame] | None = None
-
-# ------------------------------------------------------------------ escape hatch
 
 
 def mouse_location() -> tuple[float, float]:
@@ -79,9 +77,6 @@ def accessibility_trusted() -> bool:
     return bool(AS.AXIsProcessTrusted())
 
 
-# ------------------------------------------------------------------ input
-
-
 def _post(event) -> None:
     Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
     time.sleep(0.04)
@@ -97,10 +92,11 @@ def _down_then_up(event: Callable[[bool], object]) -> None:
 
 def click_at(point: tuple[float, float], clicks: int = 1, right: bool = False) -> None:
     """Click once or more with either button. Each press after the first carries its click count,
-    without which the system sees separate clicks and a list opens nothing on a double click."""
+    without which the system sees separate clicks and a list opens nothing on a double click.
+    The abort corner is checked before the pointer moves, since the synthetic move would take it out
+    of the corner."""
     ox, oy = _origin()
     point = (point[0] + ox, point[1] + oy)
-    # Check before moving: the synthetic move would otherwise take the pointer out of the abort corner.
     check_abort()
     button = Quartz.kCGMouseButtonRight if right else Quartz.kCGMouseButtonLeft
     _post(Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventMouseMoved, point, button))
@@ -180,9 +176,6 @@ def scroll(lines: int) -> None:
     if center is not None:
         _post(Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventMouseMoved, center, Quartz.kCGMouseButtonLeft))
     _post(Quartz.CGEventCreateScrollWheelEvent(None, Quartz.kCGScrollEventUnitLine, 1, lines))
-
-
-# ------------------------------------------------------------------ apps and windows
 
 
 def osascript(script: str, timeout: float | None = None) -> str:
@@ -286,7 +279,8 @@ def open_path(path: Path, as_text: bool = False) -> None:
 
 
 def _topmost_window(pid: int | None) -> Frame | None:
-    """The topmost on-screen app window, of `pid` or of any process, in global points."""
+    """The topmost on-screen app window, of `pid` or of any process, in global points. A window no
+    larger than `MIN_WINDOW_SIDE_PT` on either side is a palette or a shadow and is passed over."""
     options = Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements
     for window in Quartz.CGWindowListCopyWindowInfo(options, Quartz.kCGNullWindowID) or []:
         if (pid is None or window.get("kCGWindowOwnerPID") == pid) and window.get("kCGWindowLayer") == 0:
@@ -395,9 +389,6 @@ def frontmost_window_center(pid: int | None = None) -> tuple[float, float] | Non
     return x + w / 2, y + h / 2
 
 
-# ------------------------------------------------------------------ capture and accessibility
-
-
 def _frame(rect) -> Frame:
     return float(rect.origin.x), float(rect.origin.y), float(rect.size.width), float(rect.size.height)
 
@@ -438,9 +429,12 @@ def _capture(number: int) -> Image.Image:
 def screenshot() -> Image.Image:
     """The display the frontmost window is on: the main display, unless that window is on another.
 
-    Every later read for this capture is in that display's points (see `_display`). A capture whose
-    shape is not that display's means screencapture numbered the displays differently from Quartz,
-    and the main display is captured instead.
+    `_display` keeps screencapture's -D number and the global bounds of a display other than the
+    main one, and None means the main display. Every later read for this capture (the window, the
+    focused field, the accessibility frames) is in that display's points with its top-left corner
+    at 0, 0, as a capture of the main display always was, and a click adds the corner back. A capture
+    whose aspect ratio strays from that display's by more than `SHAPE_TOLERANCE` means screencapture
+    numbered the displays differently from Quartz, and the main display is captured instead.
     """
     global _display
     _display = None
@@ -525,13 +519,6 @@ def focused_field() -> Field | None:
     )
 
 
-# ------------------------------------------------------------------ acting on an element
-
-# An element accepts these directly, so a press lands on the control the app declared rather than
-# on whatever pixel happens to sit at its center. Every one of them is best effort: the element may
-# be dead, the app may refuse, and the bridge raises on both. False means "use synthetic input".
-
-
 def ax_press(ref) -> bool:
     """Send AXPress to an element."""
     check_abort()
@@ -564,8 +551,6 @@ def ax_value(ref) -> str | None:
     value = _ax_attr(ref, AS.kAXValueAttribute)
     return value if isinstance(value, str) else None
 
-
-# ------------------------------------------------------------------ actionable elements
 
 AX_MESSAGE_TIMEOUT = 0.2
 AX_VALUE_CHARS = 120
@@ -650,8 +635,6 @@ def _with_url(node: AxNode) -> AxNode:
     text = url.absoluteString() if hasattr(url, "absoluteString") else url
     return replace(node, url=str(text)) if text else node
 
-
-# ------------------------------------------------------------------ the menu bar
 
 MENU_LIMIT = 100
 MENU_DEPTH = 2

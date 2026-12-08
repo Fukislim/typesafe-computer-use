@@ -32,23 +32,28 @@ from pathlib import Path
 
 from .usage import USAGE_FILE
 
-ARCHIVE = "archive"  # where scripts/osworld moves earlier runs, inside the results folder
-RUN_FOLDER = "jev"  # jev's run folder, inside a task's result folder (see agent.py)
-TIMESTAMP = "%Y%m%d@%H%M%S%f"  # how OSWorld's runner stamps each action in traj.jsonl
+ARCHIVE = "archive"
+RUN_FOLDER = "jev"
+TIMESTAMP = "%Y%m%d@%H%M%S%f"
 
 
 @dataclass(frozen=True)
 class Usage:
+    """One model's requests and tokens. `input_tokens` leaves out the cached ones. `reasoning_tokens`
+    are part of `output_tokens`, and only the Responses API reports them."""
+
     requests: int = 0
-    input_tokens: int = 0  # uncached
+    input_tokens: int = 0
     cached_input_tokens: int = 0
     output_tokens: int = 0
-    reasoning_tokens: int = 0  # part of output_tokens; only the Responses API reports them
+    reasoning_tokens: int = 0
 
 
 @dataclass(frozen=True)
 class Jev:
-    """What jev's run.json says about the run."""
+    """What jev's run.json says about the run. `tree` is "jev-light" when jev fetched its own trees
+    and "osworld" when they came with the observations; `tree_fallbacks` counts jev's own fetches
+    that OSWorld's fetch stood in for."""
 
     outcome: str | None
     seconds: float | None
@@ -56,36 +61,47 @@ class Jev:
     provider: str | None
     architecture: str | None
     usage: dict[str, Usage] = field(default_factory=dict)
-    tree: str | None = None  # "jev-light" when jev fetched its own trees, "osworld" when they came with the observations
-    tree_fallbacks: int | None = None  # jev's own fetches that OSWorld's fetch stood in for
+    tree: str | None = None
+    tree_fallbacks: int | None = None
 
 
 @dataclass(frozen=True)
 class UsageFile:
-    """What an agent that is not jev says about its task in usage.json."""
+    """What an agent that is not jev says about its task in usage.json: its tokens, the seconds its
+    model took (the model's time only, not the task's), and the settings the model ran with, such
+    as its reasoning effort."""
 
     usage: dict[str, Usage] = field(default_factory=dict)
-    seconds: float | None = None  # the model's time only, not the task's
-    settings: dict[str, str] = field(default_factory=dict)  # what the model ran with, such as its reasoning effort
+    seconds: float | None = None
+    settings: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
 class TaskResult:
+    """One task's result folder, read.
+
+    `score` is result.txt as written, None when the run never reached evaluation. `steps` counts
+    OSWorld steps, one `predict` call each, and `seconds` runs from the first action to the last.
+    `jev` is None for an agent that is not jev. `usage` holds the tokens per model, from jev's
+    run.json or usage.json. `model_seconds` and `settings` come from usage.json only: jev's run.json
+    times its whole run, and usage.json its model's replies only.
+    """
+
     folder: Path
     action_space: str
     observation_type: str
     model: str
     domain: str
     task_id: str
-    score: str | None  # result.txt as written, or None when the run never reached evaluation
-    steps: int  # OSWorld steps: one `predict` call each
-    actions: int  # the actions those steps ran
-    seconds: float | None  # from the first action to the last
+    score: str | None
+    steps: int
+    actions: int
+    seconds: float | None
     errors: list[str]
-    jev: Jev | None  # None for an agent that is not jev
-    usage: dict[str, Usage] = field(default_factory=dict)  # tokens per model: jev's run.json, or usage.json
-    model_seconds: float | None = None  # usage.json's model time; None for jev, whose run.json times the whole run
-    settings: dict[str, str] = field(default_factory=dict)  # usage.json's settings, such as the reasoning effort
+    jev: Jev | None
+    usage: dict[str, Usage] = field(default_factory=dict)
+    model_seconds: float | None = None
+    settings: dict[str, str] = field(default_factory=dict)
 
 
 def read(root: Path) -> list[TaskResult]:
@@ -294,7 +310,6 @@ def summarize(results: list[TaskResult]) -> list[str]:
 
     row("steps", lambda r: r.steps, "{:.1f}".format)
     row("first to last action", lambda r: r.seconds, duration)
-    # jev's run.json times its whole run; another agent's usage.json times its model's replies only.
     agent_time = "jev's run time" if any(r.jev is not None for r in results) else "model time only"
     row(agent_time, lambda r: r.jev.seconds if r.jev is not None else r.model_seconds, duration)
     for model in sorted({model for r in won + lost for model in r.usage}):

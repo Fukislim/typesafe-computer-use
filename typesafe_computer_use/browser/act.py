@@ -13,7 +13,6 @@ from typing import Any
 from .cdp import Session
 from .perceive import Element, Page, perceive
 
-# CDP expects these key codes; enter is the only one the loop needs beyond typing.
 KEYS = {
     "enter": ("Enter", "\r"),
     "escape": ("Escape", "\u001b"),

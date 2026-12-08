@@ -248,7 +248,7 @@ def test_a_fresh_chrome_is_asked_for_its_attributes_and_walked_again_until_it_ha
     clock = Clock()
     root = light_walk.warm_tree(Cold(full, building=2), tree.settings(), clock=lambda: clock.now, sleep=clock.sleep)
     assert tree.view(a11y.parse(light_walk.render(root))) == tree.view(full)
-    assert clock.slept == [light_walk.WARM_POLL] * 2
+    assert clock.slept == [light_walk.WARM_POLL_SECONDS] * 2
 
 
 def test_a_chrome_that_never_builds_its_tree_is_left_as_it_is_after_the_wait():

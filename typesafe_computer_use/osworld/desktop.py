@@ -44,17 +44,16 @@ from ..platform_adapter import OcrLine
 from . import a11y
 from .tree import Fetched, Later
 
-NextObs = Callable[[list[str]], dict]  # hands a step's actions to OSWorld, returns the next observation
-FetchTree = Callable[[], Fetched]  # fetches the VM's tree as it is now
+NextObs = Callable[[list[str]], dict]
+FetchTree = Callable[[], Fetched]
 
-APP_PID = 1  # stands in for the active app's process: the tree walk reads the active app, not a pid
-TYPE_INTERVAL = 0.02  # seconds between keystrokes in the VM
-BROWSER_WINDOW_CLASS = "google-chrome"  # the WM_CLASS wmctrl raises for the browser
-BROWSER_COMMAND = "google-chrome"  # how OSWorld's Chrome tasks start the browser
-RAISE_SECONDS = 0.5  # for the window manager to hand the raised window the keyboard
-WAIT = "WAIT"  # the action OSWorld sleeps on in the VM
+APP_PID = 1
+KEYSTROKE_SECONDS = 0.02
+BROWSER_WINDOW_CLASS = "google-chrome"
+BROWSER_COMMAND = "google-chrome"
+RAISE_SECONDS = 0.5
+WAIT = "WAIT"
 
-# macOS key names, as the loop presses them, onto pyautogui's. The Mac's delete key erases backwards.
 KEYS = {"return": "enter", "escape": "esc", "delete": "backspace"}
 COMMAND_CHORDS = {"[": ("alt", "left"), "]": ("alt", "right"), "up": ("ctrl", "home"), "down": ("ctrl", "end")}
 
@@ -75,20 +74,20 @@ class OSWorldDesktop:
         observation's own. `save_a11y` names a folder that gets each observation's raw accessibility
         tree, as `obs-NNN-a11y.xml` (NNN counts observations from 000, the task's first), and OSWorld's
         full tree beside it as `obs-NNN-a11y-full.xml` when a check fetched one. OSWorld keeps none,
-        and the raw tree is what a mismatch in `a11y` is diagnosed from. None saves nothing."""
+        and the raw tree is what a mismatch in `a11y` is diagnosed from. None saves nothing.
+
+        `fetched` collects every tree `fetch_tree` brought, in the order the fetches ended."""
         self._recognize = recognize_text
         self._next_obs = next_obs
         self._fetch_tree = fetch_tree
         self._save_a11y = save_a11y
         self._seen = 0
-        self.fetched: list[Fetched] = []  # every tree `fetch_tree` brought, in the order the fetches ended
+        self.fetched: list[Fetched] = []
         self.actions: list[str] = []
         self._see(obs)
 
     def __repr__(self) -> str:
         return f"<OSWorldDesktop, {len(self.actions)} actions pending>"
-
-    # ----- the step boundary -----------------------------------------------------------------
 
     def _see(self, obs: dict) -> None:
         index, self._seen = self._seen, self._seen + 1
@@ -138,8 +137,6 @@ class OSWorldDesktop:
         else:
             self.actions.append(code)
 
-    # ----- the escape hatch ------------------------------------------------------------------
-
     def check_abort(self) -> None:
         """No corner to slam: OSWorld's own step budget and `reset` stop a run."""
 
@@ -162,38 +159,39 @@ class OSWorldDesktop:
     def accessibility_trusted(self) -> bool:
         return True
 
-    # ----- input -----------------------------------------------------------------------------
-
     def click_at(self, point: tuple[float, float], clicks: int = 1, right: bool = False) -> None:
         x, y = point
         how = (f", clicks={clicks}" if clicks > 1 else "") + (", button='right'" if right else "")
         self._do(f"pyautogui.click({round(x)}, {round(y)}{how})")
 
     def press(self, key: str, command: bool = False, shift: bool = False) -> None:
+        """Press a key by its macOS name, as the loop does, mapped onto pyautogui's. The Mac's delete
+        key erases backwards, so it becomes backspace."""
         name = KEYS.get(key, key)
         keys = COMMAND_CHORDS.get(key, ("ctrl", name)) if command else (name,)
         keys = ("shift", *keys) if shift else keys
         self._do(f"pyautogui.hotkey({', '.join(map(repr, keys))})" if len(keys) > 1 else f"pyautogui.press({name!r})")
 
     def type_text(self, text: str) -> None:
-        self._do(f"pyautogui.write({text!r}, interval={TYPE_INTERVAL})")
+        self._do(f"pyautogui.write({text!r}, interval={KEYSTROKE_SECONDS})")
 
     def clear_field(self) -> None:
         self._do("pyautogui.hotkey('ctrl', 'a'); pyautogui.press('delete')")
 
     def scroll(self, lines: int) -> None:
         """Scroll under the pointer, parked over the active window's center when the tree gives it,
-        as the Mac adapter parks it: the pointer may sit anywhere after the last click."""
-        window = a11y.frame(a11y.active_window(self._tree.result()))  # the screen the decision was made on
+        as the Mac adapter parks it: the pointer may sit anywhere after the last click. The window
+        comes from the screen the decision was made on, so pending input does not end the step."""
+        window = a11y.frame(a11y.active_window(self._tree.result()))
         if window is None:
             self._do(f"pyautogui.scroll({int(lines)})")
             return
         x, y, w, h = window
         self._do(f"pyautogui.scroll({int(lines)}, x={round(x + w / 2)}, y={round(y + h / 2)})")
 
-    # ----- apps and windows ------------------------------------------------------------------
-
     def frontmost_app_and_pid(self) -> tuple[str, int]:
+        """The active app's name, with `APP_PID` standing in for its process: the tree walk reads the
+        active app, not a pid."""
         return a11y.name(a11y.active_app(self._now())), APP_PID
 
     def activate(self, app: str, timeout: float = 3.0) -> bool:
@@ -241,10 +239,10 @@ class OSWorldDesktop:
     def frontmost_window_bounds(self, pid: int | None = None) -> tuple[float, float, float, float] | None:
         return a11y.frame(a11y.active_window(self._now()))
 
-    # ----- capture, OCR, and accessibility ---------------------------------------------------
-
     def screenshot(self) -> Image.Image:
-        self._step()  # and not the tree: the capture's OCR reads the screenshot while it comes
+        """Pending input ends the step first. The tree is not awaited, so the capture's OCR reads the
+        screenshot while the tree comes."""
+        self._step()
         if self._image is None:
             png = self._obs.get("screenshot")
             if not png:
@@ -269,8 +267,6 @@ class OSWorldDesktop:
     ) -> tuple[list[AxNode], list[AxNode], bool]:
         return a11y.walk(a11y.active_app(self._now()), display_w_pt, display_h_pt, nameless)
 
-    # ----- acting on an element: nothing in the VM can be ------------------------------------
-
     def ax_press(self, ref) -> bool:
         return False
 
@@ -286,7 +282,8 @@ class OSWorldDesktop:
 
 def _browser_code(url: str | None) -> str:
     """VM code that raises the browser's window, and types `url` into its address bar, when it has
-    one, and otherwise starts the browser, on `url` when there is one.
+    one, and otherwise starts the browser the way OSWorld's Chrome tasks do, on `url` when there is
+    one. After a raise it gives the window manager `RAISE_SECONDS` to hand the window the keyboard.
 
     wmctrl both raises the window and says whether there was one to raise. It starts on a line of
     its own, after OSWorld's one-line prefix, so it can branch. The browser starts in a session of
@@ -297,7 +294,7 @@ def _browser_code(url: str | None) -> str:
     raised = [f"time.sleep({RAISE_SECONDS})"]
     if url is not None:
         raised.append(
-            f"pyautogui.hotkey('ctrl', 'l'); pyautogui.write({url!r}, interval={TYPE_INTERVAL}); pyautogui.press('enter')"
+            f"pyautogui.hotkey('ctrl', 'l'); pyautogui.write({url!r}, interval={KEYSTROKE_SECONDS}); pyautogui.press('enter')"
         )
     start = [BROWSER_COMMAND] if url is None else [BROWSER_COMMAND, url]
     lines = [

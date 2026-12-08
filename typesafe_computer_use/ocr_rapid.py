@@ -70,15 +70,18 @@ def _same_row(a: OcrLine, b: OcrLine) -> bool:
     return abs(ay1 - by1) < min(ay2 - ay1, by2 - by1) / 2
 
 
-INK_CONTRAST = 48  # grey levels between a pixel and the box's background for the pixel to be ink
+INK_CONTRAST = 48
 
 Box = tuple[float, float, float, float]
 
 
 def hug_ink(gray: Image.Image, box: Box) -> Box:
     """The part of `box` that holds ink: pixels that differ from the box's background, which is the
-    median of its edge pixels, by more than `INK_CONTRAST`. That works for dark text on light and
-    light on dark alike. A box with no ink, or none on the image, stays as it is."""
+    median of its edge pixels, by more than `INK_CONTRAST` grey levels. That works for dark text on
+    light and light on dark alike. A box with no ink, or none on the image, stays as it is.
+
+    The edges are read with `tobytes`, one byte per pixel in mode L, since `getdata` is deprecated in
+    Pillow 12 and Pillow 11 lacks its successor."""
     x1, y1, x2, y2 = box
     left, top = max(0, math.floor(x1)), max(0, math.floor(y1))
     right, bottom = min(gray.width, math.ceil(x2)), min(gray.height, math.ceil(y2))
@@ -86,7 +89,6 @@ def hug_ink(gray: Image.Image, box: Box) -> Box:
         return box
     crop = gray.crop((left, top, right, bottom))
     w, h = crop.size
-    # One byte per pixel in mode L; getdata() is deprecated in Pillow 12, and 11 lacks its successor.
     edges = b"".join(crop.crop(edge).tobytes() for edge in ((0, 0, w, 1), (0, h - 1, w, h), (0, 0, 1, h), (w - 1, 0, w, h)))
     background = statistics.median_low(edges)
     ink = crop.point(lambda p: 255 if abs(p - background) > INK_CONTRAST else 0).getbbox()

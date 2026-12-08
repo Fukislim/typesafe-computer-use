@@ -14,7 +14,8 @@ a remote computer that this process drives in place of its own. Callers hold `de
 see the swap.
 
 `Desktop` is the surface every adapter provides, and tests/test_platform_adapter.py holds macos.py
-and windows.py to it, parameter for parameter.
+and windows.py to it, parameter for parameter. An `OcrLine` is a line's text, confidence, and box
+in the image's own pixels.
 """
 
 from __future__ import annotations
@@ -32,25 +33,22 @@ from PIL import Image
 
 from .models import AxNode, Box, Field, MenuItem, WindowRef
 
-OcrLine = tuple[str, float, Box]  # text, confidence, box in the image's own pixels
+OcrLine = tuple[str, float, Box]
 
 
 class Desktop(Protocol):
-    # the escape hatch
     def check_abort(self) -> None: ...
     def abort_hint(self) -> str: ...
     def sleep_watching(self, seconds: float) -> None: ...
     def accessibility_trusted(self) -> bool: ...
     def reads_in_parallel(self) -> bool: ...
 
-    # input
     def click_at(self, point: tuple[float, float], clicks: int = 1, right: bool = False) -> None: ...
     def press(self, key: str, command: bool = False, shift: bool = False) -> None: ...
     def type_text(self, text: str) -> None: ...
     def clear_field(self) -> None: ...
     def scroll(self, lines: int) -> None: ...
 
-    # apps and windows
     def frontmost_app_and_pid(self) -> tuple[str, int]: ...
     def activate(self, app: str, timeout: float = 3.0) -> bool: ...
     def windows(self) -> list[tuple[str, str]]: ...
@@ -64,7 +62,6 @@ class Desktop(Protocol):
     def raise_window(self, ref) -> bool: ...
     def menu_items(self, pid: int) -> list[MenuItem]: ...
 
-    # capture, OCR, and accessibility
     def screenshot(self) -> Image.Image: ...
     def display_scale(self, image: Image.Image) -> float: ...
     def recognize_text(self, image: Image.Image) -> list[OcrLine]: ...
@@ -74,7 +71,6 @@ class Desktop(Protocol):
         self, pid: int, display_w_pt: float, display_h_pt: float, nameless: bool = False
     ) -> tuple[list[AxNode], list[AxNode], bool]: ...
 
-    # acting on an element
     def ax_press(self, ref) -> bool: ...
     def ax_focus(self, ref) -> bool: ...
     def ax_set_value(self, ref, text: str) -> bool: ...
@@ -85,7 +81,8 @@ class NoDesktop:
     """The host adapter of a process that has no desktop of its own: every call raises and says why.
 
     It lets the package import where no adapter can, so a remote computer can be driven from
-    there through `using(adapter)`.
+    there through `using(adapter)`. Dunder lookups raise AttributeError instead, since copy, pickle,
+    and friends probe for them.
     """
 
     def __init__(self, reason: str) -> None:
@@ -93,7 +90,7 @@ class NoDesktop:
 
     def __getattr__(self, name: str):
         if name.startswith("__"):
-            raise AttributeError(name)  # copy, pickle, and friends probe for these
+            raise AttributeError(name)
         raise RuntimeError(f"no desktop to call {name} on: {self._reason}; drive a computer through using(adapter)")
 
     def __repr__(self) -> str:
@@ -145,7 +142,7 @@ class _InUse:
 
 
 _in_use = _InUse(host)
-desktop = cast(Desktop, _in_use)  # forwards the whole surface, so it is one
+desktop = cast(Desktop, _in_use)
 
 
 def current() -> Desktop:

@@ -39,7 +39,6 @@ class RunFolder:
             suffix += 1
         return cls(path)
 
-    # -- per-step artefacts -------------------------------------------------
     def step_payload(self, n: int, text: str) -> None:
         (self.root / f"step-{n:02d}-payload.txt").write_text(text)
 
@@ -53,11 +52,12 @@ class RunFolder:
         (self.root / f"step-{n:02d}-answers.json").write_text(json.dumps(answers, indent=2, default=str))
 
     def step_elements(self, n: int, page: Page, *, can_write: bool) -> None:
+        """Save the page for replay. `can_write` says whether a writer was there to compose text,
+        which decides the action set offered, and `text` is the visible text the classifier also saw.
+        Replay offers the same actions and rebuilds the same state only with both."""
         (self.root / f"step-{n:02d}-elements.json").write_text(
             json.dumps(
                 {
-                    # Whether a writer was there to compose text, which decides the action set
-                    # offered; replay needs it to offer the same one.
                     "can_write": can_write,
                     "url": page.url,
                     "title": page.title,
@@ -70,8 +70,6 @@ class RunFolder:
                     "candidates": page.candidates,
                     "below_fold": page.below_fold,
                     "items": [asdict(e) for e in page.items],
-                    # The visible text the classifier also saw: replay rebuilds the same
-                    # state only if it comes back with the elements.
                     "text": [asdict(tb) for tb in page.text],
                 },
                 indent=2,
@@ -133,11 +131,6 @@ def render_payload(
         for tb in page.text:
             parts.append(f"      {tb.x:5d},{tb.y:5d} {tb.w:4d}x{tb.h:<4d} {tb.text!r}")
     return "\n".join(parts) + "\n"
-
-
-# --------------------------------------------------------------------------- #
-# Replay
-# --------------------------------------------------------------------------- #
 
 
 def page_from_elements(data: dict) -> Page:

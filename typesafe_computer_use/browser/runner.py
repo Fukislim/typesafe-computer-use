@@ -83,7 +83,7 @@ class RunResult:
             return round(s[min(len(s) - 1, max(0, round(p / 100 * (len(s) - 1))))], 1)
 
         totals = [s.total_ms for s in self.steps]
-        hot = [s.total_ms for s in self.steps[1:]] or totals  # drop cold-start step
+        after_cold_start = [s.total_ms for s in self.steps[1:]] or totals
         return {
             "steps": len(self.steps),
             "wall_ms": round(self.wall_ms, 1),
@@ -92,7 +92,9 @@ class RunResult:
             "act_ms": {"p50": pct([s.act_ms for s in self.steps], 50), "p95": pct([s.act_ms for s in self.steps], 95)},
             "total_ms": {"p50": pct(totals, 50), "p95": pct(totals, 95), "min": round(min(totals), 1)},
             "steps_per_sec_p50": round(1000 / pct(totals, 50), 2) if pct(totals, 50) else None,
-            "steps_per_sec_excluding_cold_start": round(1000 / pct(hot, 50), 2) if pct(hot, 50) else None,
+            "steps_per_sec_excluding_cold_start": round(1000 / pct(after_cold_start, 50), 2)
+            if pct(after_cold_start, 50)
+            else None,
         }
 
 
@@ -149,7 +151,7 @@ def resolve_url(writer: Writer | None, goal: str, history: list[str]) -> tuple[s
 
 
 TOUCHING = frozenset({"click", "type_text", "press_enter", "press_escape", "back", "navigate", "scroll_down", "scroll_up"})
-MAX_REVIEW_ROUNDS = 3  # writer rounds per stop, each one a question the user answered
+MAX_REVIEW_ROUNDS = 3
 EARLIER_PAGES = 8
 
 
@@ -229,7 +231,7 @@ def run_goal(
             page, perceive_ms = pending, 0.0
             pending = None
 
-        can_write = writer is not None  # typing and opening an address need text only the writer composes
+        can_write = writer is not None
         t0 = time.perf_counter()
         decision: Decision = decide(
             client, goal, page, run.history, allow_type=allow_type, can_write=can_write, model=model, guidance=run.guidance
@@ -380,7 +382,8 @@ def stop_reason(kind: str, confidence: float, min_confidence: float, noops: int,
 
 def review(run: Run, writer: Writer, n: int, final: Page, stopped: str, can_resume: bool) -> Page | None:
     """Hand the stop to the writer for the answer. It may ask the user first, and may send the
-    classifier back with a focus; then the page to go on from, else None."""
+    classifier back with a focus; then the page to go on from, else None. The writer gets at most
+    `MAX_REVIEW_ROUNDS` rounds per stop, each after the first following a question the user answered."""
     reviews: list[dict] = []
     resume: Page | None = None
     for _ in range(MAX_REVIEW_ROUNDS):

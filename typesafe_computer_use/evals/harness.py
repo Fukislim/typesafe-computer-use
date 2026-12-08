@@ -61,12 +61,14 @@ def shuffled(request: dict, seed: int) -> dict:
 
 
 def predict(decider: Decider, record: dict, shuffle: int | None = None) -> dict:
+    """The model's answers to one record. A model that fails a record still gets a prediction for it,
+    carrying the error, so the record scores as wrong and stays in the count."""
     request = record["request"] if shuffle is None else shuffled(record["request"], shuffle)
     questions = {name: question_from_wire(q) for name, q in request["questions"].items()}
     started = time.perf_counter()
     try:
         reply = decider.system_one(state=request["state"], questions=questions)
-    except Exception as e:  # a model that fails a record is scored wrong on it, not dropped
+    except Exception as e:
         return {"id": record["id"], "error": f"{type(e).__name__}: {e}"[:300], "seconds": time.perf_counter() - started}
     return {
         "id": record["id"],
@@ -108,11 +110,14 @@ def tempered(answer: Mapping, temperature: float) -> Mapping:
 
 @dataclass(frozen=True)
 class Scored:
+    """One record's score. `nll` is minus the log probability given to the acceptable answers of the
+    questions scored."""
+
     id: str
     scenario: str
     correct: bool
     confidence: float
-    nll: float  # minus the log probability given to the acceptable answers of the questions scored
+    nll: float
     options: int
     injected: bool
     seconds: float

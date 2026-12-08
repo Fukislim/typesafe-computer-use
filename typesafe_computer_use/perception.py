@@ -1,4 +1,12 @@
-"""Turn the display into clickable items: OCR text blocks and accessibility controls."""
+"""Turn the display into clickable items: OCR text blocks and accessibility controls.
+
+OCR costs about two thirds of a step and scales with the amount of text, so it reads less of the
+screen: the frontmost window's own columns instead of the display, with REGION_MARGIN_PT points of
+slack for the shadow and a clipped glyph, and within them only the blobs of tiles that changed since
+the previous capture, one crop each. A tile is TILE_PX capture pixels on a side. Once more than
+REOCR_FRACTION of the tiles changed, reading the whole region is cheaper, and past MAX_REOCR_RECTS
+the per-call overhead outweighs the pixels another rectangle saves.
+"""
 
 from __future__ import annotations
 
@@ -20,24 +28,21 @@ from .timing import AX_CAPPED, AX_FAILED, OCR_AHEAD, OCR_RECTS, OCR_REGION_PCT, 
 
 Line = tuple[str, float, Box]
 ECHO_CHARS = 24
-MIN_BOX_OVERLAP = 0.5  # intersection over the smaller box
+MIN_BOX_OVERLAP = 0.5
 MIN_TOKEN_OVERLAP = 0.5
-ICON_HOSTS = {"button", "link"}  # one target each; a tab or a row holds others, such as its close box
+ICON_HOSTS = {"button", "link"}
 
-# OCR costs about two thirds of a step, and it scales with the amount of text, so the way to make it
-# cheaper is to read less of the screen: the frontmost window's own columns instead of the display,
-# and within them only the blobs of tiles that changed since the previous capture, one crop each.
-REGION_MARGIN_PT = 8.0  # slack around the window, for the shadow and a clipped glyph
-THUMB_DIVISOR = 8  # the change detector works on a 1/8 scale grayscale copy
-TILE_PX = 256.0  # tile side in capture pixels
-TILE_DIFF = 6.0  # mean absolute 8-bit difference that counts a tile as changed
-TILE_PEAK_DIFF = 32.0  # or one thumbnail pixel moving this much, when a small patch cannot move the mean
-REOCR_FRACTION = 0.6  # above this share of changed tiles, reading the whole region is cheaper
-MAX_REOCR_RECTS = 4  # past this, the per-call overhead outweighs the pixels another rectangle saves
-BLANK_INSET_PX = 4  # how far in from a control's edge its inside is read, past a neighbour's border
-BLANK_RANGE = 12  # 8-bit gray spread at or below which a patch is one flat color
+REGION_MARGIN_PT = 8.0
+THUMB_DIVISOR = 8
+TILE_PX = 256.0
+TILE_DIFF = 6.0
+TILE_PEAK_DIFF = 32.0
+REOCR_FRACTION = 0.6
+MAX_REOCR_RECTS = 4
+BLANK_INSET_PX = 4
+BLANK_RANGE = 12
 
-Namer = Callable[[Screen, list[AxNode]], list[AxNode]]  # unlabelled controls in, the ones it could name out
+Namer = Callable[[Screen, list[AxNode]], list[AxNode]]
 
 
 def capture(
@@ -215,9 +220,6 @@ def ocr(
     return to_items(merge_blocks(kept), budget)
 
 
-# ------------------------------------------------------------------ reading less of the screen
-
-
 class OcrCache:
     """The previous capture's OCR, and what makes it reusable.
 
@@ -292,12 +294,16 @@ class OcrCache:
 
 
 class ReadAhead:
-    """One capture's OCR, read on a thread of its own over the app and window it guessed."""
+    """One capture's OCR, read on a thread of its own over the app and window it guessed.
+
+    `cache` is a copy of the run's cache, which the read updates. `lines` is what `ocr_lines`
+    returned, or None if it raised; the step then reads the screen itself and raises the error there.
+    """
 
     def __init__(self, screen: Screen, cache: OcrCache) -> None:
-        self.screen = screen  # the capture, and the app and window the read bet on
-        self.cache = cache  # a copy of the run's cache, which the read updates
-        self.lines: tuple[list[Line], float, int] | None = None  # what `ocr_lines` returned; None if it raised
+        self.screen = screen
+        self.cache = cache
+        self.lines: tuple[list[Line], float, int] | None = None
         self.seconds = 0.0
         self._thread = threading.Thread(target=self._read, name="jev-ocr-ahead", daemon=True)
         self._thread.start()
@@ -306,7 +312,7 @@ class ReadAhead:
         started = time.perf_counter()
         try:
             self.lines = ocr_lines(self.screen, self.cache)
-        except Exception:  # the step reads the screen itself, and raises what this one swallowed
+        except Exception:
             self.lines = None
         self.seconds = time.perf_counter() - started
 
@@ -640,11 +646,12 @@ def ax_nodes(
 
     Icon-only buttons are invisible to OCR and live only here. Accessibility is best effort:
     a missing pid, a refusing app, or a raising bridge all mean OCR carries the step alone.
+    The `nameless` flag is passed only when set, so an adapter written before it still serves.
     """
     if screen.pid is None:
         return [], [], []
     width_pt, height_pt = screen.size_pt
-    asked = {"nameless": True} if nameless else {}  # an adapter written before the flag still serves without it
+    asked = {"nameless": True} if nameless else {}
     marks = timing if timing is not None else {}
     try:
         nodes, hidden, capped = desktop.actionable_elements(screen.pid, width_pt, height_pt, **asked)
@@ -674,18 +681,19 @@ def drawn(image: Image.Image, node: AxNode, scale: float) -> bool:
     border down either side. An empty field has its border, and a control with a label or icon has
     ink inside, so both count as drawn. Every part is read a few pixels in from the top and bottom
     edges, since a neighbour's border can reach over them, and the inside a few pixels in from the
-    sides as well.
+    sides as well. A box too small to judge, or off the capture, counts as drawn: that is another
+    check's call. `image` may already be grayscale, since perceive converts once for every control.
     """
     x1, y1 = max(0, round(node.x * scale)), max(0, round(node.y * scale))
     x2, y2 = min(image.width, round((node.x + node.w) * scale)), min(image.height, round((node.y + node.h) * scale))
     if x2 - x1 < 2 or y2 - y1 < 2:
-        return True  # nothing to judge: too small, or off the capture, which is not this check's call
+        return True
     inset_x, inset_y = min(BLANK_INSET_PX, (x2 - x1) // 4), min(BLANK_INSET_PX, (y2 - y1) // 4)
-    gray = image if image.mode == "L" else image.convert("L")  # perceive converts once for every control
+    gray = image if image.mode == "L" else image.convert("L")
     parts = [
-        (x1 + inset_x, y1 + inset_y, x2 - inset_x, y2 - inset_y),  # the inside
-        (x1, y1 + inset_y, x1 + inset_x, y2 - inset_y),  # the left side
-        (x2 - inset_x, y1 + inset_y, x2, y2 - inset_y),  # the right side
+        (x1 + inset_x, y1 + inset_y, x2 - inset_x, y2 - inset_y),
+        (x1, y1 + inset_y, x1 + inset_x, y2 - inset_y),
+        (x2 - inset_x, y1 + inset_y, x2, y2 - inset_y),
     ]
     return any(_ink(gray.crop(part)) for part in parts if part[2] > part[0] and part[3] > part[1])
 
@@ -831,7 +839,8 @@ def names_itself(block: Item, control: Item) -> bool:
 def is_icon(block: Item, controls: list[Item]) -> bool:
     """An OCR block with no letter or digit, centered on a button or link: its icon, read as a stray
     symbol ('←' on Back, '☆' on the bookmark star, '+' on New Tab). The control already offers that
-    target under its name, and a second option for the same click only splits the vote."""
+    target under its name, and a second option for the same click only splits the vote. A tab or a
+    row is no host, since it holds other targets such as its close box."""
     if any(ch.isalnum() for ch in block.text):
         return False
     cx, cy = block.center
@@ -884,8 +893,11 @@ def reading_order(items: list[Item]) -> list[int]:
 
 
 def merge_blocks(lines: list[Line]) -> list[Line]:
-    """Join lines that continue a block above them: aligned left edge, small gap, similar height."""
-    blocks: list[list] = []  # [text, conf, box, last_line_height]
+    """Join lines that continue a block above them: aligned left edge, small gap, similar height.
+
+    Each block is kept as [text, conf, box, height of its last line].
+    """
+    blocks: list[list] = []
     for text, conf, (x1, y1, x2, y2) in sorted(lines, key=lambda r: (r[2][1], r[2][0])):
         h = y2 - y1
         best = None

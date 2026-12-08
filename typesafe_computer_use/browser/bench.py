@@ -51,7 +51,6 @@ def _norm(text: str) -> str:
     return " ".join(text.lower().split())[:60]
 
 
-# --------------------------------------------------------------------------- #
 def ocr_perception(session, *, budget: int = 120) -> dict:
     """The original pipeline, isolated and timed: screenshot -> Vision OCR -> blocks."""
     from ocrmac import ocrmac
@@ -148,7 +147,6 @@ def benchmark_perception(args: argparse.Namespace) -> int:
             out["speedup"] = round(speedup, 1)
             print(f"                  DOM is {speedup:.1f}x faster")
 
-            # Accuracy: does each path even surface the text the task needs?
             probe = args.probe
             dom_hit = any(probe.lower() in _norm(n) for n in dom_names)
             ocr_joined = " | ".join(_norm(n) for n in ocr_names)
@@ -230,7 +228,9 @@ def cmd_replay(args: argparse.Namespace) -> int:
 
     This is the run-folder contract: same input, and you can see whether the
     decision changed. It also proves the replay is faithful by rebuilding the
-    state from the saved elements and comparing it to what was originally sent.
+    state from the saved elements and comparing it to what was originally sent. Like the runner, it
+    passes the saved history, part of the state that was sent, and whether a writer was there, which
+    decides the action set offered.
     """
     from .report import load_step, render_answers
 
@@ -243,8 +243,6 @@ def cmd_replay(args: argparse.Namespace) -> int:
     print(f"      history: {len(step['history'])} prior action(s)\n")
 
     client = _decider()
-    # Mirror the runner exactly: the history is part of the state that was sent, and
-    # whether a writer was there decides the action set offered.
     decision = decide(
         client,
         step["goal"],

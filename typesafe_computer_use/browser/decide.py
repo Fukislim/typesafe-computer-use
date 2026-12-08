@@ -17,7 +17,6 @@ from .perceive import Page
 STOP_KINDS = ("done", "none")
 ENTER_KINDS = ("done", "none", "scroll_down", "scroll_up", "wait")
 
-# Mutually exclusive by construction. No two options share a purpose.
 BROWSER_ACTIONS: dict[str, str] = {
     "click": (
         "Click one of the on-screen elements. This is how you follow a link, press a button, "
@@ -43,11 +42,12 @@ BROWSER_ACTIONS: dict[str, str] = {
 
 @dataclass(frozen=True)
 class Decision:
+    """One step's answers. `state`, `questions` and `answers` hold everything needed to replay the
+    step offline: the exact state and criteria that were sent, and every probability that came back."""
+
     kind: ChoiceAnswer
     element: ChoiceAnswer | None
     satisfied: NoulAnswer
-    # Everything needed to replay this step offline: the exact state and
-    # criteria that were sent, and every probability that came back.
     state: dict = field(default_factory=dict)
     questions: dict = field(default_factory=dict)
     answers: dict = field(default_factory=dict)
@@ -94,8 +94,6 @@ def available_actions(page: Page, *, allow_type: bool = True, can_write: bool = 
     actions: dict[str, str] = {}
     if page.items:
         actions["click"] = BROWSER_ACTIONS["click"]
-    # An action the caller cannot execute is a guaranteed stall, and the model will
-    # pick it at low confidence, which then reads as doubt.
     if allow_type and page.has_field and can_write:
         actions["type_text"] = BROWSER_ACTIONS["type_text"]
     if page.has_field:
@@ -122,6 +120,9 @@ def base_state(
     url_catalog: dict[str, str] | None,
     guidance: Guidance | None = None,
 ) -> dict:
+    """The state every question is asked about. `page_text` is the page's visible text in reading
+    order (prices, dates, error messages), kept apart from `elements` so a text block is never
+    mistaken for a click target."""
     return {
         "goal": goal,
         **(guidance.state() if guidance else {}),
@@ -139,8 +140,6 @@ def base_state(
             }
             for it in page.items
         ],
-        # The page's visible text in reading order: prices, dates, error messages. Kept
-        # apart from `elements` so a text block is never mistaken for a click target.
         "page_text": [tb.text for tb in page.text] or None,
         "known_sites": url_catalog or None,
     }

@@ -21,6 +21,10 @@ the window, the focused field, the URL, and every control with its box. The seco
 whether the screen held still in between, which a check is worth nothing without. It makes each
 step slower, so it is for a check run, not a benchmark.
 
+A run records where its trees came from: `LIGHT` when jev's walk brought them (or OSWorld's fetch,
+where the walk failed), `LIGHT_CHECKED` for the same with each one checked, whose times are no
+benchmark, and `OSWORLD` when they came with OSWorld's observations.
+
 Nothing here reaches this machine: the controller is OSWorld's, and it talks to the VM.
 """
 
@@ -41,19 +45,16 @@ from typing import Protocol
 from ..ax_walk import AX_ACTIONABLE_ROLES
 from . import a11y, light_walk
 
-LIGHT = "jev-light"  # the trees came from jev's walk, or from OSWorld's fetch where that one failed
-LIGHT_CHECKED = "jev-light-checked"  # the same, each checked against OSWorld's: its times are no benchmark
-OSWORLD = "osworld"  # the trees came with OSWorld's observations
-# How long the light walk may take before OSWorld's fetch stands in: 5,000 nodes take 2 s. It is the
-# request's own timeout, and the deadline too: the controller tries a dropped connection again, for as
-# long as it takes.
+LIGHT = "jev-light"
+LIGHT_CHECKED = "jev-light-checked"
+OSWORLD = "osworld"
 LIGHT_SECONDS = 10.0
-FULL_SECONDS = 20.0  # how long OSWorld's own fetch may take, which asks with no timeout, before the step goes without
-WARM_SECONDS = 5.0  # how long the walk waits for a fresh Chrome to build its tree; the light walk's deadline holds it
-NODE_CAP = 20_000  # past this many nodes the walk stops, and OSWorld's fetch stands in: a tree that big is a runaway
-CHECK = "JEV_OSWORLD_TREE_CHECK"  # "1" checks each light tree against OSWorld's on the same screen
-CHECK_DISPLAY = (1920.0, 1080.0)  # the display a check walks for controls; both trees are walked on the same one
-SHELL = "gnome-shell"  # the application the walk tries last when no window is active: its tree is the largest
+FULL_SECONDS = 20.0
+WARM_SECONDS = 5.0
+NODE_CAP = 20_000
+CHECK = "JEV_OSWORLD_TREE_CHECK"
+CHECK_DISPLAY = (1920.0, 1080.0)
+SHELL = "gnome-shell"
 
 log = logging.getLogger(__name__)
 
@@ -68,15 +69,21 @@ class Controller(Protocol):
 
 @dataclass(frozen=True)
 class Fetched:
-    """One observation's tree, and how it was had."""
+    """One observation's tree, and how it was had.
 
-    xml: str | None  # as the VM sent it; None when neither fetch brought one
-    root: ET.Element | None  # parsed here, on the fetching thread
-    seconds: float  # from the start of the fetch to the tree, a fallback included
-    light: bool  # whether jev's walk made it
-    fallback: str | None = None  # why OSWorld's fetch stood in, when it did
-    full: str | None = None  # OSWorld's tree of the same screen, fetched for a check
-    check: dict | None = None  # what the check found
+    `xml` is the tree as the VM sent it, None when neither fetch brought one, and `root` is parsed
+    on the fetching thread. `seconds` runs from the start of the fetch to the tree, a fallback
+    included. `fallback` says why OSWorld's fetch stood in, when it did. `full` is OSWorld's tree of
+    the same screen, fetched for a check, and `check` what that check found.
+    """
+
+    xml: str | None
+    root: ET.Element | None
+    seconds: float
+    light: bool
+    fallback: str | None = None
+    full: str | None = None
+    check: dict | None = None
 
     @property
     def nodes(self) -> int:
@@ -86,7 +93,11 @@ class Fetched:
 def settings() -> dict:
     """What `light_walk` needs to know of `a11y.py`: which roles are windows, whose actions it never
     reads (a control's, a menu item's, and a password's), which entries hold the URL, and the
-    browsers. A password's text is never fetched: `a11y.py` never reads it."""
+    browsers. A password's text is never fetched: `a11y.py` never reads it.
+
+    With no active window the walk tries `SHELL` last, since its tree is the largest. It waits up to
+    `WARM_SECONDS` for a fresh Chrome to build its tree, within the light walk's deadline, and stops
+    past `NODE_CAP` nodes, a runaway tree, so that OSWorld's fetch stands in."""
     controls = {tag for tag in a11y.ROLES if a11y.ax_role(tag) in AX_ACTIONABLE_ROLES}
     return {
         "window_roles": sorted(a11y.WINDOW_ROLES),
@@ -174,12 +185,14 @@ def fetch(
 
 def light(controller: Controller, timeout: float = LIGHT_SECONDS) -> tuple[str, ET.Element]:
     """The light walk's XML, and its root. Raises `Missed` when there is none, and within `timeout`,
-    whatever the controller does meanwhile."""
+    whatever the controller does meanwhile. `timeout` is the request's own and the deadline too,
+    since the controller retries a dropped connection itself for as long as it takes; any error
+    past that is a miss. 5,000 nodes take about 2 s."""
     try:
         reply = within(timeout, lambda: controller.run_python_script(script(), timeout=timeout), "the light walk")
     except TimeoutError as error:
         raise Missed(str(error)) from error
-    except Exception as error:  # the controller retries a dropped connection itself; past that, it is a miss
+    except Exception as error:
         raise Missed(f"the request raised {error!r}") from error
     if not isinstance(reply, dict):
         raise Missed(f"the reply was {reply!r}")
@@ -203,12 +216,9 @@ def full_tree(controller: Controller, timeout: float = FULL_SECONDS) -> str | No
         return None
 
 
-# ----- the check -------------------------------------------------------------------------------
-
-
 def view(root: ET.Element | None) -> dict:
     """What jev reads of a tree: the app in front, its window, the focused field, the URL, and every
-    control the walk finds, with its box."""
+    control the walk finds, with its box. Every tree is walked on the same `CHECK_DISPLAY`."""
     app = a11y.active_app(root)
     field = a11y.focused_field(root)
     found, _, capped = a11y.walk(app, *CHECK_DISPLAY)
@@ -260,23 +270,21 @@ def compare(controller: Controller, fetched: Fetched, timeout: float, full_timeo
     return Fetched(fetched.xml, fetched.root, fetched.seconds, light=True, full=full, check=check)
 
 
-# ----- the run's record ------------------------------------------------------------------------
-
-
 def _spread(values: list[float]) -> dict:
     return {"mean": round(statistics.fmean(values), 3), "max": round(max(values), 3)} if values else {}
 
 
 def summary(fetched: list[Fetched]) -> dict:
     """What a run's trees cost and where they came from, for its `run.json`; nothing when the trees
-    came with OSWorld's observations."""
+    came with OSWorld's observations. Only checks on a screen that held still count toward `matched`,
+    since the screen may have changed under the others."""
     if not fetched:
         return {}
     fallbacks = [f.fallback for f in fetched if not f.light]
     out: dict = {
         "tree_fetches": len(fetched),
         "tree_fallbacks": len(fallbacks),
-        "tree_missing": sum(f.root is None for f in fetched),  # steps that went without a tree
+        "tree_missing": sum(f.root is None for f in fetched),
         "tree_seconds": _spread([f.seconds for f in fetched]),
         "tree_nodes": _spread([f.nodes for f in fetched]),
     }
@@ -287,7 +295,7 @@ def summary(fetched: list[Fetched]) -> dict:
         still = [c for c in checks if c["still"]]
         out["tree_check"] = {
             "compared": len(checks),
-            "still": len(still),  # only these count: the screen may have changed under the others
+            "still": len(still),
             "matched": sum(c["match"] for c in still),
             "light_seconds": _spread([c["light_seconds"] for c in checks]),
             "full_seconds": _spread([c["full_seconds"] for c in checks]),

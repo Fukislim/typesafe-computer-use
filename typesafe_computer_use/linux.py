@@ -90,9 +90,6 @@ def display_name(wm_class: str) -> str:
     return next((name for name, cls in BROWSERS.items() if cls == wm_class.strip().lower()), wm_class)
 
 
-# ------------------------------------------------------------------ the escape hatch
-
-
 def mouse_location() -> tuple[float, float]:
     where = shell_values(xdotool("getmouselocation", "--shell"))
     return float(where["X"]), float(where["Y"])
@@ -121,9 +118,6 @@ def accessibility_trusted() -> bool:
     except (OSError, subprocess.SubprocessError, KeyError, ValueError):
         return False
     return True
-
-
-# ------------------------------------------------------------------ input
 
 
 def landed(target: tuple[int, int], actual: tuple[float, float]) -> bool:
@@ -163,9 +157,6 @@ def scroll(lines: int) -> None:
         xdotool("mousemove", "--sync", str(round(x + w / 2)), str(round(y + h / 2)))
     button, notches = wheel_clicks(lines)
     xdotool("click", "--repeat", str(notches), button)
-
-
-# ------------------------------------------------------------------ apps and windows
 
 
 def _active_window() -> str:
@@ -309,9 +300,6 @@ def frontmost_window_bounds(pid: int | None = None) -> tuple[float, float, float
     return None
 
 
-# ------------------------------------------------------------------ capture, OCR, and accessibility
-
-
 def screenshot() -> Image.Image:
     return ImageGrab.grab().convert("RGB")
 
@@ -433,9 +421,6 @@ def actionable_elements(
         display_h_pt,
         nameless=nameless,
     )
-
-
-# ------------------------------------------------------------------ acting on an element
 
 
 def ax_press(ref) -> bool:

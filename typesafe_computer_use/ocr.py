@@ -15,7 +15,7 @@ from PIL import Image
 
 from .platform_adapter import Desktop, OcrLine, current, using
 
-Recognize = Callable[[Image.Image], list[OcrLine]]  # the shape of `Desktop.recognize_text`
+Recognize = Callable[[Image.Image], list[OcrLine]]
 CHOICES = ("native", "rapidocr")
 
 

@@ -175,6 +175,9 @@ INTERACTIVE_JS = r"""
 
 @dataclass(frozen=True)
 class Element:
+    """One interactive element. `field` marks one that takes free text, and `secret` one that asks
+    for a password, a one-time code or card data, which is never typed into."""
+
     index: int
     tag: str
     role: str
@@ -186,8 +189,8 @@ class Element:
     in_view: bool
     covered: bool
     href: str
-    field: bool = False  # takes free text
-    secret: bool = False  # asks for a password, a one-time code or card data: never typed into
+    field: bool = False
+    secret: bool = False
 
     @property
     def typeable(self) -> bool:
@@ -233,7 +236,7 @@ class Page:
     scroll_max: int = 0
     candidates: int = 0
     below_fold: int = 0
-    text: list[TextBlock] = field(default_factory=list)  # visible page text, evidence only
+    text: list[TextBlock] = field(default_factory=list)
 
     @property
     def has_field(self) -> bool:

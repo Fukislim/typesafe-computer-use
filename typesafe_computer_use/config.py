@@ -1,4 +1,10 @@
-"""Tunables, the site catalog, and environment loading."""
+"""Tunables, the site catalog, and environment loading.
+
+MAX_OPTIONS is the TypeSafe Choice ceiling. Each handoff is a call to the answer model, a few
+seconds and a few cents. The answer model runs only when the classifier stops, on a screenshot, so
+it is worth a stronger reader. The classifier can pick a site in SITES by name; anything else goes
+through the writer.
+"""
 
 from __future__ import annotations
 
@@ -9,14 +15,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 MIN_OCR_CONFIDENCE = 0.3
-MAX_OPTIONS = 255  # TypeSafe Choice ceiling
+MAX_OPTIONS = 255
 ABORT_CORNER_PX = 4
 DEFAULT_MIN_CONFIDENCE = 0.4
 DEFAULT_STEPS = 100
 DEFAULT_DELAY = 2.0
-DEFAULT_HANDOFFS = 10  # each one is a call to the answer model, a few seconds and a few cents
+DEFAULT_HANDOFFS = 10
 DEFAULT_WRITER_MODEL = "claude-haiku-4-5"
-DEFAULT_ANSWER_MODEL = "claude-sonnet-5"  # runs only when the classifier stops, on a screenshot: worth a stronger reader
+DEFAULT_ANSWER_MODEL = "claude-sonnet-5"
 DEFAULT_BROWSER = "Google Chrome"
 ANTHROPIC_HOST = "api.anthropic.com"
 WRITER_APIS = ("anthropic", "openai", "claude-code")
@@ -64,7 +70,6 @@ SHORTCUTS: dict[str, Shortcut] = {
     "zoom_out": Shortcut("-", "Zoom out.", command=True),
 }
 
-# Sites the classifier can pick by name. Anything else goes through the writer.
 SITES: dict[str, str] = {
     "github": "https://github.com/",
     "gmail": "https://mail.google.com/",

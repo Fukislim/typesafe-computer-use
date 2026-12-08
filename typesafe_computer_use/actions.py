@@ -15,25 +15,39 @@ from .policy import Policy
 from .writer import Writer, WriterError, compose_text, compose_url
 
 VERIFY_THRESHOLD = 0.5
-WAIT_SECONDS = 3.0  # what a wait adds to the settle delay every step already gets; three of them cover a slow page
-CLOSE_SECONDS = 0.5  # for a closed popup to leave the screen before the click under it
+WAIT_SECONDS = 3.0
+CLOSE_SECONDS = 0.5
 
 
 @dataclass(frozen=True)
 class Context:
+    """What every action may need besides the decision and the screen.
+
+    `ask` puts the writer's question to the user, and is None when nobody is there to answer. The
+    runner replaces the context when the writer or the user adds to its `guidance`. With
+    `name_icons`, one writer request per layout names the unlabelled icons, given a writer that
+    reads images.
+    """
+
     goal: str
     browser: str
     email: str | None
     decider: Decider
     writer: Writer | None
     history: list[str]
-    ask: Callable[[str], str] | None = None  # puts the writer's question to the user; None when nobody is there to answer
-    guidance: Guidance = field(default_factory=Guidance)  # the runner replaces the context when the writer or the user adds to it
+    ask: Callable[[str], str] | None = None
+    guidance: Guidance = field(default_factory=Guidance)
     policy: Policy = field(default_factory=Policy.anything)
-    name_icons: bool = False  # one writer request per layout names the unlabelled icons, with a writer that reads images
+    name_icons: bool = False
 
 
 def perform(decision: Decision, screen: Screen, items: list[Item], ctx: Context) -> str:
+    """Carry out the decision and describe it.
+
+    A click on an item names the rest of its row. When three rows each end in a Buy, the line must
+    say which, or trying one marks them all as tried; with the whole row in it, two rows that open
+    alike still get lines of their own.
+    """
     desktop.check_abort()
     key = decision.chosen
     kind = decision.kind.choice
@@ -44,8 +58,6 @@ def perform(decision: Decision, screen: Screen, items: list[Item], ctx: Context)
     if key in by_index:
         what = _CLICKS[kind](by_index[key], screen)
         mates = row_mates(items, limit=None).get(int(key))
-        # Three rows each end in a Buy: the line must say which, or trying one marks them all as tried.
-        # The whole row goes in, so two rows that open alike still get lines of their own.
         return f"{what} beside {', '.join(repr(m) for m in mates)}" if mates else what
     if key.startswith(OFFSCREEN_PREFIX):
         return press_offscreen(key[len(OFFSCREEN_PREFIX) :], screen)
@@ -134,15 +146,15 @@ _CLICKS = {"click_item": click_item, "double_click_item": double_click_item, "ri
 
 
 def close_popup(popup: Popup) -> str:
-    """Close a popup with its own close button, or with Escape when it has none, and give it a moment
-    to go. Never with any of its other buttons: those answer it, as 'Restore' restores the last
-    session's tabs."""
+    """Close a popup with its own close button, or with Escape when it has none or the pointer never
+    got there, and give it a moment to leave the screen before the click under it. Never with any of
+    its other buttons: those answer it, as 'Restore' restores the last session's tabs."""
     button = popup.close
     if button is not None:
         try:
             desktop.click_at((button.x + button.w / 2, button.y + button.h / 2))
         except Missed:
-            button = None  # the pointer never got there
+            button = None
     if button is None:
         desktop.press("escape")
     desktop.sleep_watching(CLOSE_SECONDS)
@@ -359,7 +371,8 @@ def _scroll(lines: int, description: str):
 
 
 def _wait(decision, screen, items, ctx) -> str:
-    """Give a loading page time. The step's own delay follows, so a wait is worth both."""
+    """Give a loading page time. The step's own settle delay follows, so a wait is worth both, and
+    three of them cover a slow page."""
     desktop.sleep_watching(WAIT_SECONDS)
     return "waited"
 
