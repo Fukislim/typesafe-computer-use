@@ -273,6 +273,7 @@ def test_a_capture_reads_the_menu_the_other_windows_and_the_apps_and_a_replay_no
     monkeypatch.setattr(desktop, "frontmost_app_and_pid", lambda: ("TextEdit", 7))
     monkeypatch.setattr(desktop, "frontmost_window_bounds", lambda pid: None)
     monkeypatch.setattr(desktop, "focused_field", lambda: None)
+    monkeypatch.setattr(desktop, "security_prompt", lambda: None)
     monkeypatch.setattr(desktop, "browser_url", lambda browser: None)
     monkeypatch.setattr(
         desktop, "menu_items", lambda pid: asked.append(("menu", pid)) or [MenuItem("Format \u25b8 Make Plain Text")]

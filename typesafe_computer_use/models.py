@@ -312,6 +312,8 @@ class Screen:
 
     `menu` holds the frontmost app's enabled menu bar commands, `windows` that app's titled windows
     behind its front one, and `apps` every app open_app may bring up, each with whether it runs now.
+    `prompt` names the system security prompt on screen, a password, permission or Gatekeeper
+    dialog, which is the user's to answer: no run acts while there is one.
     """
 
     image: Image.Image
@@ -327,6 +329,7 @@ class Screen:
     menu: list[MenuItem] = field(default_factory=list)
     windows: list[WindowRef] = field(default_factory=list)
     apps: list[tuple[str, bool]] = field(default_factory=list)
+    prompt: str | None = None
 
     @property
     def size_pt(self) -> tuple[float, float]:

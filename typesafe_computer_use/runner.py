@@ -127,6 +127,8 @@ def run(
                 raise Abort("stopped by the host")
             if deadline is not None and time.time() >= deadline:
                 raise Abort(f"time limit of {ctx.policy.max_seconds:g} seconds")
+            if ctx.policy.expired():
+                raise Abort(f"the policy expired at {ctx.policy.expires:%Y-%m-%d %H:%M}")
             if run_step(cfg, ctx, state, step, log):
                 continue
             if not hand_off(cfg, ctx, state, step, log):
@@ -414,6 +416,11 @@ def resolve(
     if not cfg.act or cfg.replay:
         log(f"  would do: {decision.chosen}. dry run (pass --act without --image to drive the machine)")
         state.outcome = "dry run"
+        return False
+
+    if screen.prompt is not None:
+        log(f"  {screen.prompt} is on screen; it is yours to answer, so the run stops without acting")
+        state.outcome = "security prompt"
         return False
 
     with phase(timing, "act"):

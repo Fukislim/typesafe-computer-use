@@ -36,6 +36,7 @@ nothing: `inspect_screen` is refused and every action is refused.
 | `--allow-act` | off | lets `run_task` act when a call asks for it |
 | `--max-steps` | 30 | the most steps one run takes |
 | `--max-seconds` | 300 | the longest one run takes |
+| `--expires-in HOURS` | never | no run takes a step once this many hours have passed since the server started |
 | `--runs` | `runs/` | where run folders go |
 
 The server has no person to confirm with, so anything outside the lists is refused.

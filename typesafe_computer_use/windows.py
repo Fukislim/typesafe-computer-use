@@ -628,6 +628,11 @@ def _ui_default_action(element) -> str:
         return ""
 
 
+def security_prompt() -> str | None:
+    """UAC asks on the secure desktop, which no capture or input reaches."""
+    return None
+
+
 def focused_field() -> Field | None:
     try:
         element = auto.GetFocusedControl()

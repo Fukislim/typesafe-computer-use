@@ -16,6 +16,7 @@ PHASE_ORDER = (
     "menu",
     "windows",
     "apps",
+    "prompt",
     "ocr",
     "ax",
     "icons",

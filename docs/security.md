@@ -65,6 +65,7 @@ session = Session(decider, policy=policy)
 | `refused` | action kinds never carried out, confirmed or not |
 | `max_steps`, `max_seconds` | the run stops at whichever comes first |
 | `confirm` | asked about anything outside `apps` and `domains`; `True` lets that one action through |
+| `expires` | a timezone-aware `datetime` from which no run takes another step, for a host left running |
 
 A refused action costs a step and leaves a line in the history ("click_item refused by the
 policy: the site 'evil.test' is outside the policy"). The decision model reads it on the next
@@ -76,6 +77,10 @@ aborted. The `clicker` command runs under `Policy.anything()`.
 ## What always holds
 
 - Moving the mouse into the top-left corner aborts a run on macOS, under every policy.
+- On macOS no run acts while a system security prompt is on screen: a password, keychain or
+  Touch ID prompt, a privacy permission prompt, a Gatekeeper warning or the login window. The run
+  stops with the outcome `security prompt` and leaves the prompt to the user. The capture finds
+  one by the bundle of the system agent that owns a visible window.
 - Without `act=True`, nothing on the machine is touched.
 - The test suite refuses every call that would reach the real screen, input, processes or
   network (`testing.guard`), so no test can take over the machine.

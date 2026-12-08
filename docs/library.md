@@ -59,7 +59,7 @@ profile value when left out), `out` (a run folder of your choosing) and `stop`, 
 every step, which ends the run as aborted when it returns True.
 
 `Result` holds `outcome` (`done`, `nothing helps`, `low confidence`, `stalled`, `stuck`,
-`step limit`, `dry run`, or `aborted (...)`), the writer's `answer` and whether it judged the
+`step limit`, `dry run`, `security prompt`, or `aborted (...)`), the writer's `answer` and whether it judged the
 goal `achieved`, the `actions` taken in order, and the run `folder`.
 
 ## Events

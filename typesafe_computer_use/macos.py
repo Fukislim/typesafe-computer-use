@@ -477,6 +477,29 @@ def _ax_attr(element, name: str):
     return value if err == 0 else None
 
 
+SECURITY_AGENTS = {
+    "com.apple.SecurityAgent": "a password or keychain prompt",
+    "com.apple.LocalAuthentication.UIAgent": "a Touch ID or password prompt",
+    "com.apple.LocalAuthenticationRemoteService": "a Touch ID or password prompt",
+    "com.apple.UserNotificationCenter": "a permission prompt",
+    "com.apple.accessibility.universalAccessAuthWarn": "an accessibility permission prompt",
+    "com.apple.coreservices.uiagent": "a Gatekeeper prompt",
+    "com.apple.loginwindow": "the login window",
+}
+
+
+def security_prompt() -> str | None:
+    """What the system agent showing a window on screen asks for, when one of `SECURITY_AGENTS` does."""
+    for window in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID) or []:
+        if window.get("kCGWindowAlpha", 1.0) <= 0:
+            continue
+        app = AppKit.NSRunningApplication.runningApplicationWithProcessIdentifier_(window.get("kCGWindowOwnerPID", -1))
+        asks = SECURITY_AGENTS.get(app.bundleIdentifier() if app is not None else None)
+        if asks is not None:
+            return asks
+    return None
+
+
 def focused_field() -> Field | None:
     system = AS.AXUIElementCreateSystemWide()
     element = _ax_attr(system, AS.kAXFocusedUIElementAttribute)

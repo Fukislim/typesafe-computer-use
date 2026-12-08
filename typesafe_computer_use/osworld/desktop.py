@@ -258,6 +258,9 @@ class OSWorldDesktop:
     def recognize_text(self, image: Image.Image) -> list[OcrLine]:
         return self._recognize(image)
 
+    def security_prompt(self) -> str | None:
+        return None
+
     def focused_field(self) -> Field | None:
         return a11y.focused_field(self._now())
 

@@ -29,6 +29,7 @@ def desktop(front: str, asked: list[str], parallel: bool = False) -> SimpleNames
         frontmost_app_and_pid=lambda: (front, 7),
         frontmost_window_bounds=lambda pid: (0.0, 0.0, 100.0, 80.0),
         focused_field=lambda: None,
+        security_prompt=lambda: None,
         browser_url=browser_url,
         menu_items=lambda pid: [],
         app_windows=lambda pid: [],
@@ -152,3 +153,13 @@ def test_the_text_is_read_while_the_app_is_walked_where_the_desktop_allows_it(mo
         perception.perceive(Screen(Image.new("RGB", (40, 30)), 1.0, "TextEdit", None, None, pid=7), 50, "goal", timing)
     assert flight.most == most
     assert {"ocr", "ax"} <= timing.keys()
+
+
+def test_a_security_prompt_on_screen_is_on_the_capture(tmp_path):
+    fake = desktop("Finder", [])
+    fake.security_prompt = lambda: "a Gatekeeper prompt"
+    with using(fake):
+        assert capture(browser="Google Chrome").prompt == "a Gatekeeper prompt"
+        saved = tmp_path / "step.png"
+        Image.new("RGB", (100, 80)).save(saved)
+        assert capture(saved, app="Finder", url="", browser="Google Chrome").prompt is None

@@ -431,6 +431,7 @@ def test_capture_starts_the_read_before_it_asks_which_window_it_shows(monkeypatc
     monkeypatch.setattr(desktop, "frontmost_app_and_pid", lambda: ("Google Chrome", 7))
     monkeypatch.setattr(desktop, "frontmost_window_bounds", lambda pid: events.append("window") or (0.0, 0.0, 1024.0, 512.0))
     monkeypatch.setattr(desktop, "focused_field", lambda: None)
+    monkeypatch.setattr(desktop, "security_prompt", lambda: None)
     monkeypatch.setattr(desktop, "browser_url", lambda browser: None)
     monkeypatch.setattr(desktop, "menu_items", lambda pid: [])
     monkeypatch.setattr(desktop, "app_windows", lambda pid: [])
