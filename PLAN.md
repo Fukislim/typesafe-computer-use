@@ -177,6 +177,7 @@ The Linux X11 adapter (`linux.py`, docs/linux.md) is done, and the sandbox image
     only. Left out: the open and quit shortcuts (they bypassed the policy), OpenAI transcription
     (audio would leave the Mac), notifications and the saved audio clip.
   - `pr/18`: split into rebased pull requests per feature; its new actions go through `Policy`.
+    The chat classifier is ported as the `chat` decider (`Chat`, `CLICKER_DECIDER=chat`).
 
 ## Open decisions
 
@@ -240,7 +241,8 @@ Windows machine.
 Kept on `origin` for reuse; each needs the change named before it can land.
 
 - `pr/18`: providers, a macOS window with dictation, six new actions. 7,648 lines in one change on
-  a September base; split into rebased pull requests. Multi-display landed as #65.
+  a September base; split into rebased pull requests. Multi-display landed as #65; the chat
+  classifier as the `chat` decider.
 - `pr/63`: a writer through agent CLIs. A web page's text reaches the prompt and the reply is
   typed, so `opencode run` (shell tool on) and Codex `read-only` (reads local files) allow prompt
   injection. Needs every tool off for every CLI. Claude Code with `--tools ""` is fine.

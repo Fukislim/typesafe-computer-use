@@ -11,6 +11,7 @@ knows which one is in use.
 | `liquid` | Liquid AI's hosted d1 (`d1.2` by default) | `LIQUID_API_KEY` |
 | `systemone` | any `/v1/systemone` server: llama.cpp serving d1 or Laya, `kev.serve` for Kev | `CLICKER_DECIDER_BASE_URL` |
 | `letters` | an open chat model served by llama.cpp's `llama-server`, read from its answer letters' probabilities (JevK5, Qwen) | `CLICKER_DECIDER_BASE_URL` (default `http://127.0.0.1:8080`), `CLICKER_DECIDER_TEMPERATURE` |
+| `chat` | any chat model the writer reaches (Anthropic, an OpenAI-compatible server, the `claude` command), asked through a JSON schema | the writer's settings ([writer endpoints](writer-endpoints.md)); the model is `CLICKER_DECIDER_MODEL`, else the writer's own |
 
 Shared settings:
 
@@ -37,6 +38,29 @@ CLICKER_DECIDER=systemone CLICKER_DECIDER_BASE_URL=http://127.0.0.1:9931 uv run 
 llama-server --hf-repo alibiserikbay/JevK5-GGUF --hf-file jevk5-4b-v0.3-Q8_0.gguf -c 8192 -ngl 99
 CLICKER_DECIDER=letters CLICKER_DECIDER_TEMPERATURE=1.22 CLICKER_DECIDER_MAX_OPTIONS=16 uv run clicker "..."
 ```
+
+## Any chat model
+
+`chat` sends each request as one message to the writer's endpoint, with a JSON schema that
+limits each question's pick to its own labels. The model names its pick, its confidence in it, and
+the other labels it weighed with a probability each. The pick's probability is that confidence;
+the others share what is left. The state is screen text, so the reply is checked like any
+untrusted input: a pick outside the labels or a number that is no probability fails the request
+with `DeciderError`, and a weighed label that was not offered is dropped.
+
+Its confidence is the model's own opinion of itself, not a calibrated probability. Its
+`min_confidence` is 0.7, a starting guess rather than a fit: run the decision evals and set
+`CLICKER_MIN_CONFIDENCE` to the threshold they fit for that model. Every decision is a chat
+request, slower and dearer than jev.
+
+```
+# gemma3:4b on Ollama's OpenAI-compatible API
+CLICKER_DECIDER=chat CLICKER_DECIDER_MODEL=gemma3:4b \
+  CLICKER_WRITER_API=openai CLICKER_WRITER_BASE_URL=http://127.0.0.1:11434/v1 uv run clicker "..."
+```
+
+In a program, hand it a writer: `Chat(make_writer(settings))`, with `model=` to ask another model
+than the writer's.
 
 ## More options than a model takes
 

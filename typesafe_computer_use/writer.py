@@ -7,7 +7,7 @@ import io
 import json
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import urlparse
@@ -92,23 +92,28 @@ def make_writer(settings: WriterSettings | None = None, api_key: str | None = No
     return ConfiguredWriter(require("anthropic").Anthropic(api_key=api_key), settings)
 
 
-def writer_from_env() -> ConfiguredWriter | None:
-    """The command line's writer, from the CLICKER_WRITER_* variables.
+def writer_from_env(env: Mapping[str, str] | None = None) -> ConfiguredWriter | None:
+    """The command line's writer, from the CLICKER_WRITER_* variables (`env`, or the process's).
 
     A key only ever goes to the endpoint it belongs to. CLICKER_WRITER_BASE_URL is paired with
     CLICKER_WRITER_API_KEY, or with a placeholder when that is unset. Otherwise the SDK reads the
     ANTHROPIC_* key, token, and base URL as it always does.
     """
-    settings = WriterSettings.from_env()
+    env = os.environ if env is None else env
+    settings = WriterSettings.from_env(env)
     if settings.api == "claude-code":
         return make_writer(settings)
     if settings.api == "openai" or settings.base_url:
         if settings.api == "openai" and not settings.base_url:
             raise ValueError("CLICKER_WRITER_API=openai needs CLICKER_WRITER_BASE_URL, such as http://localhost:1234/v1")
-        return make_writer(settings, os.environ.get("CLICKER_WRITER_API_KEY"))
-    if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
+        return make_writer(settings, env.get("CLICKER_WRITER_API_KEY"))
+    if not (env.get("ANTHROPIC_API_KEY") or env.get("ANTHROPIC_AUTH_TOKEN")):
         return None
-    client = require("anthropic").Anthropic()
+    client = require("anthropic").Anthropic(
+        api_key=env.get("ANTHROPIC_API_KEY") or None,
+        auth_token=env.get("ANTHROPIC_AUTH_TOKEN") or None,
+        base_url=env.get("ANTHROPIC_BASE_URL") or None,
+    )
     if client.api_key or client.auth_token:
         return ConfiguredWriter(client, settings)
     return None
@@ -138,6 +143,34 @@ def _structured(
     content: list[dict] = [{"type": "text", "text": json.dumps(packet)}]
     if image is not None:
         content.insert(0, _image_block(image))
+    data, _ = ask_json(
+        writer,
+        model=settings.answer_model if answering else settings.model,
+        system=system,
+        content=content,
+        schema=schema,
+        max_tokens=max_tokens,
+        effort=settings.answer_reasoning if answering else settings.reasoning,
+    )
+    return checked(data, properties)
+
+
+def ask_json(
+    writer: Writer,
+    *,
+    model: str,
+    system: str,
+    content: list[dict],
+    schema: dict,
+    max_tokens: int,
+    effort: str | None = None,
+) -> tuple[dict, Any]:
+    """One JSON object from `model` matching `schema`, with the usage its reply reported.
+
+    A request that failed, or a reply with no JSON object in it, raises `WriterError`. The object
+    is not checked against the schema; that is the caller's to do.
+    """
+    settings = settings_of(writer)
     extra: dict = {}
     if settings.custom:
         # Anthropic enforces output_config. Another endpoint may ignore it without a word, so the
@@ -146,14 +179,12 @@ def _structured(
         # Another endpoint may think by default, out of the same max_tokens: a 200-token call then
         # comes back with no text at all. Anthropic thinks only when asked.
         extra["thinking"] = {"type": "disabled"}
-    if settings.api == "openai":
+    if settings.api == "openai" and effort:
         # An OpenAI model reasons by default, out of max_tokens too; the effort is its own setting.
-        effort = settings.answer_reasoning if answering else settings.reasoning
-        if effort:
-            extra["reasoning"] = effort
+        extra["reasoning"] = effort
     try:
         response = writer.messages.create(
-            model=settings.answer_model if answering else settings.model,
+            model=model,
             max_tokens=max_tokens,
             system=system,
             messages=[{"role": "user", "content": content}],
@@ -164,7 +195,8 @@ def _structured(
         if not _api_error(e):
             raise
         raise WriterError(f"the request failed: {e}") from e
-    return checked(parse_json("".join(b.text for b in response.content if b.type == "text")), properties)
+    text = "".join(b.text for b in response.content if b.type == "text")
+    return parse_json(text), getattr(response, "usage", None)
 
 
 def _api_error(error: Exception) -> bool:

@@ -12,17 +12,19 @@ from collections.abc import Mapping
 from dataclasses import replace
 from importlib.metadata import EntryPoint, entry_points
 
+from . import chat
 from .config import MAX_OPTIONS
 from .decider import Decider, Profile, SystemOne
 from .knockout import Knockout
 from .letters import Letters
+from .writer import writer_from_env
 
 TYPESAFE_BASE_URL = "https://api.typesafe.ai"
 TYPESAFE_MODEL = "jev-latest"
 LIQUID_BASE_URL = "https://api.liquid.ai/decisions"
 LIQUID_MODEL = "d1.2"
 LETTERS_BASE_URL = "http://127.0.0.1:8080"
-KINDS = ("typesafe", "liquid", "systemone", "letters")
+KINDS = ("typesafe", "liquid", "systemone", "letters", "chat")
 GROUP = "clicker.deciders"
 
 
@@ -57,6 +59,18 @@ def from_env(env: Mapping[str, str] | None = None) -> Decider:
         decider = Letters(
             base_url or LETTERS_BASE_URL, _number(get, "CLICKER_DECIDER_TEMPERATURE", 1.0), Profile(model or "letters", 16)
         )
+    elif kind == "chat":
+        try:
+            writer = writer_from_env(env)
+        except ValueError as e:
+            raise ConfigError(str(e)) from e
+        if writer is None:
+            raise ConfigError(
+                "CLICKER_DECIDER=chat asks the writer's endpoint: set ANTHROPIC_API_KEY, CLICKER_WRITER_BASE_URL "
+                "or CLICKER_WRITER_API=claude-code (export it or put it in .env)"
+            )
+        name = model or writer.settings.model
+        decider = chat.Chat(writer, model, Profile(name, min_confidence=chat.MIN_CONFIDENCE))
     elif kind in (found := plugins()):
         decider = found[kind].load()(env)
     else:

@@ -8,6 +8,9 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Added
 
+- `Chat` and `CLICKER_DECIDER=chat`: a decision model from any chat model the writer reaches,
+  through a JSON schema of each question's labels. Its confidence is the model's own opinion, so
+  `min_confidence` starts at 0.7 until the decision evals fit one.
 - The engine as a library: `Session` and `Result`, a typed event stream (`Message`, `Decided`,
   `Acted`, `HandedOff`, `Stopped`) instead of printing, lazy exports, `py.typed`, and
   docs/library.md with three examples.
