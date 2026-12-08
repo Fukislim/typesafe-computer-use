@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -33,6 +34,8 @@ REOCR_FRACTION = 0.6  # above this share of changed tiles, reading the whole reg
 MAX_REOCR_RECTS = 4  # past this, the per-call overhead outweighs the pixels another rectangle saves
 BLANK_INSET_PX = 4  # how far in from a control's edge its inside is read, past a neighbour's border
 BLANK_RANGE = 12  # 8-bit gray spread at or below which a patch is one flat color
+
+Namer = Callable[[Screen, list[AxNode]], list[AxNode]]  # unlabelled controls in, the ones it could name out
 
 
 def capture(
@@ -98,6 +101,7 @@ def perceive(
     goal: str,
     timing: dict[str, float] | None = None,
     cache: OcrCache | None = None,
+    namer: Namer | None = None,
 ) -> list[Item]:
     """Everything worth clicking on this screen: OCR text blocks, plus the app's own controls.
 
@@ -111,16 +115,24 @@ def perceive(
 
     A `cache` carries the previous capture's OCR, so only the tiles that changed are read again.
     Pass None to read the whole region every time, which is what a replay and an inspection do.
+
+    A `namer` is handed the drawn controls that have neither a label nor any text OCR read on
+    them, and the ones it names join the rest as ordinary controls. Without one they are never
+    looked for.
     """
     with phase(timing, "ocr"):
         blocks = ocr(screen, budget, goal, cache, timing)
     with phase(timing, "ax"):
-        nodes, hidden = ax_nodes(screen, budget)
+        nodes, hidden, nameless = ax_nodes(screen, budget, nameless=namer is not None)
         gray = screen.image.convert("L")
         blank = [node for node in nodes if not drawn(gray, node, screen.scale)]
         nodes = [node for node in nodes if node not in blank]
         hidden = hidden + blank
-        controls = to_ax_items(nodes, screen.scale)
+        unread = [n for n in nameless if drawn(gray, n, screen.scale) and not reads_text(n, blocks, screen.scale)]
+    if namer is not None and unread:
+        with phase(timing, "icons"):
+            nodes = nodes + namer(screen, unread)[: max(0, budget - len(nodes))]
+    controls = to_ax_items(nodes, screen.scale)
     clicked = {origin for origin, node in enumerate(nodes) if not node.pressable}
     places = [node.url for node in nodes]
     merged = merge_with_origins([block for block in blocks if not in_field(block, screen)], controls, budget, clicked, places)
@@ -586,20 +598,31 @@ def merge_reocr(previous: list[Line], fresh: list[Line], rects: list[Box]) -> li
     return [ln for ln in previous if not any(boxes_intersect(ln[2], rect) for rect in rects)] + list(fresh)
 
 
-def ax_nodes(screen: Screen, budget: int) -> tuple[list[AxNode], list[AxNode]]:
-    """The frontmost app's labelled controls, in screen points, and the off-screen ones it still exposes.
+def ax_nodes(screen: Screen, budget: int, nameless: bool = False) -> tuple[list[AxNode], list[AxNode], list[AxNode]]:
+    """The frontmost app's labelled controls, in screen points, the off-screen ones it still exposes,
+    and, with `nameless`, its visible icon controls that carry no label at all.
 
     Icon-only buttons are invisible to OCR and live only here. Accessibility is best effort:
     a missing pid, a refusing app, or a raising bridge all mean OCR carries the step alone.
     """
     if screen.pid is None:
-        return [], []
+        return [], [], []
     width_pt, height_pt = screen.size_pt
+    asked = {"nameless": True} if nameless else {}  # an adapter written before the flag still serves without it
     try:
-        nodes, hidden, _capped = desktop.actionable_elements(screen.pid, width_pt, height_pt)
+        nodes, hidden, _capped = desktop.actionable_elements(screen.pid, width_pt, height_pt, **asked)
     except Exception:
-        return [], []
-    return [node for node in nodes[:budget] if node.label], [node for node in hidden if node.label]
+        return [], [], []
+    unlabelled = [node for node in nodes if not node.label] if nameless else []
+    return [node for node in nodes if node.label][:budget], [node for node in hidden if node.label], unlabelled
+
+
+def reads_text(node: AxNode, blocks: list[Item], scale: float) -> bool:
+    """Whether OCR read a word on the control: then that text already offers it, and needs no name.
+    A symbol is no word; it is the icon itself (see `is_icon`)."""
+    x1, y1, x2, y2 = node.x * scale, node.y * scale, (node.x + node.w) * scale, (node.y + node.h) * scale
+    words = [block.center for block in blocks if any(ch.isalnum() for ch in block.text)]
+    return any(x1 <= cx <= x2 and y1 <= cy <= y2 for cx, cy in words)
 
 
 def drawn(image: Image.Image, node: AxNode, scale: float) -> bool:

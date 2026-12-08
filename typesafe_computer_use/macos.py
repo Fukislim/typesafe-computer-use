@@ -579,9 +579,12 @@ def _ax_actions(element) -> list[str]:
     return [str(n) for n in names] if err == 0 and names else []
 
 
-def actionable_elements(pid: int, display_w_pt: float, display_h_pt: float) -> tuple[list[AxNode], list[AxNode], bool]:
+def actionable_elements(
+    pid: int, display_w_pt: float, display_h_pt: float, nameless: bool = False
+) -> tuple[list[AxNode], list[AxNode], bool]:
     """Labelled controls of one process: the on-screen ones in points, the pressable off-screen ones,
-    and whether a cap cut the walk short."""
+    and whether a cap cut the walk short. With `nameless`, the unlabelled icon controls too (see
+    `walk_actionable`)."""
     app = AS.AXUIElementCreateApplication(pid)
     AS.AXUIElementSetMessagingTimeout(app, AX_MESSAGE_TIMEOUT)
     ox, oy = _origin()
@@ -603,7 +606,7 @@ def actionable_elements(pid: int, display_w_pt: float, display_h_pt: float) -> t
         def children(element):
             return roots if element is app else _ax_children(element)
 
-    found, offscreen, capped = walk_actionable(app, children, attrs, _ax_actions, display_w_pt, display_h_pt)
+    found, offscreen, capped = walk_actionable(app, children, attrs, _ax_actions, display_w_pt, display_h_pt, nameless=nameless)
     return [_with_url(node) for node in found], offscreen, capped
 
 

@@ -409,9 +409,12 @@ def focused_field() -> Field | None:
     )
 
 
-def actionable_elements(pid: int, display_w_pt: float, display_h_pt: float) -> tuple[list[AxNode], list[AxNode], bool]:
-    """Labelled controls of the frontmost app's active window, and its pressable off-screen ones.
-    Nothing without AT-SPI, or when the app exposes no tree."""
+def actionable_elements(
+    pid: int, display_w_pt: float, display_h_pt: float, nameless: bool = False
+) -> tuple[list[AxNode], list[AxNode], bool]:
+    """Labelled controls of the frontmost app's active window, and its pressable off-screen ones;
+    with `nameless`, the unlabelled icon controls too. Nothing without AT-SPI, or when the app
+    exposes no tree."""
     api = _atspi()
     app = _app_of(api, pid) if api is not None else None
     if api is None or app is None:
@@ -425,6 +428,7 @@ def actionable_elements(pid: int, display_w_pt: float, display_h_pt: float) -> t
         functools.partial(_actions, api),
         display_w_pt,
         display_h_pt,
+        nameless=nameless,
     )
 
 

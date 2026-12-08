@@ -242,7 +242,9 @@ def _actions(element: ET.Element) -> list[str]:
     return [AX_PRESS] if clicks(element) else []
 
 
-def walk(app: ET.Element | None, display_w: float, display_h: float) -> tuple[list[AxNode], list[AxNode], bool]:
+def walk(
+    app: ET.Element | None, display_w: float, display_h: float, nameless: bool = False
+) -> tuple[list[AxNode], list[AxNode], bool]:
     """Labelled on-screen controls under `app`, in the shape `Desktop.actionable_elements` returns.
 
     A control is a node with a control role, or one that answers a click, as a Mac walk keeps
@@ -252,7 +254,9 @@ def walk(app: ET.Element | None, display_w: float, display_h: float) -> tuple[li
     """
     if app is None:
         return [], [], False
-    found, _offscreen, capped = walk_actionable(app, list, _attrs, _actions, display_w, display_h, offscreen_cap=0)
+    found, _offscreen, capped = walk_actionable(
+        app, list, _attrs, _actions, display_w, display_h, offscreen_cap=0, nameless=nameless
+    )
     return covered([replace(node, ref=None, pressable=False) for node in found], app), [], capped
 
 

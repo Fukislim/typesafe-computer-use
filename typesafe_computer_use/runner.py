@@ -14,12 +14,13 @@ from .config import DEFAULT_DELAY, DEFAULT_HANDOFFS, DEFAULT_MIN_CONFIDENCE, DEF
 from .decide import TARGETS, Decision, decide, offscreen_records
 from .decider import Decider
 from .events import Acted, Decided, HandedOff, Stopped, Subscriber, ignore
+from .labels import IconNames
 from .models import Abort, Guidance, Item, Screen, Signature, same_screen, signature
-from .perception import OcrCache, capture, perceive
+from .perception import Namer, OcrCache, capture, perceive
 from .platform_adapter import desktop
 from .report import Log, annotate, ax_count, render_payload, top
 from .timing import format_timing, phase, summarize
-from .writer import Answer, WriterError, compose_answer
+from .writer import Answer, WriterError, compose_answer, settings_of
 
 # Two ways a run stalls, both read off the screen rather than off the history line, because an
 # action's description says what was attempted and only the next capture says what came of it.
@@ -95,6 +96,7 @@ class RunState:
     guidance: Guidance = field(default_factory=Guidance)  # the writer's focus and the user's replies, as they stand
     handoffs: list[Handoff] = field(default_factory=list)
     calls: Calls = field(default_factory=Calls)  # requests to each model, over the whole run
+    icons: IconNames = field(default_factory=IconNames)  # the names given to unlabelled icons, per layout
 
 
 def run(
@@ -114,6 +116,8 @@ def run(
     try:
         log(f"decision model: {decider.profile.name}, stops below confidence {cfg.min_confidence}")
         ctx = metered(ctx_factory(decider, state.history), state.calls)
+        if ctx.name_icons and icon_namer(ctx, state) is None:
+            log("icon naming is off: it needs a writer that reads images")
         if ctx.policy.max_steps is not None:
             cfg = replace(cfg, steps=min(cfg.steps, ctx.policy.max_steps))
         deadline = None if ctx.policy.max_seconds is None else started + ctx.policy.max_seconds
@@ -172,6 +176,14 @@ def metered(ctx: Context, calls: Calls) -> Context:
         decider=MeteredClassifier(ctx.decider, calls),
         writer=MeteredWriter(ctx.writer, calls) if ctx.writer is not None else None,
     )
+
+
+def icon_namer(ctx: Context, state: RunState) -> Namer | None:
+    """The run's icon names bound to its writer, when the host turned naming on and the writer reads images."""
+    writer = ctx.writer
+    if not ctx.name_icons or writer is None or not settings_of(writer).vision:
+        return None
+    return lambda screen, nodes: state.icons.name(writer, screen, nodes)
 
 
 def hand_off(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log) -> bool:
@@ -310,12 +322,15 @@ def run_step(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
     cache = None if cfg.replay else state.ocr_cache
     with phase(timing, "capture"):
         screen = capture(cfg.image, cfg.app, cfg.url, ctx.browser, timing, ahead=cache if cfg.read_ahead else None)
-    items = perceive(screen, MAX_OPTIONS, cfg.goal, timing, cache)
+    items = perceive(screen, MAX_OPTIONS, cfg.goal, timing, cache, icon_namer(ctx, state))
     state.view = (screen, items)
+    prefix = cfg.out / f"step-{step:03d}"  # three digits, so a run of 100 steps still lists in order
+    for asked in state.icons.take():
+        asked.image.save(prefix.with_name(prefix.name + "-icons.png"))
+        prefix.with_name(prefix.name + "-icons.json").write_text(json.dumps(asked.record(), indent=2), encoding="utf-8")
     if not screen_moved(state, screen, items, log):
         return False
     tried = tried_here(state)
-    prefix = cfg.out / f"step-{step:03d}"  # three digits, so a run of 100 steps still lists in order
     screen.image.save(prefix.with_name(prefix.name + "-raw.png"))
     prefix.with_name(prefix.name + "-payload.txt").write_text(
         render_payload(cfg.goal, screen, items, state.history, ctx.browser, ctx.email, tried, ctx.guidance), encoding="utf-8"

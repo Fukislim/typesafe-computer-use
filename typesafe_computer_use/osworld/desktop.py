@@ -258,8 +258,10 @@ class OSWorldDesktop:
     def focused_field(self) -> Field | None:
         return a11y.focused_field(self._now())
 
-    def actionable_elements(self, pid: int, display_w_pt: float, display_h_pt: float) -> tuple[list[AxNode], list[AxNode], bool]:
-        return a11y.walk(a11y.active_app(self._now()), display_w_pt, display_h_pt)
+    def actionable_elements(
+        self, pid: int, display_w_pt: float, display_h_pt: float, nameless: bool = False
+    ) -> tuple[list[AxNode], list[AxNode], bool]:
+        return a11y.walk(a11y.active_app(self._now()), display_w_pt, display_h_pt, nameless)
 
     # ----- acting on an element: nothing in the VM can be ------------------------------------
 
