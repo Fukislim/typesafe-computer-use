@@ -148,11 +148,17 @@ The `clicker.deciders` entry-point group and `testing.conformance` for decision 
 
 ### Phase 9. Release engineering
 
-- Rename, see open decision 1. Do it before the first PyPI release, because a published name
-  cannot be taken back.
-- PyPI through trusted publishing from a tagged commit, SemVer, `CHANGELOG.md`, a written
-  deprecation policy, `SECURITY.md` with a private reporting address.
-- The eval tables published as a page, regenerated from `evals/results/`.
+`CHANGELOG.md`, the deprecation policy and release steps (CONTRIBUTING.md), `SECURITY.md` with
+GitHub's private vulnerability reporting (enabled), and the tag-triggered trusted-publishing
+workflow are done. Left:
+
+- Rename, see open decision 1, before the first PyPI release: a published name cannot be taken
+  back. On 2026-12-08 PyPI had no project named `typesafe-computer-use`, `clicker-agent`,
+  `closedlist` or `screenpick`; `clicker` is taken. A trademark check is still needed.
+- The maintainer creates the `pypi` environment and the PyPI trusted publisher (TEARDOWN.md),
+  then tags `v0.3.0` on `main`.
+- The eval page is `evals/results/README.md`, written by `clicker-eval report`; link it from
+  the README once the Phase 3 results land.
 - Before 1.0: the writer's model names and endpoint options move from `CLICKER_WRITER_*`
   variables onto the writer object, so the library reads no environment at all.
 - 1.0 when: the public API has gone one minor release without a breaking change, one open model
