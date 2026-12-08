@@ -176,15 +176,17 @@ The Linux X11 adapter (`linux.py`, docs/linux.md) is done, and the sandbox image
   - `pr/64`: ported as `clicker-listen` on `Session` and the policy flags, speech on the device
     only. Left out: the open and quit shortcuts (they bypassed the policy), OpenAI transcription
     (audio would leave the Mac), notifications and the saved audio clip.
-  - `pr/18`: the six actions are ported (`open_app`, `press_menu`, `focus_window`, `press_key`,
-    `double_click_item`, `right_click_item`), through `Policy`, and the chat classifier as the
-    `chat` decider (`Chat`, `CLICKER_DECIDER=chat`). What remains is the GUI window, dictation,
-    the providers catalog, clipboard sharing and `LiveGoal`. Icon naming is ported as
-    `name_icons`; open: try it on a real app with unlabelled icons (Spotify) against a run
-    without it. Open: measure the six on
-    OSWorld against the run before them, since every request now carries `press_key` and its key
-    question (about 1.2 KB, some 300 tokens) and double and right clicks whenever there are items;
-    drop or gate whichever splits the vote.
+  - `pr/18`: done. Ported: the six actions (#102), the chat classifier as the `chat` decider,
+    and icon naming as `name_icons`. Not ported, by decision (2026-12-08):
+    - the GUI window, its dictation and `LiveGoal`: a host app belongs on top of the library, and
+      `clicker-listen` is the voice front door;
+    - the providers catalog: `WriterSettings` and `CLICKER_WRITER_API` cover every endpoint;
+    - clipboard sharing: it sends what may be a copied password to the decision model, and
+      nothing needs it yet.
+    Open: try `name_icons` on a real app with unlabelled icons (Spotify) against a run without
+    it, and measure the six actions on OSWorld against the run before them, since every request
+    now carries `press_key` and its key question (about 1.2 KB, some 300 tokens) and double and
+    right clicks whenever there are items; drop or gate whichever splits the vote.
 
 ## Open decisions
 
@@ -247,9 +249,6 @@ Windows machine.
 
 Kept on `origin` for reuse; each needs the change named before it can land.
 
-- `pr/18`: providers, a macOS window with dictation, clipboard sharing, `LiveGoal`.
-  A September base; split into rebased pull requests. Multi-display landed as #65, the six new
-  actions as #102, the chat classifier as the `chat` decider and icon naming as `name_icons`.
 - `pr/63`: a writer through agent CLIs. A web page's text reaches the prompt and the reply is
   typed, so `opencode run` (shell tool on) and Codex `read-only` (reads local files) allow prompt
   injection. Needs every tool off for every CLI. Claude Code with `--tools ""` is fine.
