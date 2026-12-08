@@ -36,6 +36,10 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 - `anthropic` and `openai` are optional extras; the core installs neither.
 - `Writer` is a Protocol: any client with `messages.create` the Anthropic way.
+- The library reads no environment. `WriterSettings` holds the writer's API, endpoint, models,
+  vision and reasoning; `make_writer(settings, api_key=)` builds a writer from it. The commands
+  read `CLICKER_WRITER_*` through `writer_from_env()`; a host that called `make_writer()` for
+  that calls `writer_from_env()` instead.
 - The simulated computer and the machine guard moved from `tests/` to
   `typesafe_computer_use.testing`.
 - The browser loop's `verbose` flag is replaced by `on_event`.
