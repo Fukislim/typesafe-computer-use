@@ -75,6 +75,8 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Fixed
 
+- The browser loop without a writer stops where its stop rule says. A low-confidence or stuck
+  step whose action changed the page went on to the next step, up to the step limit.
 - Typed text and pressed keys on macOS carry only their own modifiers. A key event posted without
   flags took on whatever the user held, so holding Option (to stop a run) could turn a typed "1"
   into a window manager's Option-1.
