@@ -213,10 +213,11 @@ def frontmost_pid() -> int:
     return int(osascript('tell application "System Events" to get unix id of first application process whose frontmost is true'))
 
 
-def _launch(app: str) -> bool:
-    """`open -a`: start an app, or bring it forward, by the name the Finder shows. The name is an
-    argument, never spliced into a script, since app names come off the disk."""
-    return subprocess.run(["open", "-a", app], capture_output=True, check=False).returncode == 0
+def _launch(app: str, *documents: str) -> bool:
+    """`open -a`: start an app, or bring it forward, by the name the Finder shows, opening any
+    `documents` in it. Each is an argument, never spliced into a script, since app names come off
+    the disk and URLs from the writer."""
+    return subprocess.run(["open", "-a", app, *documents], capture_output=True, check=False).returncode == 0
 
 
 def applescript_string(value: str) -> str:
@@ -260,8 +261,7 @@ def switch_to(key: str, timeout: float = 3.0) -> bool:
 
 def open_url(browser: str, url: str) -> bool:
     check_abort()
-    osascript(f'tell application "{browser}" to open location "{url}"')
-    return activate(browser)
+    return _launch(browser, url) and activate(browser)
 
 
 def browser_url(browser: str) -> str | None:
