@@ -135,7 +135,8 @@ def _modifier_key(code: int, flag: object, down: bool):
 
 
 def press(key: str, command: bool = False, shift: bool = False) -> None:
-    """Press a key, holding Command and Shift when asked.
+    """Press a key, holding Command and Shift when asked and no other modifier, also not one held on
+    the keyboard.
 
     A modifier's own key carries no flag of its own; without a key-down for it, the system keeps
     the modifier held after this press and every later key and click arrives with it. Each one
@@ -148,8 +149,7 @@ def press(key: str, command: bool = False, shift: bool = False) -> None:
 
     def event(down: bool):
         e = Quartz.CGEventCreateKeyboardEvent(None, code, down)
-        if flags:
-            Quartz.CGEventSetFlags(e, reduce(operator.or_, flags))
+        Quartz.CGEventSetFlags(e, reduce(operator.or_, flags) if flags else 0)
         return e
 
     with ExitStack() as release:
@@ -162,6 +162,7 @@ def press(key: str, command: bool = False, shift: bool = False) -> None:
 def _unicode_key(ch: str, down: bool):
     event = Quartz.CGEventCreateKeyboardEvent(None, 0, down)
     Quartz.CGEventKeyboardSetUnicodeString(event, len(ch), ch)
+    Quartz.CGEventSetFlags(event, 0)
     return event
 
 

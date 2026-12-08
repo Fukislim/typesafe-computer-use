@@ -73,6 +73,9 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Fixed
 
+- Typed text and pressed keys on macOS carry only their own modifiers. A key event posted without
+  flags took on whatever the user held, so holding Option (to stop a run) could turn a typed "1"
+  into a window manager's Option-1.
 - The browser's address is read only while the browser is in front: before, every step asked
   the browser through AppleScript, which could start it, and the policy judged a click in another
   app against the browser's page.

@@ -295,7 +295,9 @@ The rest need a person at this Mac and get the maintainer's approval first (AGEN
    prompt; the same command then prints `None`.
 10. Under AeroSpace (tiling, with JankyBorders): a run that uses `focus_window` on a window parked
     on another workspace brings that workspace up, and the next capture reads the tiled window,
-    not the bottom-right corner where AeroSpace parks hidden ones.
+    not the bottom-right corner where AeroSpace parks hidden ones. And holding Option while a
+    run types "123" into TextEdit types 123 and switches no workspace (AeroSpace binds Option-1
+    to 9).
 
 Windows (click, type non-ASCII, scroll, back, open URL; a missed cursor is refused) needs a
 Windows machine.
