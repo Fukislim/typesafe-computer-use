@@ -37,6 +37,11 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 - `--ocr rapidocr` for `clicker` and `clicker-inspect`.
 - Windows: the `switch_app` action and Store-app controls in the accessibility walk.
 - A window on a second display is captured and read on that display.
+- Six actions, each offered only when it has a target this step: `open_app` (macOS), `press_menu`
+  (macOS), `focus_window` (macOS), `press_key`, `double_click_item` and `right_click_item`. Each
+  goes through `Policy`; `open_app` is judged by the app it opens. Paste is never offered into a
+  credential field, and the Apple menu, destructive, AutoFill and password commands never from a
+  menu. Decision set v0 is regenerated, since every request now carries them.
 - `ty` type checking in `make check` and CI; a Makefile as the single entry point.
 
 ### Changed
@@ -49,6 +54,9 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
   that calls `writer_from_env()` instead.
 - The simulated computer and the machine guard moved from `tests/` to
   `typesafe_computer_use.testing`.
+- The simulated computer names a brought-forward app: `activate:<app>`, where it said `activate`.
+- On macOS an app is brought forward with `open -a`, its name an argument rather than part of an
+  AppleScript string.
 - The browser loop's `verbose` flag is replaced by `on_event`.
 - The repository is an independent fork of awlevin/typesafe-computer-use.
 

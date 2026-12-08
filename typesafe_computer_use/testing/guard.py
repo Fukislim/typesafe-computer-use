@@ -1,6 +1,6 @@
 """Keep code under test off the real machine: every call that would move the pointer, press a key,
 run AppleScript, capture the screen, listen to the microphone or the keyboard, speak, open a file,
-start a process or reach another app refuses.
+start or raise an app or a window, start a process or reach another app refuses.
 
 The test suite installs it around every test; the loop eval installs it around every simulated
 run, so a seam the simulation forgot to replace fails instead of taking over the computer.
@@ -75,7 +75,7 @@ def refuse_real_machine(patch: Patcher, *, network: bool = False) -> None:
     """Refuse every call that reaches the computer. With `network` false, sockets also reach only
     this machine's loopback address."""
     if macos := _adapter("macos"):
-        for name in ("_post", "osascript", "screenshot", "open_path"):
+        for name in ("_post", "osascript", "screenshot", "open_path", "_launch", "raise_window", "_running_apps"):
             patch.setattr(macos, name, refuse(f"macos.{name}"))
         patch.setattr(macos, "mouse_location", lambda: (500.0, 500.0))
         for name in ("AXUIElementPerformAction", "AXUIElementSetAttributeValue"):
@@ -93,11 +93,12 @@ def refuse_real_machine(patch: Patcher, *, network: bool = False) -> None:
             "ax_press",
             "ax_focus",
             "ax_set_value",
+            "raise_window",
         ):
             patch.setattr(windows, name, refuse(f"windows.{name}"))
         patch.setattr(windows, "mouse_location", lambda: (500.0, 500.0))
     if linux := _adapter("linux"):
-        for name in ("xdotool", "xprop", "screenshot", "open_url", "open_path", "_atspi"):
+        for name in ("xdotool", "xprop", "screenshot", "open_url", "open_path", "_atspi", "raise_window"):
             patch.setattr(linux, name, refuse(f"linux.{name}"))
         patch.setattr(linux, "mouse_location", lambda: (500.0, 500.0))
     if voice := _adapter("voice_macos"):

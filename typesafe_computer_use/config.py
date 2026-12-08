@@ -21,6 +21,49 @@ DEFAULT_BROWSER = "Google Chrome"
 ANTHROPIC_HOST = "api.anthropic.com"
 WRITER_APIS = ("anthropic", "openai", "claude-code")
 
+
+@dataclass(frozen=True)
+class Shortcut:
+    """A keystroke press_key sends, named by what it does. The chord is the Mac's; each adapter
+    spells it the way its platform does, Command as Control off the Mac.
+
+    `SHORTCUTS` repeats no fixed action: Back is go_back, a page at a time is scroll_down and
+    scroll_up, and Return and Escape are press_enter and press_escape.
+    """
+
+    key: str
+    description: str
+    command: bool = False
+    shift: bool = False
+
+
+SHORTCUTS: dict[str, Shortcut] = {
+    "save": Shortcut("s", "Save the document.", command=True),
+    "undo": Shortcut("z", "Undo the last change.", command=True),
+    "redo": Shortcut("z", "Redo what was undone.", command=True, shift=True),
+    "copy": Shortcut("c", "Copy the selection.", command=True),
+    "cut": Shortcut("x", "Cut the selection.", command=True),
+    "paste": Shortcut("v", "Paste into the focused field.", command=True),
+    "select_all": Shortcut("a", "Select all in the field or document.", command=True),
+    "find": Shortcut("f", "Open the find bar.", command=True),
+    "new": Shortcut("n", "New document, note, message or window.", command=True),
+    "new_tab": Shortcut("t", "Open a new tab.", command=True),
+    "close": Shortcut("w", "Close the front tab or window.", command=True),
+    "forward": Shortcut("]", "Go forward after going back.", command=True),
+    "reload": Shortcut("r", "Reload the page.", command=True),
+    "next_field": Shortcut("tab", "Tab to the next field."),
+    "previous_field": Shortcut("tab", "Shift-Tab to the previous field.", shift=True),
+    "backspace": Shortcut("delete", "Delete the character before the caret."),
+    "up": Shortcut("up", "Arrow up."),
+    "down": Shortcut("down", "Arrow down."),
+    "left": Shortcut("left", "Arrow left."),
+    "right": Shortcut("right", "Arrow right."),
+    "to_top": Shortcut("up", "Jump to the top.", command=True),
+    "to_bottom": Shortcut("down", "Jump to the bottom.", command=True),
+    "zoom_in": Shortcut("=", "Zoom in.", command=True),
+    "zoom_out": Shortcut("-", "Zoom out.", command=True),
+}
+
 # Sites the classifier can pick by name. Anything else goes through the writer.
 SITES: dict[str, str] = {
     "github": "https://github.com/",

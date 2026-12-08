@@ -39,7 +39,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from ..models import AxNode, Field
+from ..models import AxNode, Field, MenuItem, WindowRef
 from ..platform_adapter import OcrLine
 from . import a11y
 from .tree import Fetched, Later
@@ -56,6 +56,7 @@ WAIT = "WAIT"  # the action OSWorld sleeps on in the VM
 
 # macOS key names, as the loop presses them, onto pyautogui's. The Mac's delete key erases backwards.
 KEYS = {"return": "enter", "escape": "esc", "delete": "backspace"}
+COMMAND_CHORDS = {"[": ("alt", "left"), "]": ("alt", "right"), "up": ("ctrl", "home"), "down": ("ctrl", "end")}
 
 
 class OSWorldDesktop:
@@ -160,17 +161,16 @@ class OSWorldDesktop:
 
     # ----- input -----------------------------------------------------------------------------
 
-    def click_at(self, point: tuple[float, float]) -> None:
+    def click_at(self, point: tuple[float, float], clicks: int = 1, right: bool = False) -> None:
         x, y = point
-        self._do(f"pyautogui.click({round(x)}, {round(y)})")
+        how = (f", clicks={clicks}" if clicks > 1 else "") + (", button='right'" if right else "")
+        self._do(f"pyautogui.click({round(x)}, {round(y)}{how})")
 
-    def press(self, key: str, command: bool = False) -> None:
-        if command and key == "[":
-            self._do("pyautogui.hotkey('alt', 'left')")  # Back, where Command-[ is Back on a Mac
-        elif command:
-            self._do(f"pyautogui.hotkey('ctrl', {KEYS.get(key, key)!r})")
-        else:
-            self._do(f"pyautogui.press({KEYS.get(key, key)!r})")
+    def press(self, key: str, command: bool = False, shift: bool = False) -> None:
+        name = KEYS.get(key, key)
+        keys = COMMAND_CHORDS.get(key, ("ctrl", name)) if command else (name,)
+        keys = ("shift", *keys) if shift else keys
+        self._do(f"pyautogui.hotkey({', '.join(map(repr, keys))})" if len(keys) > 1 else f"pyautogui.press({name!r})")
 
     def type_text(self, text: str) -> None:
         self._do(f"pyautogui.write({text!r}, interval={TYPE_INTERVAL})")
@@ -207,6 +207,21 @@ class OSWorldDesktop:
 
     def switch_to(self, key: str, timeout: float = 3.0) -> bool:
         return False
+
+    def installed_apps(self) -> list[tuple[str, bool]]:
+        """None: only the browser can be brought forward in the VM."""
+        return []
+
+    def app_windows(self, pid: int) -> list[WindowRef]:
+        """None: nothing in the VM can be raised through the tree."""
+        return []
+
+    def raise_window(self, ref) -> bool:
+        return False
+
+    def menu_items(self, pid: int) -> list[MenuItem]:
+        """None: nothing in the VM can be pressed through the tree."""
+        return []
 
     def open_url(self, browser: str, url: str) -> bool:
         """Open `url` in the browser: in the front tab of its raised window when it runs, as the

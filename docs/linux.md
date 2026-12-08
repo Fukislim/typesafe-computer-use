@@ -33,7 +33,9 @@ What differs from macOS:
 - A click reads the cursor back first and refuses to press when it did not get there.
 - Command is Control, and Command-[ (back) is Alt-Left. There is no Accessibility permission to
   grant; `accessibility_trusted` checks that xdotool can reach the display.
-- `switch_app` offers every titled window other than the frontmost one.
+- `switch_app` offers every titled window other than the frontmost one, so `focus_window` and
+  `open_app` are never offered; neither is `press_menu`, since only macOS reads the menu bar.
+  Named keys, double clicks (`click --repeat 2`) and right clicks work.
 - The browser URL is read off an editable field named for the address bar, through AT-SPI.
 
 The [sandbox](sandbox.md) image has all of it: Chromium there shows up in the AT-SPI tree, and

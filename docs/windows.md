@@ -17,6 +17,10 @@ No permission prompt is needed. What differs from macOS:
 - A click reads the cursor back first, and refuses to press, ending the run, when the cursor did
   not reach the target (a UAC prompt or the lock screen has the input).
 - The browser URL is read off the address bar, which Chrome and Edge show without the scheme.
-- Only the primary monitor is captured. Command-[ (back) is Alt-Left.
+- Only the primary monitor is captured. Command-[ and Command-] (back and forward) are Alt-Left
+  and Alt-Right, and Command-Up and Command-Down are Ctrl-Home and Ctrl-End.
+- `switch_app` reaches every open window and starts a few common apps, so `focus_window` and
+  `open_app` are never offered. Neither is `press_menu`: UI Automation lists a menu's commands only
+  once it is open on screen. Named keys, double clicks and right clicks work.
 - When a policy blocks the installed `clicker.exe`, run `uv run python -m typesafe_computer_use`
   with the same arguments, or `... typesafe_computer_use inspect` for `clicker-inspect`.

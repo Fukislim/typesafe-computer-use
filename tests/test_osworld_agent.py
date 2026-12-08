@@ -522,6 +522,30 @@ def test_keys_map_onto_pyautogui():
     ]
 
 
+def test_new_chords_and_clicks_map_onto_pyautogui():
+    desktop = over(obs())
+    desktop.press("z", command=True, shift=True)
+    desktop.press("]", command=True)
+    desktop.press("down", command=True)
+    desktop.press("tab", shift=True)
+    desktop.click_at((10.4, 20.6), clicks=2)
+    desktop.click_at((10.4, 20.6), right=True)
+    (code,) = desktop.actions
+    assert code.splitlines() == [
+        "pyautogui.hotkey('shift', 'ctrl', 'z')",
+        "pyautogui.hotkey('alt', 'right')",
+        "pyautogui.hotkey('ctrl', 'end')",
+        "pyautogui.hotkey('shift', 'tab')",
+        "pyautogui.click(10, 21, clicks=2)",
+        "pyautogui.click(10, 21, button='right')",
+    ]
+
+
+def test_the_vm_offers_no_app_window_or_menu_command():
+    desktop = over(obs())
+    assert desktop.installed_apps() == [] and desktop.app_windows(APP_PID) == [] and desktop.menu_items(APP_PID) == []
+
+
 PREFIX = "import pyautogui; import time; import platform; "  # how OSWorld's prefix starts every action
 
 

@@ -22,15 +22,18 @@ from PIL import Image, ImageGrab
 
 from .ax_walk import AX_PRESS, AxAttrs, Frame, walk_actionable
 from .config import ABORT_CORNER_PX
-from .models import Abort, AxNode, Field, Missed
+from .models import Abort, AxNode, Field, MenuItem, Missed, WindowRef
 from .osworld.a11y import PRESS_ACTIONS, ax_role
 
 EVENT_GAP = 0.04
 CLICK_TOLERANCE_PX = 1
 MIN_WINDOW_SIDE_PT = 50.0
 LINES_PER_NOTCH = 3
-KEYS = {"return": "Return", "tab": "Tab", "escape": "Escape", "a": "a", "delete": "Delete", "left": "Left"}
-COMMAND_CHORDS = {"[": "alt+Left"}
+KEYS = {
+    "return": "Return", "tab": "Tab", "escape": "Escape", "delete": "Delete", "[": "bracketleft",
+    "]": "bracketright", "=": "equal", "-": "minus", "left": "Left", "right": "Right", "up": "Up", "down": "Down",
+}  # fmt: skip
+COMMAND_CHORDS = {"[": "alt+Left", "]": "alt+Right", "up": "ctrl+Home", "down": "ctrl+End"}
 BROWSERS = {"Google Chrome": "google-chrome", "Chromium": "chromium", "Firefox": "firefox", "Brave Browser": "brave-browser"}
 WINDOW_KEY = "window:"
 MAX_WINDOWS = 20
@@ -57,12 +60,17 @@ def shell_values(output: str) -> dict[str, str]:
     return dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
 
 
-def chord(key: str, command: bool = False) -> str:
-    """The xdotool key name for a key the actions press. Command is Control here, and Command-[
-    (back) is Alt-Left, as in every Linux browser."""
-    if command:
-        return COMMAND_CHORDS.get(key, f"ctrl+{KEYS.get(key, key)}")
-    return KEYS.get(key, key)
+def chord(key: str, command: bool = False, shift: bool = False) -> str:
+    """The xdotool key name for a key the actions press. Command is Control here; Command-[ and
+    Command-] (back and forward) are Alt-Left and Alt-Right, as in every Linux browser, and
+    Command-Up and Command-Down are Ctrl-Home and Ctrl-End."""
+    name = COMMAND_CHORDS.get(key, f"ctrl+{KEYS.get(key, key)}") if command else KEYS.get(key, key)
+    return f"shift+{name}" if shift else name
+
+
+def click_args(clicks: int = 1, right: bool = False) -> list[str]:
+    """xdotool's arguments for a click, a double click, or a right click."""
+    return ["click", *(["--repeat", str(clicks)] if clicks > 1 else []), "3" if right else "1"]
 
 
 def wheel_clicks(lines: int) -> tuple[str, int]:
@@ -123,20 +131,20 @@ def landed(target: tuple[int, int], actual: tuple[float, float]) -> bool:
     return abs(actual[0] - target[0]) <= CLICK_TOLERANCE_PX and abs(actual[1] - target[1]) <= CLICK_TOLERANCE_PX
 
 
-def click_at(point: tuple[float, float]) -> None:
-    """Move, read back where the cursor landed, then click there; nothing is pressed when the
-    cursor did not get there."""
+def click_at(point: tuple[float, float], clicks: int = 1, right: bool = False) -> None:
+    """Move, read back where the cursor landed, then click there, once or more, with either button;
+    nothing is pressed when the cursor did not get there."""
     target = (round(point[0]), round(point[1]))
     xdotool("mousemove", "--sync", str(target[0]), str(target[1]))
     time.sleep(EVENT_GAP)
     actual = mouse_location()
     if not landed(target, actual):
         raise Missed(f"the cursor went to {actual}, not {target}")
-    xdotool("click", "1")
+    xdotool(*click_args(clicks, right))
 
 
-def press(key: str, command: bool = False) -> None:
-    xdotool("key", "--clearmodifiers", chord(key, command))
+def press(key: str, command: bool = False, shift: bool = False) -> None:
+    xdotool("key", "--clearmodifiers", chord(key, command, shift))
 
 
 def type_text(text: str) -> None:
@@ -238,6 +246,27 @@ def switch_to(key: str, timeout: float = 3.0) -> bool:
     check_abort()
     window = key.removeprefix(WINDOW_KEY)
     return key.startswith(WINDOW_KEY) and window.isdigit() and _bring_forward(window, timeout)
+
+
+def installed_apps() -> list[tuple[str, bool]]:
+    """None: listing what X11 can start means reading desktop entries, and switch_app already reaches
+    every open window."""
+    return []
+
+
+def app_windows(pid: int) -> list[WindowRef]:
+    """None: switch_app already lists every titled window behind the front one, this app's own among them."""
+    return []
+
+
+def raise_window(ref) -> bool:
+    """focus_window is never offered here (see `app_windows`)."""
+    return False
+
+
+def menu_items(pid: int) -> list[MenuItem]:
+    """None: a menu's commands are read only through macOS's menu bar."""
+    return []
 
 
 def open_url(browser: str, url: str) -> bool:

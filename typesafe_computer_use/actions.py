@@ -6,10 +6,10 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from .config import SITES
-from .decide import OFFSCREEN_PREFIX, Decision, row_mates, verify_typed
+from .config import SHORTCUTS, SITES
+from .decide import OFFSCREEN_PREFIX, Decision, apps_offered, key_criteria, menu_offered, row_mates, verify_typed
 from .decider import Decider
-from .models import Field, Guidance, Item, Missed, Popup, Screen
+from .models import Field, Guidance, Item, MenuItem, Missed, Popup, Screen, WindowRef
 from .platform_adapter import desktop
 from .policy import Policy
 from .writer import Writer, WriterError, compose_text, compose_url
@@ -37,12 +37,11 @@ def perform(decision: Decision, screen: Screen, items: list[Item], ctx: Context)
     key = decision.chosen
     kind = decision.kind.choice
     by_index = {str(it.index): it for it in items}
-    what = f"{kind} {by_index[key].text!r}" if key in by_index else key
-    refused = ctx.policy.refusal(what, kind=kind, **_where(decision, screen, ctx))
+    refused = ctx.policy.refusal(_what(decision, screen, by_index), kind=kind, **_where(decision, screen, ctx))
     if refused:
         return f"{kind} refused by the policy: {refused}"
     if key in by_index:
-        what = click_item(by_index[key], screen)
+        what = _CLICKS[kind](by_index[key], screen)
         mates = row_mates(items, limit=None).get(int(key))
         # Three rows each end in a Buy: the line must say which, or trying one marks them all as tried.
         # The whole row goes in, so two rows that open alike still get lines of their own.
@@ -55,12 +54,37 @@ def perform(decision: Decision, screen: Screen, items: list[Item], ctx: Context)
     return handler(decision, screen, items, ctx)
 
 
+def _what(decision: Decision, screen: Screen, by_index: dict[str, Item]) -> str:
+    """The action as a confirmation names it: its kind, and the item, key, command, window or app it acts on."""
+    kind, key = decision.kind.choice, decision.chosen
+    if key in by_index:
+        return f"{kind} {by_index[key].text!r}"
+    named = _target_name(decision, screen)
+    return f"{kind} {named!r}" if named else key
+
+
+def _target_name(decision: Decision, screen: Screen) -> str | None:
+    match decision.kind.choice:
+        case "press_menu":
+            item = _offered_menu(decision, screen)
+            return item.path if item else None
+        case "focus_window":
+            window = _offered_window(decision, screen)
+            return window.title if window else None
+        case "press_key" | "open_app":
+            return decision.target.choice if decision.target else None
+    return None
+
+
 def _where(decision: Decision, screen: Screen, ctx: Context) -> dict[str, str | None]:
-    """The app an action happens in and the page it acts on, as the policy judges them."""
+    """The app an action happens in and the page it acts on, as the policy judges them. open_app
+    is judged by the app it opens."""
     if decision.kind.choice == "use_browser":
         return {"app": ctx.browser, "url": None}
     if decision.switching and decision.app is not None:
         return {"app": decision.app.choice, "url": None}
+    if decision.kind.choice == "open_app" and decision.app_to_open is not None:
+        return {"app": decision.app_to_open.choice, "url": None}
     return {"app": screen.app, "url": screen.url}
 
 
@@ -83,6 +107,29 @@ def click_item(item: Item, screen: Screen) -> str:
     if ref is None:
         return f"{closed}clicked {item.text!r}"
     return f"{closed}clicked {item.text!r} (accessibility press did not take)"
+
+
+def double_click_item(item: Item, screen: Screen) -> str:
+    return _click_pixel(item, screen, "double-clicked", clicks=2)
+
+
+def right_click_item(item: Item, screen: Screen) -> str:
+    return _click_pixel(item, screen, "right-clicked", right=True)
+
+
+def _click_pixel(item: Item, screen: Screen, done: str, clicks: int = 1, right: bool = False) -> str:
+    """A double or right click, always on the pixel: an accessibility press is one activation, and
+    neither gesture is that. A popup over the item is closed first, as for a click."""
+    popup = screen.covered.get(item.index)
+    closed = f"{close_popup(popup)} then " if popup is not None else ""
+    try:
+        desktop.click_at(screen.to_points(item), clicks=clicks, right=right)
+    except Missed as e:
+        return f"{closed}click refused: {item.text!r} was not {done}, {e}"
+    return f"{closed}{done} {item.text!r}"
+
+
+_CLICKS = {"click_item": click_item, "double_click_item": double_click_item, "right_click_item": right_click_item}
 
 
 def close_popup(popup: Popup) -> str:
@@ -195,6 +242,57 @@ def _switch_app(decision: Decision, screen, items, ctx: Context) -> str:
     return f"switch_app failed: {key} did not come to the front"
 
 
+def _offered_menu(decision: Decision, screen: Screen) -> MenuItem | None:
+    key = decision.menu.choice if decision.menu else ""
+    return dict(menu_offered(screen)).get(int(key)) if key.isdigit() else None
+
+
+def _offered_window(decision: Decision, screen: Screen) -> WindowRef | None:
+    key = decision.window.choice if decision.window else ""
+    return screen.windows[int(key)] if key.isdigit() and int(key) < len(screen.windows) else None
+
+
+def _press_key(decision: Decision, screen: Screen, items, ctx: Context) -> str:
+    """One named key, only if this screen offered it: never paste into a credential field, and
+    backspace only in a text field."""
+    name = decision.key.choice if decision.key else ""
+    if name not in key_criteria(screen.field):
+        return f"press_key refused: {name!r} is not a key on offer here"
+    shortcut = SHORTCUTS[name]
+    desktop.press(shortcut.key, command=shortcut.command, shift=shortcut.shift)
+    return f"pressed {name}"
+
+
+def _press_menu(decision: Decision, screen: Screen, items, ctx: Context) -> str:
+    """Run an offered menu command through accessibility, without the menu opening on screen."""
+    item = _offered_menu(decision, screen)
+    if item is None:
+        return "press_menu refused: that menu command is not on offer here"
+    if desktop.ax_press(item.ref):
+        return f"ran the menu command {item.path!r}"
+    return f"press_menu refused: {item.path!r} did not accept the press"
+
+
+def _focus_window(decision: Decision, screen: Screen, items, ctx: Context) -> str:
+    window = _offered_window(decision, screen)
+    if window is None:
+        return "focus_window refused: that window is not on offer here"
+    if desktop.raise_window(window.ref):
+        return f"brought the {window.title!r} window to the front"
+    return f"focus_window failed: the {window.title!r} window did not come to the front"
+
+
+def _open_app(decision: Decision, screen: Screen, items, ctx: Context) -> str:
+    """Bring up the app the app_to_open answer named, starting it when it is not running. An app
+    this screen did not offer is refused rather than guessed at."""
+    name = decision.app_to_open.choice if decision.app_to_open else ""
+    if name not in dict(apps_offered(screen, ctx.browser)):
+        return f"open_app refused: {name!r} is not an app on offer"
+    if desktop.activate(name):
+        return f"opened {name}"
+    return f"open_app failed: {name} did not come to the front"
+
+
 def _type_email(decision, screen: Screen, items, ctx: Context) -> str:
     if not (screen.field and screen.field.is_text):
         return "type_email refused: no text field is focused"
@@ -268,6 +366,10 @@ def _wait(decision, screen, items, ctx) -> str:
 _HANDLERS = {
     "use_browser": _use_browser,
     "switch_app": _switch_app,
+    "press_key": _press_key,
+    "press_menu": _press_menu,
+    "focus_window": _focus_window,
+    "open_app": _open_app,
     "type_email": _type_email,
     "type_text": _type_text,
     "press_enter": _key("return", "pressed Return"),

@@ -14,10 +14,34 @@ from typesafe_computer_use.models import Missed
 
 @pytest.mark.parametrize(
     ("key", "command", "expected"),
-    [("return", False, "Return"), ("escape", False, "Escape"), ("a", True, "ctrl+a"), ("[", True, "alt+Left")],
+    [
+        ("return", False, "Return"),
+        ("escape", False, "Escape"),
+        ("a", True, "ctrl+a"),
+        ("[", True, "alt+Left"),
+        ("]", True, "alt+Right"),
+        ("up", True, "ctrl+Home"),
+        ("down", False, "Down"),
+        ("=", True, "ctrl+equal"),
+    ],
 )
 def test_keys_become_xdotool_chords(key, command, expected):
     assert linux.chord(key, command) == expected
+
+
+def test_shift_goes_in_front_of_the_chord():
+    assert linux.chord("z", command=True, shift=True) == "shift+ctrl+z"
+    assert linux.chord("tab", shift=True) == "shift+Tab"
+
+
+def test_a_double_click_repeats_and_a_right_click_is_button_three():
+    assert linux.click_args() == ["click", "1"]
+    assert linux.click_args(2) == ["click", "--repeat", "2", "1"]
+    assert linux.click_args(right=True) == ["click", "3"]
+
+
+def test_switch_app_does_what_open_app_and_focus_window_would_so_they_offer_nothing():
+    assert linux.installed_apps() == [] and linux.app_windows(7) == [] and linux.menu_items(7) == []
 
 
 def test_lines_become_wheel_notches_up_or_down():

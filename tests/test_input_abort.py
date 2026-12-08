@@ -15,11 +15,17 @@ def input_events(monkeypatch):
         kCGEventMouseMoved="move",
         kCGEventLeftMouseDown="down",
         kCGEventLeftMouseUp="up",
+        kCGEventRightMouseDown="right down",
+        kCGEventRightMouseUp="right up",
         kCGMouseButtonLeft=0,
-        CGEventCreateMouseEvent=lambda _, kind, point, button: (kind, point),
+        kCGMouseButtonRight=1,
+        kCGMouseEventClickState="click state",
+        CGEventCreateMouseEvent=lambda _, kind, point, button: [kind, point],
+        CGEventSetIntegerValueField=lambda event, field, value: event.append((field, value)),
         CGEventCreateKeyboardEvent=lambda _, code, down: {"down": down},
         CGEventKeyboardSetUnicodeString=lambda event, length, text: event.update(text=text),
         kCGEventFlagMaskCommand="command",
+        kCGEventFlagMaskShift="shift",
         CGEventSetFlags=lambda event, flags: event.update(flags=flags),
         kCGScrollEventUnitLine="line",
         CGEventCreateScrollWheelEvent=lambda _, unit, count, lines: ("scroll", lines),
@@ -55,6 +61,29 @@ def test_click_releases_the_button_when_interrupted_after_mouse_down(input_event
     assert [event[0] for event in input_events] == ["move", "down", "up"]
 
 
+def test_a_double_click_carries_the_click_count_on_its_second_press(input_events):
+    macos.click_at((200, 200), clicks=2)
+    assert input_events == [
+        ["move", (200, 200)],
+        ["down", (200, 200)],
+        ["up", (200, 200)],
+        ["down", (200, 200), ("click state", 2)],
+        ["up", (200, 200), ("click state", 2)],
+    ]
+
+
+def test_a_right_click_presses_the_right_button(input_events):
+    macos.click_at((200, 200), right=True)
+    assert [event[0] for event in input_events] == ["move", "right down", "right up"]
+
+
+def test_the_corner_abort_is_checked_before_the_second_press_of_a_double_click(input_events, monkeypatch):
+    monkeypatch.setattr(macos, "mouse_location", lambda: (0, 0) if len(input_events) >= 3 else (500, 500))
+    with pytest.raises(Abort):
+        macos.click_at((200, 200), clicks=2)
+    assert [event[0] for event in input_events] == ["move", "down", "up"]
+
+
 def test_a_plain_key_goes_back_up_when_interrupted_after_key_down(input_events, monkeypatch):
     def post(event):
         input_events.append(dict(event))
@@ -76,6 +105,21 @@ def test_a_command_shortcut_sends_the_command_key_down_before_and_up_after_the_k
         (True, "command"),  # "a" down, with the Command flag set
         (False, "command"),  # "a" up
         (False, 0),  # Command key up, releasing it
+    ]
+
+
+def test_shift_and_command_are_each_held_around_the_key_and_let_go_in_reverse(input_events, monkeypatch):
+    monkeypatch.setattr(macos.Quartz, "kCGEventFlagMaskCommand", 1 << 20)
+    monkeypatch.setattr(macos.Quartz, "kCGEventFlagMaskShift", 1 << 17)
+    macos.press("z", command=True, shift=True)
+    both = (1 << 20) | (1 << 17)
+    assert [(event["down"], event.get("flags")) for event in input_events] == [
+        (True, 1 << 20),
+        (True, 1 << 17),
+        (True, both),
+        (False, both),
+        (False, 0),
+        (False, 0),
     ]
 
 

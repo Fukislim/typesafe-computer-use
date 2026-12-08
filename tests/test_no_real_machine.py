@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from typesafe_computer_use import macos, windows
+from typesafe_computer_use import linux, macos, windows
 from typesafe_computer_use.browser import cdp
 from typesafe_computer_use.browser.cdp import Chrome, Session
 
@@ -23,6 +23,13 @@ from typesafe_computer_use.browser.cdp import Chrome, Session
         lambda: macos.open_url("Google Chrome", "https://example.com"),
         lambda: macos.activate("Finder"),
         lambda: macos.screenshot(),
+        lambda: macos.click_at((200.0, 200.0), clicks=2),
+        lambda: macos.click_at((200.0, 200.0), right=True),
+        lambda: macos.press("z", command=True, shift=True),
+        lambda: macos.activate("Notes"),
+        lambda: macos._launch("Notes"),
+        lambda: macos.raise_window(object()),
+        lambda: macos.installed_apps(),
     ],
 )
 def test_an_unpatched_call_refuses_instead_of_reaching_the_machine(touch):
@@ -51,11 +58,29 @@ def test_the_pointer_reads_as_mid_screen_so_no_test_aborts_by_chance():
         lambda: windows.ax_press(object()),
         lambda: windows.ax_focus(object()),
         lambda: windows.ax_set_value(object(), "hi"),
+        lambda: windows.click_at((200.0, 200.0), clicks=2),
+        lambda: windows.click_at((200.0, 200.0), right=True),
+        lambda: windows.press("z", command=True, shift=True),
+        lambda: windows.raise_window(7),
     ],
 )
 def test_an_unpatched_windows_call_refuses_instead_of_reaching_the_machine(touch):
     # Off Windows a stand-in module may refuse first, before the guard is reached.
     with pytest.raises(RuntimeError, match=r"real machine|unavailable on this OS"):
+        touch()
+
+
+@pytest.mark.parametrize(
+    "touch",
+    [
+        lambda: linux.click_at((200.0, 200.0), clicks=2),
+        lambda: linux.click_at((200.0, 200.0), right=True),
+        lambda: linux.press("z", command=True, shift=True),
+        lambda: linux.raise_window("7"),
+    ],
+)
+def test_an_unpatched_linux_call_refuses_instead_of_reaching_the_machine(touch):
+    with pytest.raises(RuntimeError, match="real machine"):
         touch()
 
 

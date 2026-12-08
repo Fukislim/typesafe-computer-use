@@ -432,6 +432,9 @@ def test_capture_starts_the_read_before_it_asks_which_app_and_window_it_shows(mo
     monkeypatch.setattr(desktop, "frontmost_window_bounds", lambda pid: (0.0, 0.0, 1024.0, 512.0))
     monkeypatch.setattr(desktop, "focused_field", lambda: None)
     monkeypatch.setattr(desktop, "browser_url", lambda browser: None)
+    monkeypatch.setattr(desktop, "menu_items", lambda pid: [])
+    monkeypatch.setattr(desktop, "app_windows", lambda pid: [])
+    monkeypatch.setattr(desktop, "installed_apps", lambda: [])
     perception.capture(browser="Google Chrome", ahead=cache)
     assert events == ["read ahead", "app"]
     perception.capture(browser="Google Chrome")

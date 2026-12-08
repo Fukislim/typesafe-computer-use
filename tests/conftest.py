@@ -46,6 +46,8 @@ if _absent("Quartz"):
     _stub("Quartz").kCGHIDEventTap = 0
 if not REAL_ACCESSIBILITY:
     _stub("ApplicationServices")
+if _absent("AppKit"):
+    _stub("AppKit")
 if _absent("ocrmac"):
 
     class _OCR:
