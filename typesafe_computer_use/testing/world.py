@@ -123,6 +123,7 @@ class Page:
     under_popup: tuple[str, ...] = ()  # the page's items under that window, which eats a mouse click on them
     menu: tuple[str | tuple[str, tuple[str, bool, bool]], ...] = ()
     windows: tuple[str, ...] = ()
+    prompt: str | None = None  # a system security prompt in front of the page, as the capture names it
     on: dict[str, str | Callable[[World], str | None]] = dataclasses.field(default_factory=dict)
 
 
@@ -231,6 +232,7 @@ class World:
             menu=[self._menu_item(entry) for entry in self.page.menu],
             windows=[WindowRef(title, ref=self._ref(f"window:{title}")) for title in self.page.windows],
             apps=list(self.apps.items()),
+            prompt=self.page.prompt,
         )
         self.ticks += 1
         return screen

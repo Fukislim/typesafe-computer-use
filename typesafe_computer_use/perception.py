@@ -69,6 +69,7 @@ def capture(
     if not replay:
         reads["window"] = lambda: desktop.frontmost_window_bounds(pid)
         reads["field"] = desktop.focused_field
+        reads["prompt"] = desktop.security_prompt
     if url is None and not replay and same_app(frontmost, browser):
         reads["url"] = lambda: desktop.browser_url(browser)
     if pid is not None:
@@ -87,6 +88,7 @@ def capture(
         menu=got.get("menu", []),
         windows=got.get("windows", []),
         apps=got.get("apps", []),
+        prompt=got.get("prompt"),
     )
 
 

@@ -46,6 +46,10 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 - `name_icons` on `Session` and `Context`, and `clicker --name-icons`: controls with no label and
   no text are boxed on a crop of the screen and named by one writer request per layout, with a
   writer that reads images. Off by default. `Desktop.actionable_elements` takes `nameless`.
+- No run acts while a macOS security prompt is on screen (password, keychain, Touch ID, privacy
+  permission, Gatekeeper, login window); it stops with the outcome `security prompt`.
+- `Policy(expires=...)` and `--expires-in HOURS` on `clicker-mcp` and `clicker-listen`: from then
+  on no run takes another step.
 
 ### Changed
 
@@ -69,6 +73,9 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Fixed
 
+- Typed text and pressed keys on macOS carry only their own modifiers. A key event posted without
+  flags took on whatever the user held, so holding Option (to stop a run) could turn a typed "1"
+  into a window manager's Option-1.
 - The browser's address is read only while the browser is in front: before, every step asked
   the browser through AppleScript, which could start it, and the policy judged a click in another
   app against the browser's page.

@@ -45,5 +45,6 @@ started with no flags, every action of a run is refused.
 | `--refuse KIND` | none | an action kind never carried out, such as `type_text` |
 | `--max-steps` | 20 | the most steps one run takes |
 | `--max-seconds` | 300 | the longest one run takes |
+| `--expires-in HOURS` | never | no run takes a step once this many hours have passed since it started listening |
 | `--hotkey` | `right_option` | `right_option` or `left_option` |
 | `--runs` | `runs/` | where run folders go |

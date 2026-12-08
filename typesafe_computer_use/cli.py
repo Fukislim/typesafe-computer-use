@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from . import config, deciders, events, ocr
@@ -35,6 +36,7 @@ def add_policy_arguments(parser: argparse.ArgumentParser, *, max_steps: int, max
     parser.add_argument("--refuse", action="append", default=[], metavar="KIND", help="an action kind never carried out")
     parser.add_argument("--max-steps", type=int, default=max_steps)
     parser.add_argument("--max-seconds", type=float, default=max_seconds)
+    parser.add_argument("--expires-in", type=float, metavar="HOURS", help="no run acts once this many hours have passed")
 
 
 def policy_from(args: argparse.Namespace) -> Policy:
@@ -44,6 +46,7 @@ def policy_from(args: argparse.Namespace) -> Policy:
         refused=args.refuse,
         max_steps=args.max_steps,
         max_seconds=args.max_seconds,
+        expires=None if args.expires_in is None else datetime.now(UTC) + timedelta(hours=args.expires_in),
     )
 
 

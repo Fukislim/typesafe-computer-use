@@ -201,25 +201,20 @@ the best local model as proof, against the bake-off numbers.
 1. Settle on a stable screen instead of the fixed 2 s wait: poll the thumbnail diff, at least
    0.3 s, at most 2 s. OSWorld A/B against the 2 s wait before it becomes the default, since the
    no-wait branches lost there.
-2. Chromium and Electron content: set `AXManualAccessibility` (else `AXEnhancedUserInterface`) on
-   the frontmost app once per pid, and hit-test the web area before reading it, as cua's
-   `ax/enablement.rs` does. Check on Chrome, Slack and VS Code that web content reaches the tree.
-3. Safety. Refuse any action while a macOS security prompt (password, TCC, Gatekeeper) is
-   frontmost. `Policy` gains an expiry and an idle timeout for unattended hosts.
-4. *request* The kind question. d1-2b picks the last option, `none`, in 205 of 512 generated test
+2. *request* The kind question. d1-2b picks the last option, `none`, in 205 of 512 generated test
    records in the given order and 8 when shuffled (kind accuracy 0.39 against 0.77). Put the stop
    kinds first or ask "done?" as its own Noul question; ask double and right click only after
    `click_item` wins; send the screen items once instead of in both the state and the item
    question (a median 53% of request bytes). Fit `min_confidence` per model from the dev split.
-5. *request* Eval coverage for `press_menu`, `focus_window` and `open_app`: scenarios with a menu
+3. *request* Eval coverage for `press_menu`, `focus_window` and `open_app`: scenarios with a menu
    bar, windows and apps in dataset v0.
-6. Evals in a macOS VM: Lume (MIT) with a golden image whose TCC grants are seeded the way cua's
+4. Evals in a macOS VM: Lume (MIT) with a golden image whose TCC grants are seeded the way cua's
    `seed-tcc.sh` does, telemetry off, reset per task; then the loop eval and cua-bench-basic
    tasks (MIT) run on real macOS without touching this Mac.
-7. Background input: an optional desktop adapter over `cua-driver mcp` (MIT), so actions land
+5. Background input: an optional desktop adapter over `cua-driver mcp` (MIT), so actions land
    without moving the pointer or taking focus. Measure it against the native adapter on the VM
    before porting any of its private SkyLight calls.
-8. Typing and cleanup: bring `macos.py`, `windows.py` and `voice_macos.py` under ty; TypedDicts
+6. Typing and cleanup: bring `macos.py`, `windows.py` and `voice_macos.py` under ty; TypedDicts
    for the request and state; one copy of the abort helpers; split `browser/runner.run_goal`;
    `report.render_payload` from the request that was sent; drop the explanatory comments.
 
@@ -230,6 +225,16 @@ gave the same nodes 20-30% faster, 10-15 ms a walk, which the walk now spends in
 Caching menu, windows and apps per pid would offer commands whose enabled state changed after an
 action, and those reads now overlap the rest. `NSWorkspace.frontmostApplication` is no faster
 substitute for the System Events lookup: without a run loop it was stale in 363 of 582 polls.
+
+Safety (2026-12-08): a policy expiry, not an idle timeout. A run already has `max_seconds`, and a
+host left running needs one moment after which nothing acts; an idle clock would restart with
+every call. The security-prompt guard still needs one look at a real prompt (manual check 9).
+
+Chromium and Electron enablement (`AXManualAccessibility`, cua's `ax/enablement.rs`) dropped on
+2026-12-08: T3 Code (Electron) exposed 81 web controls and Chrome its `AXWebArea` with the flag
+off, since current Chromium turns its tree on when an AX client asks. Setting it on Notion and
+Slack in the background changed nothing; Spotify and Chrome refuse the attribute. Revisit only
+when an app in front shows an empty web area.
 
 ## Open decisions
 
@@ -284,6 +289,15 @@ The rest need a person at this Mac and get the maintainer's approval first (AGEN
 8. `uv run clicker-listen --allow-app TextEdit`: the Speech Recognition prompt appears once;
    holding right Option and saying "type hello in the open document" types it, and pressing
    right Option during a run stops it. Speech Recognition was not yet allowed on 2026-12-08.
+9. A password prompt on screen is seen: run `osascript -e 'do shell script "true" with administrator
+   privileges' &`, then within ten seconds `uv run python -c "from typesafe_computer_use import
+   macos; print(macos.security_prompt())"` prints `a password or keychain prompt`. Cancel the
+   prompt; the same command then prints `None`.
+10. Under AeroSpace (tiling, with JankyBorders): a run that uses `focus_window` on a window parked
+    on another workspace brings that workspace up, and the next capture reads the tiled window,
+    not the bottom-right corner where AeroSpace parks hidden ones. And holding Option while a
+    run types "123" into TextEdit types 123 and switches no workspace (AeroSpace binds Option-1
+    to 9).
 
 Windows (click, type non-ASCII, scroll, back, open URL; a missed cursor is refused) needs a
 Windows machine.

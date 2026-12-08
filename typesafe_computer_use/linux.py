@@ -388,6 +388,10 @@ def _actions(api, node) -> list[str]:
     return [AX_PRESS] if any(name in PRESS_ACTIONS for name in api.actions(node)) else []
 
 
+def security_prompt() -> str | None:
+    return None
+
+
 def focused_field() -> Field | None:
     api = _atspi()
     if api is None:

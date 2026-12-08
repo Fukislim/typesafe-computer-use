@@ -46,7 +46,7 @@ def test_typing_checks_abort_between_characters_and_releases_the_key(input_event
     monkeypatch.setattr(macos, "mouse_location", lambda: (0, 0) if input_events else (500, 500))
     with pytest.raises(Abort):
         macos.type_text("abc")
-    assert input_events == [{"down": True, "text": "a"}, {"down": False, "text": "a"}]
+    assert input_events == [{"down": True, "text": "a", "flags": 0}, {"down": False, "text": "a", "flags": 0}]
 
 
 def test_click_releases_the_button_when_interrupted_after_mouse_down(input_events, monkeypatch):
@@ -93,7 +93,7 @@ def test_a_plain_key_goes_back_up_when_interrupted_after_key_down(input_events, 
     monkeypatch.setattr(macos, "_post", post)
     with pytest.raises(KeyboardInterrupt):
         macos.press("a")
-    assert input_events == [{"down": True}, {"down": False}]
+    assert input_events == [{"down": True, "flags": 0}, {"down": False, "flags": 0}]
 
 
 def test_a_command_shortcut_sends_the_command_key_down_before_and_up_after_the_key(input_events):
@@ -177,3 +177,11 @@ def test_a_url_reaches_the_browser_as_an_argument_never_inside_a_script(monkeypa
     hostile = 'https://example.com/"&quit&"'
     assert macos.open_url("Google Chrome", hostile)
     assert launched == [("Google Chrome", hostile)]
+
+
+@pytest.mark.parametrize("act", [lambda: macos.type_text("1a"), lambda: macos.press("return")])
+def test_keys_go_out_with_no_modifier_but_their_own_so_a_held_option_cannot_reach_a_hotkey(input_events, act):
+    """A key event posted without flags takes on the modifiers held on the keyboard: a user holding
+    Option, such as to stop a run, would turn a typed "1" into AeroSpace's Option-1."""
+    act()
+    assert input_events and all(event.get("flags") == 0 for event in input_events)

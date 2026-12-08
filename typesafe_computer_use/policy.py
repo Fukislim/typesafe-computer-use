@@ -1,5 +1,5 @@
 """What a run may do: the apps it may act in, the sites it may open or act on, the actions it never
-takes, and how many steps and seconds it gets.
+takes, how many steps and seconds it gets, and when it stops letting any run act.
 
 `Policy()` allows nothing, so a run under it only looks: the host names everything a run may
 touch. Anything outside the lists goes to `confirm` when there is one, and is refused when there
@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from datetime import datetime
 from urllib.parse import urlparse
 
 TOUCHES_NOTHING = frozenset({"wait"})
@@ -22,7 +23,8 @@ URL = re.compile(r"\b(?:https?://|www\.)[^\s\"'<>]+", re.IGNORECASE)
 class Policy:
     """`apps` and `domains` list where a run may act; None allows all, and a domain allows its
     subdomains. `refused` action kinds are never carried out, confirmed or not. `confirm` is asked
-    about anything outside the lists, and True lets it through."""
+    about anything outside the lists, and True lets it through. From `expires` on, a run stops
+    before its next step: a host left running unattended stops acting on its own."""
 
     apps: frozenset[str] | None = frozenset()
     domains: frozenset[str] | None = frozenset()
@@ -30,6 +32,7 @@ class Policy:
     max_steps: int | None = None
     max_seconds: float | None = None
     confirm: Callable[[str], bool] | None = None
+    expires: datetime | None = None
 
     @classmethod
     def allowing(
@@ -47,6 +50,9 @@ class Policy:
     def anything(cls) -> Policy:
         """Every app, every site, every action: what the `clicker` command runs under."""
         return cls(apps=None, domains=None)
+
+    def expired(self) -> bool:
+        return self.expires is not None and datetime.now(self.expires.tzinfo) >= self.expires
 
     def refusal(self, what: str, *, kind: str, app: str | None = None, url: str | None = None) -> str | None:
         """Why `what` may not happen, or None when it may."""

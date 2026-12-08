@@ -3,10 +3,13 @@ stops at its budgets or when the host says stop."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+
 import pytest
 
 import typesafe_computer_use as clicker
-from typesafe_computer_use import Policy, actions
+from typesafe_computer_use import Policy, actions, macos
 from typesafe_computer_use.actions import Context
 from typesafe_computer_use.decide import Decision
 from typesafe_computer_use.decider import ChoiceAnswer
@@ -115,3 +118,45 @@ def test_a_url_the_writer_proposes_outside_the_sites_is_not_opened(monkeypatch):
 )
 def test_the_writers_text_may_not_name_a_site_outside_the_policy(text, refused):
     assert Policy.allowing(domains=["shop.example"]).text_refusal(text) == refused
+
+
+def test_no_policy_lets_a_run_act_while_a_security_prompt_is_on_screen(monkeypatch, tmp_path):
+    prompt = "a password or keychain prompt"
+    world = World([Page("home", ["Shop", "Pricing"], "https://shop.example/", prompt=prompt, on={"click:Pricing": "home"})])
+    world.install(monkeypatch)
+    result = session(Policy.anything(), tmp_path, ("click_item", "Pricing")).run("open pricing", act=True)
+    assert world.log == [] and result.actions == []
+    assert result.outcome == "security prompt"
+    assert f"{prompt} is on screen" in (result.folder / "run.log").read_text()
+
+
+def test_an_expired_policy_acts_no_more(monkeypatch, tmp_path):
+    world = World(SHOP)
+    world.install(monkeypatch)
+    expired = Policy.allowing(apps=None, domains=None, expires=datetime.now(UTC) - timedelta(minutes=1))
+    result = session(expired, tmp_path, ("click_item", "Pricing"), ("done", None)).run("open pricing", act=True)
+    assert world.log == [] and result.outcome.startswith("aborted (the policy expired at ")
+    assert not Policy(expires=datetime.now(UTC) + timedelta(hours=1)).expired()
+
+
+@pytest.mark.parametrize(
+    ("windows", "asks"),
+    [
+        ([("com.google.Chrome", 1.0), ("com.apple.SecurityAgent", 1.0)], "a password or keychain prompt"),
+        ([("com.apple.coreservices.uiagent", 1.0)], "a Gatekeeper prompt"),
+        ([("com.apple.SecurityAgent", 0.0), ("com.google.Chrome", 1.0)], None),
+        ([("com.apple.finder", 1.0)], None),
+    ],
+)
+def test_a_window_of_a_system_security_agent_is_a_prompt_on_screen(monkeypatch, windows, asks):
+    listed = [{"kCGWindowOwnerPID": pid, "kCGWindowAlpha": alpha} for pid, (_, alpha) in enumerate(windows)]
+    bundles = {pid: bundle for pid, (bundle, _) in enumerate(windows)}
+    quartz = SimpleNamespace(
+        kCGWindowListOptionOnScreenOnly=1, kCGNullWindowID=0, CGWindowListCopyWindowInfo=lambda options, window: listed
+    )
+    running = SimpleNamespace(
+        runningApplicationWithProcessIdentifier_=lambda pid: SimpleNamespace(bundleIdentifier=lambda: bundles[pid])
+    )
+    monkeypatch.setattr(macos, "Quartz", quartz)
+    monkeypatch.setattr(macos, "AppKit", SimpleNamespace(NSRunningApplication=running))
+    assert macos.security_prompt() == asks

@@ -37,7 +37,7 @@ def new_folder(root: Path) -> Path:
 @dataclass(frozen=True)
 class Result:
     """How a run ended: `outcome` is done, nothing helps, low confidence, stalled, stuck, step
-    limit, dry run or aborted (...). `answer` and `achieved` are the writer's, when there is one.
+    limit, dry run, security prompt or aborted (...). `answer` and `achieved` are the writer's, when there is one.
     `actions` lists what was done in order, and `folder` holds every capture, request and answer
     (docs/run-folder.md)."""
 

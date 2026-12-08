@@ -135,7 +135,8 @@ def _modifier_key(code: int, flag: object, down: bool):
 
 
 def press(key: str, command: bool = False, shift: bool = False) -> None:
-    """Press a key, holding Command and Shift when asked.
+    """Press a key, holding Command and Shift when asked and no other modifier, also not one held on
+    the keyboard.
 
     A modifier's own key carries no flag of its own; without a key-down for it, the system keeps
     the modifier held after this press and every later key and click arrives with it. Each one
@@ -148,8 +149,7 @@ def press(key: str, command: bool = False, shift: bool = False) -> None:
 
     def event(down: bool):
         e = Quartz.CGEventCreateKeyboardEvent(None, code, down)
-        if flags:
-            Quartz.CGEventSetFlags(e, reduce(operator.or_, flags))
+        Quartz.CGEventSetFlags(e, reduce(operator.or_, flags) if flags else 0)
         return e
 
     with ExitStack() as release:
@@ -162,6 +162,7 @@ def press(key: str, command: bool = False, shift: bool = False) -> None:
 def _unicode_key(ch: str, down: bool):
     event = Quartz.CGEventCreateKeyboardEvent(None, 0, down)
     Quartz.CGEventKeyboardSetUnicodeString(event, len(ch), ch)
+    Quartz.CGEventSetFlags(event, 0)
     return event
 
 
@@ -475,6 +476,29 @@ def _ax_attr(element, name: str):
     except Exception:
         return None
     return value if err == 0 else None
+
+
+SECURITY_AGENTS = {
+    "com.apple.SecurityAgent": "a password or keychain prompt",
+    "com.apple.LocalAuthentication.UIAgent": "a Touch ID or password prompt",
+    "com.apple.LocalAuthenticationRemoteService": "a Touch ID or password prompt",
+    "com.apple.UserNotificationCenter": "a permission prompt",
+    "com.apple.accessibility.universalAccessAuthWarn": "an accessibility permission prompt",
+    "com.apple.coreservices.uiagent": "a Gatekeeper prompt",
+    "com.apple.loginwindow": "the login window",
+}
+
+
+def security_prompt() -> str | None:
+    """What the system agent showing a window on screen asks for, when one of `SECURITY_AGENTS` does."""
+    for window in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID) or []:
+        if window.get("kCGWindowAlpha", 1.0) <= 0:
+            continue
+        app = AppKit.NSRunningApplication.runningApplicationWithProcessIdentifier_(window.get("kCGWindowOwnerPID", -1))
+        asks = SECURITY_AGENTS.get(app.bundleIdentifier() if app is not None else None)
+        if asks is not None:
+            return asks
+    return None
 
 
 def focused_field() -> Field | None:
