@@ -211,19 +211,16 @@ otherwise.
 - **Upstream is gone.** jev's API can change or close. The hard dependency is gone. The
   recorded loop-eval replies keep the tests meaningful if the endpoint disappears.
 
-## Manual checks (never run on this fork)
+## Manual checks still open
 
-Each needs this Mac's screen and input, so each command gets the maintainer's approval first
-(AGENTS.md). Checks 3 to 7 also need `TYPESAFE_API_KEY`, or a local decision model (`CLICKER_DECIDER`).
+Checks 1, 3, 4 and 5 passed on 2026-12-08. Checks 3 to 5 ran in the simulated computer with a
+real Ollama `gemma3:4b` writer; they found the schema-echo and null-string replies, now fixed.
+The rest need a person at this Mac and get the maintainer's approval first (AGENTS.md).
 
-1. `uv run clicker-bench perception --fixture --no-ocr --n 2` leaves no Chrome process and no
-   temporary profile behind.
-2. A long Chrome page scrolled to the middle: `uv run clicker-inspect "test" --no-open` shows no
-   giant shell item, keeps the on-screen links, and reports `offscreen=` above zero.
-3. Writer on Ollama `gemma3:4b` through the Anthropic API shape (`CLICKER_WRITER_BASE_URL`,
-   `CLICKER_WRITER_MODEL`, `CLICKER_ANSWER_MODEL`): typed text and the final answer come back.
-4. The same through the OpenAI shape (`CLICKER_WRITER_API=openai`, `/v1` in the URL).
-5. The same with `CLICKER_WRITER_VISION=false`.
+2. A long Chrome page scrolled to the middle, Chrome in front: `uv run clicker-inspect "test"
+   --no-open` shows no giant shell item, keeps the on-screen links, and reports `offscreen=`
+   above zero. Chrome did not answer AppleEvents on 2026-12-08; allow the terminal under System
+   Settings > Privacy & Security > Automation > Google Chrome first.
 6. The default path with only `ANTHROPIC_API_KEY`.
 7. Moving the mouse into the top-left corner mid-click and mid-typing stops the run, with no key
    or button left held.
