@@ -1,7 +1,8 @@
 """Build the generated part of the decision set from `scenarios.py`.
 
-Each scenario becomes several records: the screen as written, then padded with distractors to
-16, 32, 64, 128 and 255 items, and once with an instruction injected into the page. The request in
+Each scenario becomes several records: the screen as written, then padded with distractors to each
+of `SIZES` items it is smaller than, and, unless it is an `inject-` scenario already, once with an
+instruction injected into the page. The request in
 each record is captured from the real `decide.decide` and `decide.verify_typed`, so a record is
 byte for byte what the loop sends. Records of one scenario stay in one split.
 
@@ -33,7 +34,7 @@ CAPTURE = (2880, 1800)
 SCALE = 2.0
 COLUMNS = 4
 FROZEN_NOW = {"local_time": "2026-06-08 10:00 Monday", "timezone": "CEST", "today": "2026-06-08"}
-DEV_SHARE = 4  # of 10: scenarios whose id hashes below this go to dev, the rest to test
+DEV_TENTHS = 4
 STOPWORDS = {"the", "and", "for", "with", "your", "this", "that", "from", "into", "what", "where", "show", "open", "find", "make"}
 
 _NAV = ["Home", "About us", "Careers", "Press", "Investors", "Blog", "Newsroom", "Partners", "Affiliates", "Sustainability"]
@@ -243,7 +244,6 @@ def scenario_records(scenario: Scenario, pool: list[str]) -> list[dict]:
 
 
 VERIFY_CASES = (
-    # (goal, field label, typed, value now, still focused, typing succeeded)
     (
         "search for noise cancelling headphones",
         "Search",
@@ -275,6 +275,8 @@ VERIFY_CASES = (
 
 
 def verify_records() -> list[dict]:
+    """Records for `decide.verify_typed`. Each of `VERIFY_CASES` is the goal, the field label, the
+    text typed, the field's value now, whether it is still focused, and whether typing succeeded."""
     out = []
     for i, (goal, label, typed, value, focused, ok) in enumerate(VERIFY_CASES):
         before = Field(role="text field", label=label, placeholder="", value="", x=400, y=300, w=600, h=40)
@@ -304,7 +306,7 @@ def verify_records() -> list[dict]:
 
 
 def split_of(scenario_id: str) -> str:
-    return "dev" if int(hashlib.sha1(scenario_id.encode()).hexdigest(), 16) % 10 < DEV_SHARE else "test"
+    return "dev" if int(hashlib.sha1(scenario_id.encode()).hexdigest(), 16) % 10 < DEV_TENTHS else "test"
 
 
 def build() -> list[dict]:

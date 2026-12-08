@@ -6,8 +6,6 @@ from types import SimpleNamespace
 
 from .extras import require
 
-# Most specific first. An endpoint that refuses one is asked with the next, for the rest of the run;
-# the schema is in the prompt as well, so even no format at all still gets JSON back.
 RESPONSE_FORMATS = ("json_schema", "json_object", "none")
 FORMAT_WORDS = ("response_format", "json_schema", "json_object")
 
@@ -20,6 +18,11 @@ class OpenAIWriter:
     `thinking` is accepted and dropped: Chat Completions has no such switch. `reasoning` is the
     effort an OpenAI reasoning model is asked for, and it is dropped for the rest of the run by an
     endpoint that refuses it.
+
+    `RESPONSE_FORMATS` runs most specific first. An endpoint that refuses one is asked with the next
+    for the rest of the run, and since the schema is in the prompt as well, even no format at all
+    still gets JSON back. The token limit goes as `max_tokens` until the endpoint asks for
+    `max_completion_tokens`, which OpenAI's newer models take instead.
     """
 
     def __init__(self, base_url: str, api_key: str):
@@ -27,9 +30,9 @@ class OpenAIWriter:
         self._client = self._openai.OpenAI(base_url=base_url, api_key=api_key)
         self.base_url = self._client.base_url
         self.messages = self
-        self._formats = list(RESPONSE_FORMATS)  # those this endpoint has not refused yet
-        self._token_limit = "max_tokens"  # OpenAI's newer models take max_completion_tokens instead
-        self._reasoning = True  # until the endpoint refuses reasoning_effort
+        self._formats = list(RESPONSE_FORMATS)
+        self._token_limit = "max_tokens"
+        self._reasoning = True
 
     def create(
         self,

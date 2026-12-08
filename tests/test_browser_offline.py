@@ -1,7 +1,7 @@
 """Offline tests for the browser backend. No Chrome, no network, no API key.
 
-A stub session replays canned JS results, so the perception parsing, the action
-set filtering, change detection and the step loop are all testable in CI.
+A stub session replays canned JS results, so perception parsing, the action set, change
+detection and the CDP address check run in CI.
 """
 
 from __future__ import annotations
@@ -73,7 +73,6 @@ class StubSession:
         return {}
 
 
-# ------------------------------------------------------------------ parsing
 def test_perceive_parses_page_facts():
     session = StubSession([page_dict(items=[element_dict(0), element_dict(1, "Search", "button")], fields=1)])
     page = perceive(session)
@@ -120,7 +119,6 @@ def test_perceive_raises_when_the_page_never_settles(monkeypatch):
     assert session.evaluates == 5
 
 
-# ------------------------------------------------------- action availability
 def test_type_text_not_offered_without_a_field():
     page = perceive(StubSession([page_dict(items=[element_dict()], fields=0)]))
     actions = available_actions(page, can_write=True)
@@ -130,8 +128,7 @@ def test_type_text_not_offered_without_a_field():
 
 
 def test_free_text_actions_need_a_writer():
-    """Typed text and an address to open only come from the writer, so without one neither
-    action is offered: an action the caller cannot execute is a guaranteed stall."""
+    """Typed text and an address to open only come from the writer, so without one neither action is offered."""
     page = perceive(StubSession([page_dict(items=[element_dict()], fields=1)]))
     without = available_actions(page, can_write=False)
     assert "type_text" not in without and "navigate" not in without
@@ -168,7 +165,6 @@ def test_option_count_stays_under_the_api_limit():
     assert len(page.items) + len(available_actions(page)) < 255
 
 
-# ------------------------------------------------------------ change detection
 def test_fingerprint_tracks_scroll_position():
     a = perceive(StubSession([page_dict(items=[element_dict()], scroll_y=0)]))
     b = perceive(StubSession([page_dict(items=[element_dict()], scroll_y=600)]))
@@ -200,7 +196,6 @@ def test_observe_with_no_baseline_just_perceives():
     assert changed and page.items
 
 
-# ------------------------------------------------------------------ cdp
 def test_the_session_only_connects_to_this_chromes_loopback_port():
     url = "ws://127.0.0.1:9222/devtools/page/ABC"
     assert local_debugger_url(url, 9222) == url

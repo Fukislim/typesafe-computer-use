@@ -18,15 +18,15 @@ ROOT = Path(__file__).resolve().parent.parent
 OSWORLD = ROOT / "scripts" / "osworld"
 OSWORLD_GCP = ROOT / "scripts" / "osworld-gcp"
 
-POPEN = subprocess.Popen  # the real one, before tests/conftest.py refuses it for every test
+REAL_POPEN = subprocess.Popen
 
 pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="the scripts are bash")
 
 
 @pytest.fixture(autouse=True)
 def processes(monkeypatch):
-    """These tests run bash on files only; tests/conftest.py refuses every process by default."""
-    monkeypatch.setattr(subprocess, "Popen", POPEN)
+    """Lets these tests run bash, which tests/conftest.py refuses by default."""
+    monkeypatch.setattr(subprocess, "Popen", REAL_POPEN)
 
 
 def function(script: Path, name: str) -> str:
@@ -110,13 +110,14 @@ def test_the_cloud_run_lives_on_the_machine_not_in_the_connection(tmp_path):
 
 
 def test_the_detached_start_returns_at_once_and_leaves_its_pid_log_and_status(tmp_path):
-    """The start command, run for real in a folder of its own with an osworld-exec that takes a moment."""
+    """The start command, run for real in a folder of its own with an osworld-exec that takes a moment,
+    and a stand-in setsid where there is none, as on macOS."""
     bin_dir, repo = tmp_path / "bin", tmp_path / "repo"
     bin_dir.mkdir()
     repo.mkdir()
     (bin_dir / "osworld-exec").write_text('#!/bin/sh\necho "ran $*"\nsleep 1\nexit 3\n')
     (bin_dir / "osworld-exec").chmod(0o755)
-    if shutil.which("setsid") is None:  # macOS has none; the Linux machine does
+    if shutil.which("setsid") is None:
         (bin_dir / "setsid").write_text('#!/bin/sh\nexec "$@"\n')
         (bin_dir / "setsid").chmod(0o755)
     source = "\n".join(function(OSWORLD_GCP, name) for name in ("quote", "detach_command"))
@@ -254,9 +255,8 @@ def follow_with(tmp_path: Path, machine: str) -> subprocess.CompletedProcess:
 
 @pytest.mark.parametrize("machine", ["TERMINATED", "STOPPING", "SUSPENDED"])
 def test_a_machine_stopped_under_the_run_ends_the_following_at_once(tmp_path, machine):
-    """Google stopped the Spot machine nine minutes into run 20260928T175847Z, and the run with it.
-    A stopped machine cannot be reached, which the follower took for a dropped connection: it tried
-    again for twenty minutes, then gave up without bringing back the tasks that had finished."""
+    """When Google stopped the Spot machine during run 20260928T175847Z, the follower took the unreachable
+    machine for a dropped connection, kept reconnecting, and gave up without bringing back the finished tasks."""
     out = follow_with(tmp_path, machine)
     assert out.stdout.strip() == f"follow returned {stopped_under_run()}"
     assert "the machine stopped during the run" in out.stderr
@@ -272,7 +272,7 @@ def test_a_machine_that_is_up_or_unknown_is_reconnected_to(tmp_path, machine):
 
 
 def test_a_run_the_machine_stopped_under_brings_back_what_finished():
-    """run-jev and attach start the machine again after such a run, before they pull its results."""
+    """run-jev, run-luna and attach start the machine again after such a run, before they pull its results."""
     assert "start_if_stopped" in function(OSWORLD_GCP, "restart_if_stopped_under")
     attach = re.search(r"^  attach\)\n.*?;;\n", OSWORLD_GCP.read_text(), re.S | re.M)
     assert attach, "osworld-gcp has no attach command"

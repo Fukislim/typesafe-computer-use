@@ -104,10 +104,10 @@ def test_the_typed_text_and_the_proposed_url_are_composed_under_the_guidance(scr
     [
         ("AXTextField", {"fill": True, "text": " Favorites ", "submit": True}, Fill("Favorites", submit=True)),
         ("AXTextField", {"fill": True, "text": "Favorites", "submit": False}, Fill("Favorites")),
-        ("AXTextArea", {"fill": True, "text": "Favorites", "submit": True}, Fill("Favorites")),  # Return adds a line there
-        ("AXTextField", {"fill": False, "text": "Favorites", "submit": True}, Fill("")),  # nothing typed, nothing sent
+        ("AXTextArea", {"fill": True, "text": "Favorites", "submit": True}, Fill("Favorites")),
+        ("AXTextField", {"fill": False, "text": "Favorites", "submit": True}, Fill("")),
     ],
-    ids=["submitted", "left", "text-area", "declined"],
+    ids=["submitted", "left", "text-area-takes-return-as-a-new-line", "declined-types-nothing"],
 )
 def test_the_writer_says_whether_return_follows_the_text(screen, role, reply, expected):
     field = Field(role=role, label="Name", placeholder="", value="", x=0, y=0, w=100, h=20)
@@ -193,7 +193,7 @@ def test_the_screen_is_captured_again_when_an_action_made_the_last_capture_stale
 
 def test_a_writer_that_fails_costs_the_answer_and_not_the_run(tmp_path, screen):
     def refuse(**request):
-        raise anthropic.APIConnectionError(request=SimpleNamespace())  # the error only carries the request along
+        raise anthropic.APIConnectionError(request=SimpleNamespace())
 
     fake = FakeWriter({})
     fake.messages.create = refuse

@@ -12,13 +12,12 @@ from PIL import Image
 from typesafe_computer_use import macos
 from typesafe_computer_use.models import AxNode
 
-# conftest's guard replaces macos.screenshot for every test; this is the real one, taken at import.
-SCREENSHOT = macos.screenshot
+REAL_SCREENSHOT_BEFORE_THE_GUARD = macos.screenshot
 
 MAIN, BUILT_IN = 1, 2
 BOUNDS = {MAIN: (0.0, 0.0, 1440.0, 900.0), BUILT_IN: (-1512.0, 200.0, 1512.0, 982.0)}
-CAPTURE_PX = {1: (2880, 1800), 2: (3024, 1964)}  # what screencapture -D n writes
-WINDOW = (-1400.0, 300.0, 800.0, 600.0)  # global points, on the built-in display
+CAPTURE_PX = {1: (2880, 1800), 2: (3024, 1964)}
+WINDOW = (-1400.0, 300.0, 800.0, 600.0)
 PID = 4242
 
 
@@ -62,10 +61,10 @@ def two_displays(monkeypatch):
 
     monkeypatch.setattr(macos, "Quartz", quartz)
     monkeypatch.setattr(macos, "subprocess", SimpleNamespace(run=run, CalledProcessError=Exception))
-    monkeypatch.setattr(macos, "screenshot", SCREENSHOT)
+    monkeypatch.setattr(macos, "screenshot", REAL_SCREENSHOT_BEFORE_THE_GUARD)
     monkeypatch.setattr(macos, "_post", events.append)
     monkeypatch.setattr(macos, "frontmost_pid", lambda: PID)
-    monkeypatch.setattr(macos, "_display", None, raising=False)  # what the captures below choose is undone after the test
+    monkeypatch.setattr(macos, "_display", None, raising=False)
     return SimpleNamespace(events=events, captured=captured, windows=windows)
 
 
@@ -74,7 +73,6 @@ def test_a_window_on_a_second_display_is_captured_there_and_read_in_its_points(t
     assert two_displays.captured == [BUILT_IN]
     assert image.size == CAPTURE_PX[BUILT_IN]
     assert macos.display_scale(image) == 2.0
-    # The window, relative to the built-in display's top-left corner.
     assert macos.frontmost_window_bounds(PID) == (112.0, 100.0, 800.0, 600.0)
 
 
@@ -123,7 +121,8 @@ def test_the_main_display_reads_as_before(two_displays):
 
 
 def test_a_capture_that_does_not_match_the_display_falls_back_to_the_main_display(two_displays):
-    CAPTURE_PX[BUILT_IN] = (2000, 2000)  # not the built-in display's shape: screencapture numbered them differently
+    """A capture of the wrong shape means screencapture numbered the displays differently from Quartz."""
+    CAPTURE_PX[BUILT_IN] = (2000, 2000)
     try:
         image = macos.screenshot()
     finally:

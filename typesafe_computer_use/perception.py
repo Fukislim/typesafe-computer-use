@@ -1,4 +1,12 @@
-"""Turn the display into clickable items: OCR text blocks and accessibility controls."""
+"""Turn the display into clickable items: OCR text blocks and accessibility controls.
+
+OCR costs about two thirds of a step and scales with the amount of text, so it reads less of the
+screen: the frontmost window's own columns instead of the display, with REGION_MARGIN_PT points of
+slack for the shadow and a clipped glyph, and within them only the blobs of tiles that changed since
+the previous capture, one crop each. A tile is TILE_PX capture pixels on a side. Once more than
+REOCR_FRACTION of the tiles changed, reading the whole region is cheaper, and past MAX_REOCR_RECTS
+the per-call overhead outweighs the pixels another rectangle saves.
+"""
 
 from __future__ import annotations
 
@@ -20,24 +28,21 @@ from .timing import AX_CAPPED, AX_FAILED, OCR_AHEAD, OCR_RECTS, OCR_REGION_PCT, 
 
 Line = tuple[str, float, Box]
 ECHO_CHARS = 24
-MIN_BOX_OVERLAP = 0.5  # intersection over the smaller box
+MIN_BOX_OVERLAP = 0.5
 MIN_TOKEN_OVERLAP = 0.5
-ICON_HOSTS = {"button", "link"}  # one target each; a tab or a row holds others, such as its close box
+ICON_HOSTS = {"button", "link"}
 
-# OCR costs about two thirds of a step, and it scales with the amount of text, so the way to make it
-# cheaper is to read less of the screen: the frontmost window's own columns instead of the display,
-# and within them only the blobs of tiles that changed since the previous capture, one crop each.
-REGION_MARGIN_PT = 8.0  # slack around the window, for the shadow and a clipped glyph
-THUMB_DIVISOR = 8  # the change detector works on a 1/8 scale grayscale copy
-TILE_PX = 256.0  # tile side in capture pixels
-TILE_DIFF = 6.0  # mean absolute 8-bit difference that counts a tile as changed
-TILE_PEAK_DIFF = 32.0  # or one thumbnail pixel moving this much, when a small patch cannot move the mean
-REOCR_FRACTION = 0.6  # above this share of changed tiles, reading the whole region is cheaper
-MAX_REOCR_RECTS = 4  # past this, the per-call overhead outweighs the pixels another rectangle saves
-BLANK_INSET_PX = 4  # how far in from a control's edge its inside is read, past a neighbour's border
-BLANK_RANGE = 12  # 8-bit gray spread at or below which a patch is one flat color
+REGION_MARGIN_PT = 8.0
+THUMB_DIVISOR = 8
+TILE_PX = 256.0
+TILE_DIFF = 6.0
+TILE_PEAK_DIFF = 32.0
+REOCR_FRACTION = 0.6
+MAX_REOCR_RECTS = 4
+BLANK_INSET_PX = 4
+BLANK_RANGE = 12
 
-Namer = Callable[[Screen, list[AxNode]], list[AxNode]]  # unlabelled controls in, the ones it could name out
+Namer = Callable[[Screen, list[AxNode]], list[AxNode]]
 
 
 def capture(
@@ -48,13 +53,13 @@ def capture(
     timing: dict[str, float] | None = None,
     ahead: OcrCache | None = None,
 ) -> Screen:
-    """Capture the display the frontmost window is on, or load a saved capture for replay (then app/url are taken as given).
+    """Capture the screen through the adapter, or load a saved capture for replay: with `app` given
+    too, nothing else is queried and `app` and `url` are taken as given.
 
-    Each query below is a round trip to the window server, AX, or AppleScript. Pass `timing` to
-    record the seconds each one costs under "screenshot", "app", "window", "field", "url", "menu",
-    "windows", and "apps"; a replay reads none of the last three.
-    Pass `ahead`, the run's OCR cache, to start reading the capture while those queries run (see
-    `OcrCache.read_ahead`).
+    Each query is a round trip to the window server, AX, or AppleScript. `timing` gets the seconds
+    each one costs under its name: "screenshot", "app", "window", "field", "prompt", "url", "menu",
+    "windows", and "apps". Pass `ahead`, the run's OCR cache, to start reading the capture while
+    those queries run (see `OcrCache.read_ahead`).
     """
     replay = image_path is not None and app is not None
     front = None if replay else started(lambda: timed(timing, "app", desktop.frontmost_app_and_pid))
@@ -142,8 +147,9 @@ def perceive(
     final indices rather than a handle on the item itself, which has to stay printable.
     `screen.covered` is a side table the same way: the items under a popup, and which popup.
 
-    Fills `screen.offscreen` too: labelled controls the app exposes but does not show. They are
-    offered on their own, never as items, because nothing on the capture points at them.
+    Fills `screen.offscreen` too: labelled controls the app exposes but does not show, including
+    ones it places on screen where the capture shows nothing (see `drawn`). They are offered on
+    their own, never as items, because nothing on the capture points at them.
 
     A `cache` carries the previous capture's OCR, so only the tiles that changed are read again.
     Pass None to read the whole region every time, which is what a replay and an inspection do.
@@ -199,7 +205,7 @@ def ocr(
     The filter runs over the raw lines every step, including the reused ones, so a cached line is
     treated exactly as a freshly read one. A read the cache made ahead of the step counts as its
     own when it read this screen (see `OcrCache.read_ahead`), and the seconds it took go under
-    "ocr_ahead".
+    `OCR_AHEAD`.
     """
     ahead = cache.take_ahead(screen) if cache is not None else None
     lines, read_pct, rects = (ahead.lines if ahead is not None else None) or ocr_lines(screen, cache)
@@ -213,9 +219,6 @@ def ocr(
         (t.strip(), c, b) for t, c, b in lines if t.strip() and c >= MIN_OCR_CONFIDENCE and not is_echo(t, echoes)
     ]
     return to_items(merge_blocks(kept), budget)
-
-
-# ------------------------------------------------------------------ reading less of the screen
 
 
 class OcrCache:
@@ -292,12 +295,16 @@ class OcrCache:
 
 
 class ReadAhead:
-    """One capture's OCR, read on a thread of its own over the app and window it guessed."""
+    """One capture's OCR, read on a thread of its own over the app and window it guessed.
+
+    `cache` is a copy of the run's cache, which the read updates. `lines` is what `ocr_lines`
+    returned, or None if it raised; the step then reads the screen itself and raises the error there.
+    """
 
     def __init__(self, screen: Screen, cache: OcrCache) -> None:
-        self.screen = screen  # the capture, and the app and window the read bet on
-        self.cache = cache  # a copy of the run's cache, which the read updates
-        self.lines: tuple[list[Line], float, int] | None = None  # what `ocr_lines` returned; None if it raised
+        self.screen = screen
+        self.cache = cache
+        self.lines: tuple[list[Line], float, int] | None = None
         self.seconds = 0.0
         self._thread = threading.Thread(target=self._read, name="jev-ocr-ahead", daemon=True)
         self._thread.start()
@@ -306,7 +313,7 @@ class ReadAhead:
         started = time.perf_counter()
         try:
             self.lines = ocr_lines(self.screen, self.cache)
-        except Exception:  # the step reads the screen itself, and raises what this one swallowed
+        except Exception:
             self.lines = None
         self.seconds = time.perf_counter() - started
 
@@ -323,9 +330,9 @@ def ocr_lines(screen: Screen, cache: OcrCache | None = None) -> tuple[list[Line]
     """Raw OCR lines for this capture in full-capture pixels, the share of it read, and how many crops.
 
     Without a cache this reads each of `ocr_reads` once. With one it reads only the rectangles
-    covering the tiles that changed, one Vision call each, unless too much of the screen moved, in
+    covering the tiles that changed, one OCR call each, unless too much of the screen moved, in
     which case reading everything is cheaper than stitching. A line a re-read rectangle touches is
-    dropped and read again whole, because Vision segments a crop slightly differently from the full
+    dropped and read again whole, because OCR segments a crop slightly differently from the full
     image.
     """
     region = ocr_region(screen)
@@ -457,7 +464,7 @@ def tile_changed(
     peak: float = TILE_PEAK_DIFF,
 ) -> bool:
     """True when the tile's mean absolute pixel difference clears the threshold, or one thumbnail
-    pixel moved past `peak`. A new digit on a display is a handful of pixels out of a 256 px tile:
+    pixel moved past `peak`. A new digit on a display is a handful of pixels out of a tile:
     averaged over the whole tile its mean stays under `threshold`, but the pixels it did move are far
     brighter or darker than the noise `threshold` is tuned for, so a single sharp pixel still counts.
     A tile whose patch cannot be compared counts as changed, so a doubt is always paid for with a
@@ -517,7 +524,7 @@ def reocr_rects(
     limit: int = MAX_REOCR_RECTS,
     tile: float = TILE_PX,
 ) -> list[Box]:
-    """The rectangles to read again, one Vision call each. Empty when nothing changed.
+    """The rectangles to read again, one OCR call each. Empty when nothing changed.
 
     One rectangle per blob of changed tiles, each grown until it cuts no known line, the ones that
     end up touching merged, and the count brought down to `limit` by merging the closest pairs.
@@ -599,7 +606,7 @@ def area_of(box: Box) -> float:
 def grown_for_lines(rect: Box, lines: list[Line], region: Box) -> Box:
     """The rectangle grown until no known line straddles its edge, clamped to the region.
 
-    A crop cuts a line in half, and Vision reads the visible half as its own line, so a rectangle
+    A crop cuts a line in half, and OCR reads the visible half as its own line, so a rectangle
     that ends mid-line would trade a whole headline for a fragment. Reading a larger rectangle is
     the cheaper mistake.
     """
@@ -640,11 +647,12 @@ def ax_nodes(
 
     Icon-only buttons are invisible to OCR and live only here. Accessibility is best effort:
     a missing pid, a refusing app, or a raising bridge all mean OCR carries the step alone.
+    The `nameless` flag is passed only when set, so an adapter written before it still serves.
     """
     if screen.pid is None:
         return [], [], []
     width_pt, height_pt = screen.size_pt
-    asked = {"nameless": True} if nameless else {}  # an adapter written before the flag still serves without it
+    asked = {"nameless": True} if nameless else {}
     marks = timing if timing is not None else {}
     try:
         nodes, hidden, capped = desktop.actionable_elements(screen.pid, width_pt, height_pt, **asked)
@@ -674,18 +682,19 @@ def drawn(image: Image.Image, node: AxNode, scale: float) -> bool:
     border down either side. An empty field has its border, and a control with a label or icon has
     ink inside, so both count as drawn. Every part is read a few pixels in from the top and bottom
     edges, since a neighbour's border can reach over them, and the inside a few pixels in from the
-    sides as well.
+    sides as well. A box too small to judge, or off the capture, counts as drawn: that is another
+    check's call. `image` may already be grayscale, since perceive converts once for every control.
     """
     x1, y1 = max(0, round(node.x * scale)), max(0, round(node.y * scale))
     x2, y2 = min(image.width, round((node.x + node.w) * scale)), min(image.height, round((node.y + node.h) * scale))
     if x2 - x1 < 2 or y2 - y1 < 2:
-        return True  # nothing to judge: too small, or off the capture, which is not this check's call
+        return True
     inset_x, inset_y = min(BLANK_INSET_PX, (x2 - x1) // 4), min(BLANK_INSET_PX, (y2 - y1) // 4)
-    gray = image if image.mode == "L" else image.convert("L")  # perceive converts once for every control
+    gray = image if image.mode == "L" else image.convert("L")
     parts = [
-        (x1 + inset_x, y1 + inset_y, x2 - inset_x, y2 - inset_y),  # the inside
-        (x1, y1 + inset_y, x1 + inset_x, y2 - inset_y),  # the left side
-        (x2 - inset_x, y1 + inset_y, x2, y2 - inset_y),  # the right side
+        (x1 + inset_x, y1 + inset_y, x2 - inset_x, y2 - inset_y),
+        (x1, y1 + inset_y, x1 + inset_x, y2 - inset_y),
+        (x2 - inset_x, y1 + inset_y, x2, y2 - inset_y),
     ]
     return any(_ink(gray.crop(part)) for part in parts if part[2] > part[0] and part[3] > part[1])
 
@@ -770,12 +779,13 @@ def merge_with_origins(
     The pairing survives the budget cut and the renumbering, which is the only way back from a
     final item to the accessibility element behind it.
 
-    `clicked` holds the positions of controls without AXPress, which are clicked where they are
-    drawn. Such a control merges only with its own text, never with a line that merely contains
-    its label: the merged item takes the line's box, so the click would aim at the line's centre.
+    `clicked` holds the positions of controls that cannot be pressed through accessibility, which
+    are clicked where they are drawn. Such a control merges only with its own text, never with a
+    line that merely contains its label: the merged item takes the line's box, so the click would
+    aim at the line's centre.
 
     `places` holds where each control goes, when it is a link. Two links to one page are one option,
-    the first, with the text each of them read: offered as two, they split the vote between them.
+    the first: offered as two, they split the vote between them.
     """
     taken: set[int] = set()
     merged: list[tuple[Item, int | None]] = []
@@ -831,7 +841,8 @@ def names_itself(block: Item, control: Item) -> bool:
 def is_icon(block: Item, controls: list[Item]) -> bool:
     """An OCR block with no letter or digit, centered on a button or link: its icon, read as a stray
     symbol ('←' on Back, '☆' on the bookmark star, '+' on New Tab). The control already offers that
-    target under its name, and a second option for the same click only splits the vote."""
+    target under its name, and a second option for the same click only splits the vote. A tab or a
+    row is no host, since it holds other targets such as its close box."""
     if any(ch.isalnum() for ch in block.text):
         return False
     cx, cy = block.center
@@ -872,7 +883,7 @@ def to_items(lines: list[Line], budget: int) -> list[Item]:
 
 
 def order_items(items: list[Item]) -> list[Item]:
-    """Number items in reading order: rows by the median item height, then left to right."""
+    """Number items in reading order (see `reading_order`)."""
     return [replace(items[j], index=i) for i, j in enumerate(reading_order(items))]
 
 
@@ -884,8 +895,11 @@ def reading_order(items: list[Item]) -> list[int]:
 
 
 def merge_blocks(lines: list[Line]) -> list[Line]:
-    """Join lines that continue a block above them: aligned left edge, small gap, similar height."""
-    blocks: list[list] = []  # [text, conf, box, last_line_height]
+    """Join lines that continue a block above them: aligned left edge, small gap, similar height.
+
+    Each block is kept as [text, conf, box, height of its last line].
+    """
+    blocks: list[list] = []
     for text, conf, (x1, y1, x2, y2) in sorted(lines, key=lambda r: (r[2][1], r[2][0])):
         h = y2 - y1
         best = None

@@ -1,4 +1,5 @@
-"""What one capture asks the desktop: the browser's address only while the browser is in front, all at once where it can."""
+"""What one capture asks the desktop and records: the browser's address only while the browser is
+in front, with the reads overlapping where the desktop allows it."""
 
 from __future__ import annotations
 

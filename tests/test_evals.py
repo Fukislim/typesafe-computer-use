@@ -73,13 +73,10 @@ RECORD = {
     ("prediction", "correct", "confidence"),
     [
         (answers("click_item", 0.9, item=("3", 0.6)), True, 0.6),
-        (
-            answers("click_item", 0.9, item=("4", 0.95)),
-            False,
-            0.9,
-        ),  # the confidence stays the kind's when the target is wrong: never acted on as right
+        (answers("click_item", 0.9, item=("4", 0.95)), False, 0.9),
         (answers("done", 0.8, item=("3", 0.9)), False, 0.8),
     ],
+    ids=["right-target", "wrong-target-keeps-the-kinds-confidence", "wrong-kind"],
 )
 def test_a_decision_is_right_only_when_it_acts_on_an_acceptable_target(prediction, correct, confidence):
     scored = harness.score(RECORD, {"id": "r/1", "answers": prediction, "seconds": 0.1})
@@ -122,7 +119,7 @@ def test_calibration_and_temperature():
 def test_temperature_fit_softens_an_overconfident_model():
     records, predictions = [], []
     for i in range(40):
-        right = i % 4 != 0  # right three times in four, always 99% sure
+        right = i % 4 != 0
         records.append({**RECORD, "id": f"t{i}", "meta": {**RECORD["meta"], "scenario": f"s{i}"}})
         pick, other = ("3", "4") if right else ("4", "3")
         item = {"type": "choice", "choice": pick, "confidence": 0.99, "probabilities": {pick: 0.99, other: 0.01}}
@@ -145,7 +142,7 @@ def test_shuffling_reorders_options_but_keeps_their_keys():
 
 
 class Oracle:
-    """Answers every record with its gold, at a confidence that falls with the options on screen."""
+    """Answers every question with its gold, or the first option where there is none, at 0.9."""
 
     profile = Profile("oracle")
 

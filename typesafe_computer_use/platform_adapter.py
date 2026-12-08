@@ -1,20 +1,17 @@
 """The desktop this process drives: one platform adapter at a time, behind one name.
 
-Every other module reaches the platform through `desktop` and never imports macos.py or windows.py
-itself. `host` is the adapter for the OS this process runs on, chosen once at import. Windows gets
-windows.py. Every other OS gets macos.py, the default: on macOS it is the real adapter, and on the
-Linux test runner tests/conftest.py stands in for the modules it imports, so the suite runs there
-unchanged. Only the Windows path imports a Windows-only package. Where macos.py cannot load off
-macOS, such as a Linux machine that drives an OSWorld VM, `host` is a `NoDesktop`: the package
-still imports, and any call on the host says there is none.
+Every other module reaches the platform through `desktop` and never imports macos.py, windows.py or
+linux.py itself; only testing/guard.py does, to fence them off. `host` is the adapter for the OS
+this process runs on, chosen once at import by `pick_host`.
 
 `desktop` is not an adapter itself. It forwards every attribute read, write, and delete to the
 adapter in use: `host`, unless a `using(adapter)` block has put another one in its place, such as
 a remote computer that this process drives in place of its own. Callers hold `desktop` and never
 see the swap.
 
-`Desktop` is the surface every adapter provides, and tests/test_platform_adapter.py holds macos.py
-and windows.py to it, parameter for parameter.
+`Desktop` is the surface every adapter provides, and tests/test_platform_adapter.py holds macos.py,
+windows.py and `OSWorldDesktop` to it, parameter for parameter. An `OcrLine` is a line's text,
+confidence, and box in the image's own pixels.
 """
 
 from __future__ import annotations
@@ -32,25 +29,22 @@ from PIL import Image
 
 from .models import AxNode, Box, Field, MenuItem, WindowRef
 
-OcrLine = tuple[str, float, Box]  # text, confidence, box in the image's own pixels
+OcrLine = tuple[str, float, Box]
 
 
 class Desktop(Protocol):
-    # the escape hatch
     def check_abort(self) -> None: ...
     def abort_hint(self) -> str: ...
     def sleep_watching(self, seconds: float) -> None: ...
     def accessibility_trusted(self) -> bool: ...
     def reads_in_parallel(self) -> bool: ...
 
-    # input
     def click_at(self, point: tuple[float, float], clicks: int = 1, right: bool = False) -> None: ...
     def press(self, key: str, command: bool = False, shift: bool = False) -> None: ...
     def type_text(self, text: str) -> None: ...
     def clear_field(self) -> None: ...
     def scroll(self, lines: int) -> None: ...
 
-    # apps and windows
     def frontmost_app_and_pid(self) -> tuple[str, int]: ...
     def activate(self, app: str, timeout: float = 3.0) -> bool: ...
     def windows(self) -> list[tuple[str, str]]: ...
@@ -64,7 +58,6 @@ class Desktop(Protocol):
     def raise_window(self, ref) -> bool: ...
     def menu_items(self, pid: int) -> list[MenuItem]: ...
 
-    # capture, OCR, and accessibility
     def screenshot(self) -> Image.Image: ...
     def display_scale(self, image: Image.Image) -> float: ...
     def recognize_text(self, image: Image.Image) -> list[OcrLine]: ...
@@ -74,7 +67,6 @@ class Desktop(Protocol):
         self, pid: int, display_w_pt: float, display_h_pt: float, nameless: bool = False
     ) -> tuple[list[AxNode], list[AxNode], bool]: ...
 
-    # acting on an element
     def ax_press(self, ref) -> bool: ...
     def ax_focus(self, ref) -> bool: ...
     def ax_set_value(self, ref, text: str) -> bool: ...
@@ -85,7 +77,8 @@ class NoDesktop:
     """The host adapter of a process that has no desktop of its own: every call raises and says why.
 
     It lets the package import where no adapter can, so a remote computer can be driven from
-    there through `using(adapter)`.
+    there through `using(adapter)`. Dunder lookups raise AttributeError instead, since copy, pickle,
+    and friends probe for them.
     """
 
     def __init__(self, reason: str) -> None:
@@ -93,7 +86,7 @@ class NoDesktop:
 
     def __getattr__(self, name: str):
         if name.startswith("__"):
-            raise AttributeError(name)  # copy, pickle, and friends probe for these
+            raise AttributeError(name)
         raise RuntimeError(f"no desktop to call {name} on: {self._reason}; drive a computer through using(adapter)")
 
     def __repr__(self) -> str:
@@ -101,9 +94,10 @@ class NoDesktop:
 
 
 def pick_host() -> Desktop:
-    """The adapter for the OS this process runs on. Off macOS and Windows, macos.py when it loads (the
-    Linux test runner stands in for its packages), then linux.py on an X11 display, and a
-    `NoDesktop` when neither fits."""
+    """The adapter for the OS this process runs on: windows.py on Windows, otherwise macos.py when it
+    loads (on the Linux test runner, tests/conftest.py stands in for its packages). Off macOS, when
+    it does not load, linux.py on an X11 display with xdotool and xprop, else a `NoDesktop`, so the
+    package still imports, for instance to drive an OSWorld VM."""
     if sys.platform == "win32":
         return cast(Desktop, importlib.import_module(f"{__package__}.windows"))
     try:
@@ -145,7 +139,7 @@ class _InUse:
 
 
 _in_use = _InUse(host)
-desktop = cast(Desktop, _in_use)  # forwards the whole surface, so it is one
+desktop = cast(Desktop, _in_use)
 
 
 def current() -> Desktop:

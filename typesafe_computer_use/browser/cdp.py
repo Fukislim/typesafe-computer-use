@@ -1,13 +1,11 @@
 """Minimal Chrome DevTools Protocol client.
 
-This is the *only* module in the browser backend that talks to the browser.
-Everything above it deals in plain dicts, so the backend can be swapped the way
-`macos.py` is swapped for a Linux port in the original.
+This is the only module in the browser backend that talks to the browser. Everything above it
+sends CDP calls through a `Session` and reads plain dicts back.
 
-Why CDP instead of pixels: the DOM already knows the text, the role, the label
-and the click point. Reading it is an exact answer in single-digit milliseconds.
-OCR is a lossy guess that costs hundreds of milliseconds and needs Screen
-Recording permission.
+Why CDP instead of pixels: the DOM already knows the text, the role, the label and the click
+point. Reading it is an exact answer in single-digit milliseconds. OCR is a lossy guess that costs
+hundreds of milliseconds and needs Screen Recording permission.
 """
 
 from __future__ import annotations
@@ -33,11 +31,6 @@ CHROME_CANDIDATES = (
     "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 )
-
-# A fresh profile per instance. A shared directory leaves a SingletonLock
-# behind after the first Chrome is killed, and the next launch then refuses to
-# start — which is exactly how a benchmark run silently produces no numbers.
-DEFAULT_PROFILE = ""
 
 
 class CDPError(RuntimeError):
@@ -78,7 +71,11 @@ def _get_json(url: str, timeout: float = 5.0) -> Any:
 
 
 class Chrome:
-    """A dedicated Chrome instance. Never touches the user's own profile."""
+    """A dedicated Chrome instance, on a fresh profile unless one is passed, so by default it never
+    touches the user's own. A shared directory keeps a
+    SingletonLock after the first Chrome is killed, and the next launch then refuses to start,
+    which is how a benchmark run silently produces no numbers.
+    """
 
     def __init__(self, *, port: int | None = None, headed: bool = False, profile: str | None = None):
         self.port = port or free_port()
@@ -92,12 +89,16 @@ class Chrome:
         return f"http://127.0.0.1:{self.port}"
 
     def start(self, *, window: tuple[int, int] = (1440, 900), timeout: float = 25.0) -> Chrome:
+        """Launch Chrome and wait until it serves CDP.
+
+        The debugging socket listens on the loopback address (Chrome's default, since
+        --remote-debugging-address is never passed) and accepts a websocket from one origin, which
+        `attach` sends. Chrome 111+ refuses every other origin, so a web page cannot attach to this
+        browser. A launch that times out closes Chrome here, since `with` never reaches `__exit__`
+        when `__enter__` raises.
+        """
         args = [
             find_chrome(),
-            # The debugging socket listens on the loopback address (Chrome's default;
-            # --remote-debugging-address is never passed), and accepts a websocket from
-            # one origin, which `attach` sends. Chrome 111+ refuses every other origin,
-            # so a web page cannot attach to this browser.
             f"--remote-debugging-port={self.port}",
             f"--remote-allow-origins={self.origin}",
             f"--user-data-dir={self.profile}",
@@ -121,7 +122,7 @@ class Chrome:
                 return self
             except (urllib.error.URLError, OSError, json.JSONDecodeError):
                 time.sleep(0.1)
-        self.close()  # `with` never reaches __exit__ when __enter__ raises
+        self.close()
         raise CDPError(f"Chrome did not expose CDP on port {self.port} within {timeout}s")
 
     def page_target(self, timeout: float = 10.0) -> str:
@@ -160,7 +161,8 @@ class Chrome:
 
 
 class Session:
-    """One flat CDP session over websocket. Sync, because the loop is sync."""
+    """One flat CDP session over websocket. Sync, because the loop is sync. Events that arrive
+    while a call waits for its reply are skipped."""
 
     def __init__(self, ws_url: str, *, origin: str | None = None, timeout: float = 30.0, max_size: int | None = 64 * 1024 * 1024):
         self.ws_url = ws_url
@@ -169,7 +171,6 @@ class Session:
         self._ws = websocket.create_connection(ws_url, timeout=timeout, max_size=max_size, origin=origin)
         self.calls = 0
 
-    # -- plumbing ----------------------------------------------------------
     def call(self, method: str, params: dict | None = None) -> dict:
         self._id += 1
         msg_id = self._id
@@ -180,7 +181,7 @@ class Session:
                 raise CDPError("websocket closed")
             data = json.loads(raw)
             if data.get("id") != msg_id:
-                continue  # an event, not our reply
+                continue
             self.calls += 1
             if "error" in data:
                 raise CDPError(f"{method}: {data['error']}")

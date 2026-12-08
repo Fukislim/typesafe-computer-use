@@ -98,9 +98,8 @@ def test_kind_criteria_offers_email_only_when_set():
 
 
 def test_kind_criteria_drops_go_back_when_a_labelled_back_button_is_on_screen(make_item):
-    """Regression: in System Settings, 'click_item (Go Back)' and 'go_back' are the same move, and
-    the split read as doubt. When the screen already shows a real Back/Go Back button, go_back is
-    redundant with clicking it, so it is dropped from the kind choice."""
+    """In System Settings 'click_item (Go Back)' and 'go_back' were the same move, and the split
+    read as doubt, so go_back is dropped while a real Back button is on screen."""
     back = replace(make_item(0, "Back"), role="button", source="ax")
     assert "go_back" not in kind_criteria("Google Chrome", None, items=[back])
 
@@ -113,8 +112,8 @@ def test_kind_criteria_drops_go_back_for_a_go_back_labelled_button(make_item):
 def test_kind_criteria_keeps_go_back_without_a_real_back_button(make_item):
     assert "go_back" in kind_criteria("Google Chrome", None)
     assert "go_back" in kind_criteria("Google Chrome", None, items=[])
-    ocr_text = make_item(0, "Back")  # text read off the screen, not a real AX control
-    assert "go_back" in kind_criteria("Google Chrome", None, items=[ocr_text])
+    back_read_by_ocr = make_item(0, "Back")
+    assert "go_back" in kind_criteria("Google Chrome", None, items=[back_read_by_ocr])
     other_button = replace(make_item(0, "Save"), role="button", source="ax")
     assert "go_back" in kind_criteria("Google Chrome", None, items=[other_button])
 
@@ -156,8 +155,9 @@ def test_a_duplicated_label_names_its_row_and_a_unique_one_does_not(screen, make
         make_item(5, "Buy", x1=420, x2=480),
         make_item(6, "Buy", x1=420, x2=480, y1=200, y2=230),
     ]
-    assert row_mates(wide)[5] == ["Col 0", "Col 1", "Col 2"]  # a criterion stays short
-    assert row_mates(wide, limit=None)[5] == [f"Col {i}" for i in range(5)]  # a history line takes the whole row
+    short_for_a_criterion, whole_row_for_a_history_line = row_mates(wide)[5], row_mates(wide, limit=None)[5]
+    assert short_for_a_criterion == ["Col 0", "Col 1", "Col 2"]
+    assert whole_row_for_a_history_line == [f"Col {i}" for i in range(5)]
     crit = item_criteria(screen, items)
     assert crit["5"].endswith("; in the row of 'Coldplay', 'Oct 2')")
     assert "row" not in crit["3"] and "row" not in crit["6"]
@@ -174,7 +174,7 @@ def test_a_control_parked_far_off_the_display_still_gets_a_region(screen, make_i
     assert screen.region(below) == "bottom-right"
 
 
-def test_guidance_reaches_the_state_only_when_there_is_some(screen, make_item):
+def test_guidance_reaches_the_state_only_when_there_is_some_right_after_the_goal(screen, make_item):
     items = [make_item(0, "Buy")]
     guided = Guidance().heard("13 or 15 inch?", "15").focused("Click '15 inch'")
 
@@ -182,13 +182,13 @@ def test_guidance_reaches_the_state_only_when_there_is_some(screen, make_item):
     state = base_state("buy the thing", screen, items, [], None, guided)
     assert state["current_focus"] == "Click '15 inch'"
     assert state["user_said"] == [{"asked": "13 or 15 inch?", "replied": "15"}]
-    assert list(state)[:3] == ["goal", "current_focus", "user_said"]  # beside the goal they refine
+    assert list(state)[:3] == ["goal", "current_focus", "user_said"]
 
 
 def test_the_item_question_steers_around_what_was_tried_here_as_the_kind_question_does(screen, make_item):
-    """bb5e4c0d clicked 'Microsoft Bing' three times running. The click selected Bing's radio and
-    changed no text, so each one led back to the same screen and joined the tried list, but only the
-    kind question was told to steer around that list, and the item question chose Bing every time."""
+    """Run bb5e4c0d clicked 'Microsoft Bing' three times: each click led back to the same screen, but
+    only the kind question was told to steer around what was tried, so the item question chose Bing
+    every time."""
     asked = []
 
     def system_one(state, questions):

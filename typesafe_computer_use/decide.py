@@ -74,7 +74,6 @@ NEVER_FROM_MENU = (
     "autofill", "password", "passkey", "erase", "empty trash", "empty bin", "move to trash", "move to bin", "startup disk",
 )  # fmt: skip
 
-# Said only while a focus is set, so a run the writer never steered asks the question it always asked.
 FOCUS_RULE = (
     " The current focus is the next step on the way to the goal, set by a reviewer that read the "
     "screen when you last stopped: work toward it. 'done' still means the goal itself, not the focus."
@@ -196,7 +195,7 @@ def target_criteria(screen: Screen, browser: str) -> dict[str, dict[str, str]]:
     return {name: criteria for name, criteria in found.items() if criteria}
 
 
-ROW_MATES = 3  # how many neighbours name a duplicated item's row in a criterion; the history line takes them all
+ROW_MATES = 3
 
 
 def row_mates(items: list[Item], limit: int | None = ROW_MATES) -> dict[int, list[str]]:
@@ -300,6 +299,8 @@ def base_state(
 
 @dataclass(frozen=True)
 class Decision:
+    """One step's answers, and in `request` the exact state and questions, for replay."""
+
     kind: ChoiceAnswer
     item: ChoiceAnswer | None
     site: ChoiceAnswer
@@ -309,7 +310,7 @@ class Decision:
     menu: ChoiceAnswer | None = None
     window: ChoiceAnswer | None = None
     app_to_open: ChoiceAnswer | None = None
-    request: dict = field(default_factory=dict, compare=False)  # the exact state and questions, for replay
+    request: dict = field(default_factory=dict, compare=False)
 
     @property
     def switching(self) -> bool:
@@ -346,11 +347,12 @@ class Decision:
 
     @property
     def confidence(self) -> float:
-        # Only the answers that name a target lower the confidence: a click, a press, a key or a
-        # menu command lands somewhere, and the wrong somewhere is not undone. use_browser reads the
-        # site answer too, but every outcome of it is a page the next step can leave, so a split
-        # there must not stop the run. open_app is the same: the wrong app is left by opening
-        # another, and spread over every app on the machine its answer would stop nearly every run.
+        """The kind's confidence, lowered by the target's for every kind with a target except
+        open_app: a click, a press, a key, a menu command or a window lands somewhere, and the wrong
+        somewhere is not undone. The site answer of use_browser leaves it alone, since every outcome
+        is a page the next step can leave, so a split there must not stop the run. open_app's answer
+        does too: the wrong app is left by opening another, and spread over every app on the machine
+        it would stop nearly every run."""
         target = None if self.kind.choice == "open_app" else self.target
         return min(self.kind.confidence, target.confidence) if target is not None else self.kind.confidence
 
@@ -373,7 +375,9 @@ def decide(
 ) -> Decision:
     """`windows` is the platform's (key, description) list of other windows and startable apps;
     switch_app is offered only when it is not empty. A key, a menu command, another window of the
-    app and another app are offered only when the screen has one to act on."""
+    app and another app are offered only when the screen has one to act on. `FOCUS_RULE` joins the
+    kind question only while a focus is set, so a run the writer never steered asks the question it
+    always asked."""
     targets = target_criteria(screen, browser)
     questions = {
         "kind": Choice(

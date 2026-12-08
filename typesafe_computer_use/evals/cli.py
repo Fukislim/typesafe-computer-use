@@ -9,8 +9,8 @@
 
 `run` writes one prediction per record to evals/results/<name>/<split>.jsonl and never touches
 the screen. It keeps answers already in that file and asks only for records without one (or with
-a failed request); `--fresh` asks for all of them again. `report` fits each model's stop threshold on dev, scores test, and writes
-evals/results/summary.json and evals/results/README.md.
+a failed request); `--fresh` asks for all of them again. `report` fits each model's stop threshold
+on dev, scores test, and writes evals/results/summary.json and evals/results/README.md.
 """
 
 from __future__ import annotations
@@ -119,8 +119,9 @@ def model_report(data: Path, folder: Path) -> dict | None:
 
 
 def gate(model: dict, reference: dict) -> dict:
-    """The plan's gate: error among acted-on decisions within 2 points of the reference (95% interval),
-    and at least 80% of its coverage."""
+    """A model passes when the upper end of the 95% interval on its error among acted-on decisions,
+    minus the reference's, is at most `GATE_MARGIN`, and its coverage is at least `GATE_COVERAGE` of
+    the reference's."""
 
     errors = harness.bootstrap(
         model["_scored"],

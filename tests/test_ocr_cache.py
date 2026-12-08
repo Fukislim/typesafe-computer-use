@@ -33,30 +33,26 @@ def screen_with(window, width=2000, height=1200, scale=2.0, app="Google Chrome",
     )
 
 
-# ------------------------------------------------------------------ the region
-
-
 def test_region_is_the_whole_capture_without_a_window():
     assert ocr_region(screen_with(None)) == (0.0, 0.0, 2000.0, 1200.0)
 
 
 def test_region_covers_the_window_with_a_margin_and_the_menu_bar():
-    # window 100..500 pt vertically, scale 2, so 200..1000 px, plus an 8 pt margin below it
     region = ocr_region(screen_with((50.0, 100.0, 600.0, 400.0)))
     assert region == ((50.0 - 8.0) * 2, 0.0, (50.0 + 600.0 + 8.0) * 2, (100.0 + 400.0 + 8.0) * 2)
 
 
 def test_region_clips_the_menu_bar_strip_to_the_window_columns():
-    """The strip reaches the top of the display but never past the window's own sides."""
+    """The strip reaches the top of the display within the window's columns, so the clock and menu extras to the right go unread."""
     region = ocr_region(screen_with((300.0, 200.0, 400.0, 300.0)))
     assert region[0] == (300.0 - 8.0) * 2 and region[2] == (300.0 + 400.0 + 8.0) * 2
-    assert region[1] == 0.0  # up to the menu bar
-    assert region[2] < 2000.0  # the clock and the menu extras to the right go unread
+    assert region[1] == 0.0
+    assert region[2] < 2000.0
 
 
 def test_region_reaches_the_menu_bar_even_for_a_window_low_on_the_display():
     region = ocr_region(screen_with((50.0, 400.0, 600.0, 100.0)))
-    assert region[1] == 0.0  # the menu bar strip is always read
+    assert region[1] == 0.0
 
 
 def test_region_is_at_least_the_menu_bar_strip_for_a_window_above_it():
@@ -72,14 +68,11 @@ def test_region_falls_back_to_the_whole_capture_for_a_degenerate_window():
     assert ocr_region(screen_with((0.0, 0.0, 0.0, 0.0), scale=0.0)) == (0.0, 0.0, 2000.0, 1200.0)
 
 
-# ------------------------------------------------------------------ tiles and change detection
-
-
-def test_tiles_cover_the_region_aligned_to_its_origin():
+def test_tiles_align_to_the_region_origin_and_the_last_row_and_column_are_short():
     tiles = tiles_in((100.0, 100.0, 700.0, 400.0), tile=256.0)
     assert len(tiles) == 3 * 2
     assert tiles[0] == (100.0, 100.0, 356.0, 356.0)
-    assert tiles[-1] == (612.0, 356.0, 700.0, 400.0)  # the last row and column are short
+    assert tiles[-1] == (612.0, 356.0, 700.0, 400.0)
 
 
 def painted(size=(2048, 1024), boxes=()):
@@ -116,9 +109,7 @@ def test_faint_noise_does_not_count_as_a_change():
 
 
 def test_a_small_bright_change_is_not_lost_in_the_tile_average():
-    """A new digit on a display is a tiny patch of a 256 px tile. Averaged over the whole tile its
-    mean difference stays under TILE_DIFF, but the patch itself is far brighter than its neighbours,
-    so a tile this small should still be flagged changed."""
+    """A 12 px patch keeps the 256 px tile's mean difference under TILE_DIFF, but its peak passes TILE_PEAK_DIFF."""
     before = painted((1024, 512))
     after = painted((1024, 512), boxes=[(300, 300, 312, 312)])
     tiles = tiles_in((0.0, 0.0, 1024.0, 512.0))
@@ -131,11 +122,8 @@ def test_a_rect_pads_by_one_tile_and_clamps_to_the_region():
     assert reocr_rects([], region, []) == []
 
 
-# ------------------------------------------------------------------ clustering the changed tiles
-
-
 def grid(*cells, tile=256.0):
-    """Tiles at the given (column, row) positions, laid on one grid."""
+    """Tiles at the given (column, row) grid positions."""
     return [(c * tile, r * tile, (c + 1) * tile, (r + 1) * tile) for c, r in cells]
 
 
@@ -152,7 +140,6 @@ def test_far_apart_tiles_are_separate_blobs():
 
 
 def test_two_far_changes_become_two_rectangles():
-    """The menu bar clock plus a repaint low on the page: one rectangle each, not one across both."""
     region = (0.0, 0.0, 4096.0, 2304.0)
     rects = reocr_rects(grid((0, 0)) + grid((12, 7)), region, [])
     assert rects == [(0.0, 0.0, 512.0, 512.0), (2816.0, 1536.0, 3584.0, 2304.0)]
@@ -171,7 +158,7 @@ def test_a_line_straddling_an_edge_can_merge_two_rectangles():
     assert len(reocr_rects(apart, region, spanning)) == 1
 
 
-FIVE_BLOBS = ((0, 0), (6, 0), (12, 0), (16, 0), (21, 0))  # the middle two are the closest pair
+FIVE_BLOBS = ((0, 0), (6, 0), (12, 0), (16, 0), (21, 0))
 WIDE_REGION = (0.0, 0.0, 8192.0, 2304.0)
 
 
@@ -181,12 +168,10 @@ def test_more_blobs_than_the_cap_merge_down_to_it():
 
 
 def test_the_closest_pair_is_the_one_merged():
+    """Columns 12 and 16 have the smallest gap, so they merge into one rectangle and column 0 stays alone."""
     rects = reocr_rects(grid(*FIVE_BLOBS), WIDE_REGION, [])
-    assert (2816.0, 0.0, 4608.0, 512.0) in rects  # columns 12 and 16, the smallest gap, read as one
-    assert (0.0, 0.0, 512.0, 512.0) in rects  # column 0, further from its neighbour, left alone
-
-
-# ------------------------------------------------------------------ lines
+    assert (2816.0, 0.0, 4608.0, 512.0) in rects
+    assert (0.0, 0.0, 512.0, 512.0) in rects
 
 
 def line(text, x1, y1, x2, y2, conf=1.0):
@@ -199,7 +184,6 @@ def test_boxes_intersect_only_on_real_overlap():
 
 
 def test_reocr_replaces_every_line_the_rectangle_touches():
-    """A line that only straddles the edge goes too: the fresh read covers it whole."""
     previous = [line("stale", 100, 100, 200, 130), line("kept", 900, 900, 1000, 930), line("straddles", 90, 40, 110, 70)]
     fresh = [line("fresh", 100, 100, 260, 130)]
     merged = merge_reocr(previous, fresh, [(50.0, 50.0, 400.0, 400.0)])
@@ -213,7 +197,7 @@ def test_reocr_keeps_a_line_that_only_touches_the_rectangle_edge():
 
 def test_ocr_crop_offsets_boxes_back_into_full_capture_coordinates(monkeypatch):
     def recognize_text(image):
-        assert image.size == (200, 100)  # the crop, not the capture
+        assert image.size == (200, 100)
         return [("hello", 0.9, (10.0, 20.0, 60.0, 50.0))]
 
     monkeypatch.setattr(desktop, "recognize_text", recognize_text)
@@ -222,12 +206,9 @@ def test_ocr_crop_offsets_boxes_back_into_full_capture_coordinates(monkeypatch):
     assert box == (310.0, 420.0, 360.0, 450.0)
 
 
-# ------------------------------------------------------------------ the reuse decision
-
-
 @pytest.fixture
 def reads(monkeypatch):
-    """Record every rectangle handed to Vision, and answer with one line naming it."""
+    """Record every rectangle handed to OCR, and answer with one line naming the read."""
     seen = []
 
     def fake_crop(image, rect):
@@ -239,14 +220,14 @@ def reads(monkeypatch):
 
 
 def capture_of(boxes=(), app="Google Chrome", window=(0.0, 0.0, 1024.0, 512.0)):
-    """A 2048x1024 capture whose window covers it, so the region is the whole image."""
+    """A 2048x1024 capture; the default window covers it, so the region is the whole image."""
     return screen_with(window, image=painted(boxes=boxes), app=app, scale=2.0)
 
 
 def test_first_capture_reads_the_whole_region(reads):
     cache = OcrCache()
     lines, pct, rects = ocr_lines(capture_of(), cache)
-    assert reads == [(0, 0, 2048, 1024)] and pct == 100.0 and rects == 0  # a full read counts no rectangles
+    assert reads == [(0, 0, 2048, 1024)] and pct == 100.0 and rects == 0
     assert [t for t, _, _ in lines] == ["read 1"]
 
 
@@ -259,11 +240,12 @@ def test_an_unchanged_capture_is_not_read_again(reads):
 
 
 def test_a_small_change_reads_only_the_rectangle_around_it(reads):
+    """The first read's line lies inside the re-read rectangle, so only the fresh line remains."""
     cache = OcrCache()
     ocr_lines(capture_of(), cache)
     lines, pct, rects = ocr_lines(capture_of(boxes=[(300, 300, 400, 400)]), cache)
     assert reads[1] == (0, 0, 768, 768) and pct < 50.0 and rects == 1
-    assert [t for t, _, _ in lines] == ["read 2"]  # the first read's line sat inside the rectangle
+    assert [t for t, _, _ in lines] == ["read 2"]
 
 
 def test_a_change_over_the_threshold_reads_the_whole_region(reads):
@@ -286,7 +268,8 @@ def test_a_moved_window_is_never_reused(reads):
     first = capture_of()
     ocr_lines(first, cache)
     ocr_lines(replace(first, window=(20.0, 0.0, 1024.0, 512.0)), cache)
-    assert len(reads) == 2 and reads[1] == (24, 0, 2048, 1024)  # the moved window's own region, read whole
+    moved_window_region = (24, 0, 2048, 1024)
+    assert len(reads) == 2 and reads[1] == moved_window_region
 
 
 def test_the_rectangle_grows_past_a_line_it_would_have_cut_in_half(reads, monkeypatch):
@@ -294,7 +277,7 @@ def test_the_rectangle_grows_past_a_line_it_would_have_cut_in_half(reads, monkey
     ocr_lines(capture_of(), cache)
     cache.lines = [line("a headline running off to the right", 700.0, 300.0, 1400.0, 340.0)]
     ocr_lines(capture_of(boxes=[(300, 300, 400, 400)]), cache)
-    assert reads[1] == (0, 0, 1400, 768)  # widened to take the whole headline
+    assert reads[1] == (0, 0, 1400, 768)
 
 
 def test_a_rectangle_that_grows_past_the_threshold_reads_the_whole_region(reads):
@@ -306,17 +289,17 @@ def test_a_rectangle_that_grows_past_the_threshold_reads_the_whole_region(reads)
 
 
 def test_two_far_apart_changes_are_read_as_two_crops(reads):
-    """The weakness a single union rectangle has: far apart changes would have spanned the capture."""
+    """One rectangle around both changes would cover the whole capture; the two crops read a quarter of it."""
     cache = OcrCache()
     ocr_lines(capture_of(), cache)
     lines, pct, rects = ocr_lines(capture_of(boxes=[(100, 100, 180, 180), (1900, 900, 1980, 980)]), cache)
     assert reads[1:] == [(0, 0, 512, 512), (1536, 512, 2048, 1024)]
-    assert rects == 2 and pct == 25.0  # both crops together, where one union rectangle would have been all of it
+    assert rects == 2 and pct == 25.0
     assert [t for t, _, _ in lines] == ["read 2", "read 3"]
 
 
 def test_rectangles_whose_areas_add_past_the_threshold_read_the_whole_region(reads):
-    """Neither rectangle is over the threshold on its own; together they are, so one read is cheaper."""
+    """Neither rectangle passes REOCR_FRACTION of the area alone, but together they do."""
     cache = OcrCache()
     ocr_lines(capture_of(), cache)
     _, pct, rects = ocr_lines(capture_of(boxes=[(0, 0, 768, 1024), (1792, 0, 2048, 1024)]), cache)
@@ -329,17 +312,13 @@ def test_no_cache_always_reads_the_region(reads):
     assert reads == [(0, 0, 2048, 1024), (0, 0, 2048, 1024)]
 
 
-# ------------------------------------------------------------------ reading ahead of the capture's questions
-
-
 def boxes(found) -> list:
-    """Items or lines by their boxes alone: `reads` names each line by the read that made it."""
+    """Items or lines reduced to their boxes, since `reads` names each line after the read that made it."""
     return [(it.x1, it.y1, it.x2, it.y2) if hasattr(it, "x1") else it[2] for it in found]
 
 
 def read_both_ways(before, after):
-    """`after` read in line, and read ahead of the step, each after `before`: the two caches, and what
-    the step took from each."""
+    """Read `after` in line and ahead of the step, each after `before`: each cache with the step's items, and the timing."""
     in_line, ahead = OcrCache(), OcrCache()
     for cache in (in_line, ahead):
         ocr_lines(before, cache)
@@ -396,7 +375,7 @@ def test_the_ocr_engine_never_reads_two_captures_at_once(monkeypatch):
     ocr_lines(capture_of(), cache)
     changed = capture_of(boxes=[(300, 300, 400, 400)])
     cache.read_ahead(changed.image, changed.scale)
-    cache.read_ahead(changed.image, changed.scale)  # the capture before it was never read
+    cache.read_ahead(changed.image, changed.scale)
     perception.ocr(replace(changed, window=(20.0, 0.0, 1024.0, 512.0)), 255, "goal", cache)
     assert most[0] == 1
 
@@ -442,16 +421,13 @@ def test_capture_starts_the_read_before_it_asks_which_window_it_shows(monkeypatc
     assert events == ["read ahead", "window", "window"], "no cache, no read ahead"
 
 
-# ------------------------------------------------------------------ a window low on the display
-
-LOW_WINDOW = (100.0, 300.0, 600.0, 150.0)  # in points: 184..1416 px wide, 584..916 px tall with the margin
+LOW_WINDOW = (100.0, 300.0, 600.0, 150.0)
 STRIP = (184, 0, 1416, 80)
 WINDOW_PX = (184, 584, 1416, 916)
 
 
 def test_a_window_low_on_the_display_reads_the_menu_bar_strip_and_the_window_apart(reads):
-    """Everything between the menu bar and the window belongs to other apps: a full-screen terminal
-    behind a Finder window took 46 s to read and filled the items with its text."""
+    """The gap between the menu bar and the window belongs to other apps; reading it once took 46 s on a 5K display."""
     lines, pct, rects = ocr_lines(capture_of(window=LOW_WINDOW))
     assert reads == [STRIP, WINDOW_PX] and rects == 0
     assert pct == pytest.approx(100.0 * (1232 * 80 + 1232 * 332) / (2048 * 1024))
@@ -473,7 +449,7 @@ def test_a_change_in_the_gap_above_the_window_is_never_read(reads):
 
 
 def test_a_change_inside_a_low_window_is_read_within_the_window(reads):
-    wide = (100.0, 200.0, 900.0, 300.0)  # 184..2016 px wide, 384..1016 px tall with the margin
+    wide = (100.0, 200.0, 900.0, 300.0)
     cache = OcrCache()
     ocr_lines(capture_of(window=wide), cache)
     _, _, rects = ocr_lines(capture_of(window=wide, boxes=[(600, 700, 700, 760)]), cache)

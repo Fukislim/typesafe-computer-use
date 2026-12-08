@@ -1,16 +1,15 @@
-"""Benchmark: browser-only computer use, DOM perception vs the original OCR path.
+"""Benchmark: browser-only computer use, DOM perception vs the desktop path's OCR.
 
     uv run python -m typesafe_computer_use.browser.bench perception --url https://news.ycombinator.com
     uv run python -m typesafe_computer_use.browser.bench perception --fixture --n 8
     uv run python -m typesafe_computer_use.browser.bench loop --fixture
 
-`perception` is the headline: the same page, the same machine, the same moment.
-One path reads the DOM over CDP. The other does what the original does —
-`Page.captureScreenshot` -> Apple Vision OCR -> merge blocks -> reading order.
-The TypeSafe decision that follows is identical in both, so the difference is
-purely perception.
+`perception` times both on the same page at the same moment: one path reads the DOM over CDP, the
+other takes `Page.captureScreenshot`, reads it with Apple Vision OCR (macOS only) and merges the
+lines into blocks. No decision runs, so the numbers are perception alone.
 
-`loop` runs the full end-to-end step loop and reports per-stage latency.
+`loop` runs the full end-to-end step loop and reports per-stage latency. `replay` re-decides a
+saved step offline.
 """
 
 from __future__ import annotations
@@ -51,9 +50,8 @@ def _norm(text: str) -> str:
     return " ".join(text.lower().split())[:60]
 
 
-# --------------------------------------------------------------------------- #
 def ocr_perception(session, *, budget: int = 120) -> dict:
-    """The original pipeline, isolated and timed: screenshot -> Vision OCR -> blocks."""
+    """The desktop path's perception, timed per stage: screenshot, Vision OCR, blocks."""
     from ocrmac import ocrmac
     from PIL import Image
 
@@ -148,7 +146,6 @@ def benchmark_perception(args: argparse.Namespace) -> int:
             out["speedup"] = round(speedup, 1)
             print(f"                  DOM is {speedup:.1f}x faster")
 
-            # Accuracy: does each path even surface the text the task needs?
             probe = args.probe
             dom_hit = any(probe.lower() in _norm(n) for n in dom_names)
             ocr_joined = " | ".join(_norm(n) for n in ocr_names)
@@ -226,11 +223,11 @@ def benchmark_loop(args: argparse.Namespace) -> int:
 
 
 def cmd_replay(args: argparse.Namespace) -> int:
-    """Re-decide a saved step without touching a browser.
+    """Re-decide a saved step without touching a browser, and say whether the decision changed.
 
-    This is the run-folder contract: same input, and you can see whether the
-    decision changed. It also proves the replay is faithful by rebuilding the
-    state from the saved elements and comparing it to what was originally sent.
+    The state is rebuilt from the saved elements and compared with the one sent, so a replay shows
+    whether it is faithful. Like the runner, it passes the saved history, which is part of that
+    state, and whether a writer was there, which decides the actions offered.
     """
     from .report import load_step, render_answers
 
@@ -243,8 +240,6 @@ def cmd_replay(args: argparse.Namespace) -> int:
     print(f"      history: {len(step['history'])} prior action(s)\n")
 
     client = _decider()
-    # Mirror the runner exactly: the history is part of the state that was sent, and
-    # whether a writer was there decides the action set offered.
     decision = decide(
         client,
         step["goal"],

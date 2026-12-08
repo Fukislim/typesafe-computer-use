@@ -3,11 +3,14 @@
 OSWorld's VM serializes AT-SPI as XML: the tag is the role name with spaces turned into hyphens
 (`push-button`, `page-tab`), `name` is the label, each state is `st:<state>="true"`, the text is the
 element's own text, and a visible, showing element carries `cp:screencoord` and `cp:size` as tuple
-strings like `(12, 34)`, in screen pixels.
+strings like `(12, 34)`, in screen pixels. The `NS_*` namespaces are `_accessibility_ns_map["ubuntu"]`
+in `src/accessibility.py` of xlang-ai/osworld-server at a3cc3f0c64e463f020d1a44780307e9b46cbcab1,
+the `desktop_env/server` submodule of xlang-ai/OSWorld-V2 at 3d778a3c9a34a079316f70df023b166700445792.
 
 The tree is often missing: `obs["accessibility_tree"]` is None when the VM's fetch timed out, and
-Chrome's tree can be shallow. So every helper takes None and returns its "nothing known" value,
-never raising. Nothing here reaches a platform adapter, so it imports on any OS.
+Chrome's tree can be shallow. So every reader that may be handed a missing tree or element takes
+None and returns its "nothing known" value, never raising. Nothing here reaches a platform
+adapter, so it imports on any OS.
 """
 
 from __future__ import annotations
@@ -19,24 +22,14 @@ from dataclasses import replace
 from ..ax_walk import AX_PRESS, AxAttrs, Frame, walk_actionable
 from ..models import AxNode, Field, Popup
 
-# The namespaces of OSWorld's Ubuntu tree: `_accessibility_ns_map["ubuntu"]` in `src/accessibility.py`
-# of xlang-ai/osworld-server at a3cc3f0c64e463f020d1a44780307e9b46cbcab1, which is the
-# `desktop_env/server` submodule of xlang-ai/OSWorld-V2 at 3d778a3c9a34a079316f70df023b166700445792.
 NS_STATE = "https://accessibility.ubuntu.example.org/ns/state"
 NS_ATTRIBUTES = "https://accessibility.ubuntu.example.org/ns/attributes"
 NS_COMPONENT = "https://accessibility.ubuntu.example.org/ns/component"
 NS_ACTION = "https://accessibility.ubuntu.example.org/ns/action"
 
-# The AT-SPI actions that mean "this is what a click does", the ones Chromium on a Mac turns into
-# AXPress. Each action is serialized as `act:<name>_desc`. Left out: `doDefault`, which nearly every
-# node carries, `clickAncestor`, the text inside a link, and `showContextMenu`.
 PRESS_ACTIONS = ("activate", "check", "click", "jump", "open", "press", "select", "uncheck")
-# Roles a click always works on, whatever actions they list: Chrome's own menus (its app menu,
-# a context menu) offer only `doDefault` on their items.
 CLICK_ROLES = {"menu-item", "check-menu-item", "radio-menu-item"}
 
-# AT-SPI roles onto the AX names `ax_walk` and `models` know. `password-text` gets a role of its own
-# that is never a text role, so jev never types into a password field.
 ROLES = {
     "push-button": "AXButton",
     "link": "AXLink",
@@ -49,24 +42,20 @@ ROLES = {
     "menu-item": "AXMenuItem",
     "check-menu-item": "AXMenuItem",
     "radio-menu-item": "AXMenuItem",
-    # What Chrome's pages and settings are built from, as macOS names them: a toggle button (a
-    # pressed/unpressed button, a switch) is a checkbox there, as it is for Chrome on a Mac.
     "toggle-button": "AXCheckBox",
     "radio-button": "AXRadioButton",
     "slider": "AXSlider",
     "spin-button": "AXIncrementor",
     "table-cell": "AXCell",
     "tree-item": "AXRow",
-    # A list row keeps its label in a text child, which the walk recovers only from AXStaticText.
     "static": "AXStaticText",
     "label": "AXStaticText",
 }
 WINDOW_ROLES = {"frame", "window", "dialog", "alert", "file-chooser"}
-# A popup's own close button, by its whole label: "Close this profile" is no way to close a popup.
 CLOSE_LABELS = {"close", "dismiss"}
 BROWSER_APPS = ("Google Chrome", "Chromium")
-ADDRESS_BAR = "Address and search bar"  # Chromium's accessible name for the omnibox
-LABEL_TEXT_CHARS = 120  # a short text stands in for a missing name, as a short AXValue does on macOS
+ADDRESS_BAR = "Address and search bar"
+LABEL_TEXT_CHARS = 120
 
 _PAIR = re.compile(r"\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)")
 
@@ -82,7 +71,11 @@ def parse(xml: str | bytes | None) -> ET.Element | None:
 
 
 def ax_role(tag: str) -> str:
-    """The AX name for an AT-SPI role. A role with no AX counterpart keeps its own name."""
+    """The AX name `ax_walk` and `models` know for an AT-SPI role. A role with no AX counterpart keeps
+    its own name. `password-text` gets a role that is never a text role, so jev never types into a
+    password field. A toggle button (a pressed/unpressed button, a switch) is a checkbox, as it is
+    for Chrome on a Mac. Static text and labels are AXStaticText, the only role the walk recovers a
+    list row's label from."""
     return ROLES.get(tag, tag)
 
 
@@ -105,7 +98,8 @@ def text(element: ET.Element | None) -> str:
 
 
 def label(element: ET.Element | None) -> str:
-    """The name, or a short text when the name is empty. A password's text is never a label."""
+    """The name, or a short text (`LABEL_TEXT_CHARS` at most) when the name is empty, as a short
+    AXValue stands in on macOS. A password's text is never a label."""
     own = name(element)
     if own or element is None or element.tag == "password-text":
         return own
@@ -230,7 +224,12 @@ def clicks(element: ET.Element) -> bool:
     """Whether the element answers a click: it is a menu item, or it offers one of `PRESS_ACTIONS`.
     Neither is a control role on a Mac, where a menu's items are read as text and a web page's
     clickable nodes take AXPress; this is how the walk knows them anyway. A password field is never
-    offered as one."""
+    offered as one.
+
+    `PRESS_ACTIONS` are the AT-SPI actions Chromium on a Mac turns into AXPress, each serialized as
+    `act:<name>_desc`. Left out are `doDefault`, which nearly every node carries, `clickAncestor`,
+    the text inside a link, and `showContextMenu`. `CLICK_ROLES` take a click whatever actions they
+    list, since Chrome's own menus offer only `doDefault` on their items."""
     if element.tag == "password-text":
         return False
     if element.tag in CLICK_ROLES:
@@ -270,7 +269,8 @@ def covered(nodes: list[AxNode], app: ET.Element) -> list[AxNode]:
     popup; where two hold the point, the one listed last, opened last, is on top. A window with no
     control of its own is not one: Chrome's status bubble, the link address it shows in a corner,
     moves out of the pointer's way. A popup's controls are known by role and frame, since Chrome
-    lists a popup inside the browser window as well, and the walk keeps only the first copy.
+    lists a popup inside the browser window as well, and the walk keeps only the first copy. A
+    popup's close button matches `CLOSE_LABELS` by its whole label, so "Close this profile" is none.
     """
     popups = []
     for window in _windows(app):

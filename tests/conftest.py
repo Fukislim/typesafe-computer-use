@@ -1,12 +1,9 @@
 """Shared fixtures, a guard that keeps every test off the real machine, and import-only
 stand-ins for the platform-only modules.
 
-The suite is pure logic and should run on any OS. The platform adapters
-(`typesafe_computer_use.macos`, `typesafe_computer_use.windows`) import their
-platform's packages at module scope, but the tests only ever import them -- they
-call nothing but the pure rules -- so a stand-in that exists and raises on any
-real use is enough to run the whole suite anywhere. Where a real module is
-installed, nothing is registered for it.
+The macOS and Windows adapters and the macOS voice module import their platform's packages at
+module scope. Where such a package is missing, a stand-in that imports but raises on any use takes
+its place, so the suite runs on any OS.
 """
 
 from __future__ import annotations
@@ -76,13 +73,11 @@ from typesafe_computer_use.testing import guard  # noqa: E402
 def no_real_machine(monkeypatch):
     """No test reaches the computer it runs on, whoever wrote it.
 
-    The suite runs on the developer's own Mac, often while they use it. Every call that would
-    move the pointer, press a key, run AppleScript (which opens apps and URLs), capture the
-    screen, open a file, or act on another app's accessibility element refuses here, so a test
-    that forgot to patch one fails instead of taking over the machine. A test that needs one
-    patches it itself, after this. The pointer reads as mid-screen, never the abort corner.
+    The suite runs on the developer's own Mac, often while they use it. `guard.refuse_real_machine`
+    makes every call that would drive the machine refuse, so a test that forgot to patch one fails
+    instead of taking over the machine. A test that needs one patches it itself, after this. The
+    pointer reads as mid-screen, never the abort corner.
     """
-
     guard.refuse_real_machine(monkeypatch)
 
 

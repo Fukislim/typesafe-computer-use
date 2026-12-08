@@ -42,7 +42,7 @@ class Calls:
 
     count: dict[str, int] = field(default_factory=lambda: dict.fromkeys(MODELS, 0))
     seconds: dict[str, float] = field(default_factory=lambda: dict.fromkeys(MODELS, 0.0))
-    usage: dict[str, Usage] = field(default_factory=dict)  # keyed by the model id each reply names
+    usage: dict[str, Usage] = field(default_factory=dict)
 
     @contextmanager
     def record(self, model: str) -> Generator[None]:
@@ -111,7 +111,7 @@ class MeteredClassifier:
 
 
 class MeteredWriter:
-    """The Anthropic client, counting each request. `messages.create` is the only call the package makes."""
+    """The writer client, counting each request. `messages.create` is the only call the package makes."""
 
     def __init__(self, client, calls: Calls):
         self._client = client
@@ -133,7 +133,7 @@ class MeteredWriter:
 
 
 def _model(*names) -> str:
-    """The first name that is a model id, as a reply or a request may leave it out."""
+    """The first non-empty name, as a reply or a request may leave the model id out."""
     return next(name for name in names if isinstance(name, str) and name)
 
 

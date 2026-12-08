@@ -3,7 +3,8 @@
 A record is one request the loop sends (`state` and System One questions) plus the acceptable
 answers. A decision counts as right the way the loop acts on it: its action kind is acceptable,
 and when that kind acts on a target (an item, a site), the target is acceptable too. Its
-confidence is the one the loop thresholds on, the minimum of the kind and the target it acts on.
+confidence is the one the loop thresholds on: the kind's, lowered by the target's where `TARGETS`
+says the loop does so (never for a site or an app to open).
 
 Temperature and the stop threshold are fitted on the dev split and applied unchanged to test.
 """
@@ -61,12 +62,14 @@ def shuffled(request: dict, seed: int) -> dict:
 
 
 def predict(decider: Decider, record: dict, shuffle: int | None = None) -> dict:
+    """The model's answers to one record. A model that fails a record still gets a prediction for it,
+    carrying the error, so the record scores as wrong and stays in the count."""
     request = record["request"] if shuffle is None else shuffled(record["request"], shuffle)
     questions = {name: question_from_wire(q) for name, q in request["questions"].items()}
     started = time.perf_counter()
     try:
         reply = decider.system_one(state=request["state"], questions=questions)
-    except Exception as e:  # a model that fails a record is scored wrong on it, not dropped
+    except Exception as e:
         return {"id": record["id"], "error": f"{type(e).__name__}: {e}"[:300], "seconds": time.perf_counter() - started}
     return {
         "id": record["id"],
@@ -108,11 +111,14 @@ def tempered(answer: Mapping, temperature: float) -> Mapping:
 
 @dataclass(frozen=True)
 class Scored:
+    """One record's score. `nll` is minus the log probability given to the acceptable answers of the
+    questions scored."""
+
     id: str
     scenario: str
     correct: bool
     confidence: float
-    nll: float  # minus the log probability given to the acceptable answers of the questions scored
+    nll: float
     options: int
     injected: bool
     seconds: float

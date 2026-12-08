@@ -16,13 +16,12 @@ from typesafe_computer_use.writer import Fill, make_writer
 
 @pytest.fixture
 def calls(monkeypatch):
-    """Every trip to the machine, recorded instead of made."""
+    """Every trip to the machine, recorded instead of made, with the captured field still focused."""
     log: list[tuple] = []
     monkeypatch.setattr(desktop, "click_at", lambda point: log.append(("click", point)))
     monkeypatch.setattr(desktop, "type_text", lambda text: log.append(("type", text)))
     monkeypatch.setattr(desktop, "ax_focus", lambda ref: log.append(("focus", ref)) or True)
     monkeypatch.setattr(desktop, "clear_field", lambda: log.append(("clear",)))
-    # The field the step captured is still the one focused, unless a test says otherwise.
     monkeypatch.setattr(desktop, "focused_field", lambda: field())
     return log
 
@@ -105,11 +104,9 @@ def test_perform_routes_an_offscreen_key_to_the_press(screen, calls, monkeypatch
     assert pressed == [ref]
 
 
-# Chrome's "Restore pages?" bubble on OSWorld's chrome/2ad9387a, in screen points, over the bookmark
-# manager's Organise button, whose center is under the bubble's Close button.
 CLOSE = AxNode(role="AXButton", label="Close", x=1879.0, y=128.0, w=24.0, h=22.0, pressable=False)
 BUBBLE = Popup("Restore pages?", 1592.0, 103.0, 334.0, 260.0, close=CLOSE)
-ORGANISE = Item(3, "Organise", 1.0, 3744.0, 252.0, 3808.0, 316.0, role="button", source="ax")  # capture pixels, scale 2
+ORGANISE = Item(3, "Organise", 1.0, 3744.0, 252.0, 3808.0, 316.0, role="button", source="ax")
 
 
 @pytest.fixture
@@ -121,6 +118,8 @@ def keys_and_pauses(monkeypatch):
 
 
 def test_an_item_under_a_popup_is_clicked_after_the_popups_close_button(screen, calls, keys_and_pauses):
+    """Chrome's "Restore pages?" bubble on OSWorld's chrome/2ad9387a, in screen points, covers the
+    bookmark manager's Organise button, in capture pixels at scale 2, under the bubble's Close button."""
     live = replace(screen, covered={3: BUBBLE})
     assert click_item(ORGANISE, live) == "closed 'Restore pages?' then clicked 'Organise'"
     assert calls == [("click", (1891.0, 139.0)), ("click", (1888.0, 142.0))]
@@ -278,10 +277,11 @@ def test_typing_accepts_a_read_back_that_ends_with_the_text(calls, monkeypatch):
 
 
 def test_typing_falls_back_to_keystrokes_when_the_value_does_not_stick(calls, monkeypatch):
+    """The element took only part of the text, so the field is emptied before the keystrokes."""
     monkeypatch.setattr(desktop, "ax_set_value", lambda ref, text: True)
-    monkeypatch.setattr(desktop, "ax_value", lambda ref: "user@exam")  # the element took part of it and reads back the rest
+    monkeypatch.setattr(desktop, "ax_value", lambda ref: "user@exam")
     assert fill_field(field(ref=object()), "user@example.com") == "via keystrokes"
-    assert calls[-2:] == [("clear",), ("type", "user@example.com")]  # emptied first, whatever the capture said the value was
+    assert calls[-2:] == [("clear",), ("type", "user@example.com")]
 
 
 def test_typing_falls_back_to_keystrokes_when_the_element_refuses(calls, monkeypatch):
@@ -315,10 +315,9 @@ def test_keystroke_fallback_refuses_when_nothing_is_focused_any_more(calls, monk
 
 
 def test_keystroke_fallback_proceeds_when_the_same_field_is_still_focused(calls, monkeypatch):
-    """Only identity matters, not the value: a field read back as holding part of the text, from
-    the AX attempt a moment earlier, is still the same field."""
+    """A field that now holds part of the text from the accessibility attempt is still the same field."""
     monkeypatch.setattr(desktop, "ax_set_value", lambda ref, text: True)
-    monkeypatch.setattr(desktop, "ax_value", lambda ref: "hel")  # the element took part of it
+    monkeypatch.setattr(desktop, "ax_value", lambda ref: "hel")
     monkeypatch.setattr(desktop, "focused_field", lambda: field(value="hel"))
     assert fill_field(field(ref=object()), "hello") == "via keystrokes"
     assert calls[-2:] == [("clear",), ("type", "hello")]
@@ -330,8 +329,7 @@ def test_the_field_record_leaves_the_element_out_so_a_run_can_be_written():
 
 
 def test_is_secure_catches_a_macos_password_field_by_its_subrole():
-    """A real macOS password field reports role AXTextField with subrole AXSecureTextField; the
-    role alone never says so."""
+    """A real macOS password field has role AXTextField, so only its subrole marks it as secure."""
     secure = Field(
         role="AXTextField", label="Password", placeholder="", value="", x=0, y=0, w=0, h=0, subrole="AXSecureTextField"
     )
@@ -340,7 +338,7 @@ def test_is_secure_catches_a_macos_password_field_by_its_subrole():
 
 
 def test_is_secure_catches_an_osworld_password_field_by_its_role():
-    """The OSWorld simulation reports a password field as role AXSecureTextField directly, with no subrole."""
+    """The OSWorld tree reader gives a password field the role AXSecureTextField and no subrole."""
     secure = Field(role="AXSecureTextField", label="Password", placeholder="", value="", x=0, y=0, w=0, h=0)
     assert secure.is_secure
 
@@ -407,12 +405,11 @@ def test_failed_verification_restores_original_field_without_touching_new_focus(
 
 
 def test_text_the_writer_submits_is_followed_by_return_and_left_to_the_next_screen(screen, calls, monkeypatch):
-    """Return usually takes the field away, so nothing reads it afterwards and nothing is restored."""
+    """Return usually takes the field away, so the focus is read once, before the keystrokes, and
+    nothing is verified or restored afterwards."""
     monkeypatch.setattr(desktop, "press", lambda key, command=False: calls.append(("press", key)))
     monkeypatch.setattr(actions, "compose_text", lambda *a: Fill("Favorites", submit=True))
     monkeypatch.setattr(actions.time, "sleep", lambda *a: pytest.fail("there is no read to wait for"))
-    # Read once, before the keystrokes, to confirm the focus did not already move; never again
-    # after Return, which the fixture default would fail on the second call.
     reads = []
     monkeypatch.setattr(desktop, "focused_field", lambda: reads.append(1) or field())
     monkeypatch.setattr(actions, "verify_typed", lambda *a: pytest.fail("nothing to check the text against"))

@@ -65,9 +65,11 @@ def test_neighbours_inherit_nearest_date(screen, make_item):
 
 
 def test_the_menu_bar_clock_dates_nothing(screen, make_item):
+    clock_in_the_menu_bar = make_item(0, "Sep 16 01:54", x1=950, x2=1040, y1=8, y2=30)
+    tab_under_the_clock = make_item(1, "Settings - Memory usage", y1=66, y2=108)
     items = [
-        make_item(0, "Sep 16 01:54", x1=950, x2=1040, y1=8, y2=30),  # the clock, in the strip along the top
-        make_item(1, "Settings - Memory usage", y1=66, y2=108),  # a tab just under it
+        clock_in_the_menu_bar,
+        tab_under_the_clock,
         make_item(2, "Coldplay | Oct 2", y1=600, y2=630),
         make_item(3, "Buy", y1=640, y2=670),
     ]

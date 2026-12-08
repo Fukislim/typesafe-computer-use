@@ -1,4 +1,4 @@
-"""Exercise the real input adapter with OS calls replaced; no synthetic input reaches the host."""
+"""The macOS input adapter with its OS calls replaced, so no synthetic input reaches the host."""
 
 from types import SimpleNamespace
 
@@ -101,10 +101,10 @@ def test_a_command_shortcut_sends_the_command_key_down_before_and_up_after_the_k
     Command held after the press and every later key and click arrives as a Command one too."""
     macos.press("a", command=True)
     assert [(event["down"], event.get("flags")) for event in input_events] == [
-        (True, "command"),  # Command key down
-        (True, "command"),  # "a" down, with the Command flag set
-        (False, "command"),  # "a" up
-        (False, 0),  # Command key up, releasing it
+        (True, "command"),
+        (True, "command"),
+        (False, "command"),
+        (False, 0),
     ]
 
 
@@ -124,6 +124,8 @@ def test_shift_and_command_are_each_held_around_the_key_and_let_go_in_reverse(in
 
 
 def test_the_command_key_goes_back_up_even_when_posting_it_is_interrupted(input_events, monkeypatch):
+    """The interrupt lands on the Command key-down itself, so "a" never goes out, but the Command key-up still does."""
+
     def post(event):
         input_events.append(dict(event))
         if event["down"]:
@@ -132,8 +134,6 @@ def test_the_command_key_goes_back_up_even_when_posting_it_is_interrupted(input_
     monkeypatch.setattr(macos, "_post", post)
     with pytest.raises(KeyboardInterrupt):
         macos.press("a", command=True)
-    # The interrupt lands on the Command key-down itself, so "a" is never reached, but the
-    # Command key-up in the `finally` still goes out and Command is not left held.
     assert input_events == [{"down": True, "flags": "command"}, {"down": False, "flags": 0}]
 
 
@@ -181,7 +181,7 @@ def test_a_url_reaches_the_browser_as_an_argument_never_inside_a_script(monkeypa
 
 @pytest.mark.parametrize("act", [lambda: macos.type_text("1a"), lambda: macos.press("return")])
 def test_keys_go_out_with_no_modifier_but_their_own_so_a_held_option_cannot_reach_a_hotkey(input_events, act):
-    """A key event posted without flags takes on the modifiers held on the keyboard: a user holding
-    Option, such as to stop a run, would turn a typed "1" into AeroSpace's Option-1."""
+    """A key event posted without flags takes on the modifiers held on the keyboard, so a held Option
+    would turn a typed "1" into AeroSpace's Option-1."""
     act()
     assert input_events and all(event.get("flags") == 0 for event in input_events)

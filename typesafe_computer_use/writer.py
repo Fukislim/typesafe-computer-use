@@ -1,4 +1,9 @@
-"""The writer model: the only place free text is generated, when the classifier asks for it and whenever the classifier stops."""
+"""The writer model: the only place free text is generated, when the classifier asks for it, to name
+unlabelled icons, and whenever the classifier stops.
+
+Per CONTRIBUTING this holds for the browser backend too: its replies are structured, and a code-side
+guard (`looks_credential`) runs before anything is typed.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +15,7 @@ import re
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import Any, Protocol
 from urllib.parse import urlparse
 
 from PIL import Image
@@ -21,11 +26,8 @@ from .extras import require
 from .models import Guidance, Item, Screen
 from .openai_writer import OpenAIWriter
 
-if TYPE_CHECKING:
-    pass
-
-ANSWER_IMAGE_EDGE = 1568  # the longest edge a vision model reads without shrinking the image itself
-PLACEHOLDER_KEY = "not-needed"  # an endpoint you host yourself does not check a key
+ANSWER_IMAGE_EDGE = 1568
+PLACEHOLDER_KEY = "not-needed"
 
 
 class Messages(Protocol):
@@ -42,7 +44,7 @@ class Writer(Protocol):
 
 
 class WriterError(Exception):
-    """The writer could not be reached, or answered with nothing usable. The step it served is refused."""
+    """The writer could not be reached, or answered with nothing usable."""
 
 
 @dataclass(frozen=True)
@@ -72,7 +74,8 @@ def make_writer(settings: WriterSettings | None = None, api_key: str | None = No
     An endpoint of your own (`settings.base_url`) gets `api_key`, or a placeholder, since one you
     host yourself checks no key. Anthropic's own API needs `api_key`. `claude-code` runs the
     signed-in `claude` command with every tool off and needs no key. Nothing is read from the
-    environment; the command line uses `writer_from_env`.
+    environment; the command line uses `writer_from_env`. An Anthropic-style endpoint of your own
+    gets the key as both the API key and the auth token, since proxies differ in which one they read.
     """
     settings = settings or WriterSettings()
     key = api_key or PLACEHOLDER_KEY
@@ -85,7 +88,6 @@ def make_writer(settings: WriterSettings | None = None, api_key: str | None = No
             raise ValueError("the OpenAI API needs a base_url, such as http://localhost:1234/v1")
         return ConfiguredWriter(OpenAIWriter(settings.base_url, key), settings)
     if settings.base_url:
-        # Proxies differ in which header they read, so the key goes in both.
         client = require("anthropic").Anthropic(base_url=settings.base_url, api_key=key, auth_token=key)
         return ConfiguredWriter(client, settings)
     if not api_key:
@@ -94,11 +96,12 @@ def make_writer(settings: WriterSettings | None = None, api_key: str | None = No
 
 
 def writer_from_env(env: Mapping[str, str] | None = None) -> ConfiguredWriter | None:
-    """The command line's writer, from the CLICKER_WRITER_* variables (`env`, or the process's).
+    """The command line's writer, from `env` or the process's environment.
 
     A key only ever goes to the endpoint it belongs to. CLICKER_WRITER_BASE_URL is paired with
-    CLICKER_WRITER_API_KEY, or with a placeholder when that is unset. Otherwise the SDK reads the
-    ANTHROPIC_* key, token, and base URL as it always does.
+    CLICKER_WRITER_API_KEY, or with a placeholder when that is unset. Otherwise the Anthropic
+    client gets the ANTHROPIC_* key, token, and base URL together, and None comes back when neither
+    a key nor a token is set.
     """
     env = os.environ if env is None else env
     settings = WriterSettings.from_env(env)
@@ -170,18 +173,19 @@ def ask_json(
 
     A request that failed, or a reply with no JSON object in it, raises `WriterError`. The object
     is not checked against the schema; that is the caller's to do.
+
+    Anthropic enforces `output_config`, and thinks only when asked. Another endpoint may ignore the
+    format without a word, so the schema is spelled out in the prompt as well, and may think by
+    default out of the same `max_tokens`, so thinking is turned off: a 200-token call would otherwise
+    come back with no text at all. An OpenAI model reasons by default too, so `effort` goes as its
+    own setting.
     """
     settings = settings_of(writer)
     extra: dict = {}
     if settings.custom:
-        # Anthropic enforces output_config. Another endpoint may ignore it without a word, so the
-        # schema is spelled out in the prompt as well.
         system = f"{system}\n\nAnswer with a single JSON object and nothing else, matching this schema:\n{json.dumps(schema)}"
-        # Another endpoint may think by default, out of the same max_tokens: a 200-token call then
-        # comes back with no text at all. Anthropic thinks only when asked.
         extra["thinking"] = {"type": "disabled"}
     if settings.api == "openai" and effort:
-        # An OpenAI model reasons by default, out of max_tokens too; the effort is its own setting.
         extra["reasoning"] = effort
     try:
         response = writer.messages.create(
@@ -240,7 +244,10 @@ def checked(data: dict, properties: dict) -> dict:
 
 
 def _image_block(image: Image.Image) -> dict:
-    """The capture as a PNG the model can read. PNG because screen text does not survive JPEG well."""
+    """The capture as a PNG the model can read. PNG because screen text does not survive JPEG well.
+
+    Its longest edge is cut to `ANSWER_IMAGE_EDGE`, the most a vision model reads without shrinking
+    the image itself."""
     shrunk = image.convert("RGB")
     shrunk.thumbnail((ANSWER_IMAGE_EDGE, ANSWER_IMAGE_EDGE))
     buffer = io.BytesIO()
@@ -268,7 +275,8 @@ def compose_text(
 ) -> Fill:
     """The exact string to type into the focused field, and whether to submit it with Return.
 
-    Return never follows text in a text area, where it starts a new line instead."""
+    Return never follows text in a text area, where it starts a new line instead. The schema lists
+    `reason` before `submit`, so the reason is written before submit is decided."""
     packet = {
         "goal": goal,
         **(guidance.state() if guidance else {}),
@@ -293,7 +301,7 @@ def compose_text(
             "needs the text entered. Give the reason before deciding submit."
         ),
         packet=packet,
-        properties={  # in this order: the reason is written before submit is decided
+        properties={
             "fill": {"type": "boolean"},
             "text": {"type": "string"},
             "reason": {"type": "string"},
@@ -306,7 +314,7 @@ def compose_text(
     return Fill(text, submit=bool(text) and data["submit"] and not multiline)
 
 
-ICON_NAME_CHARS = 40  # two or three words; anything longer is not a name for an icon
+ICON_NAME_CHARS = 40
 
 ICON_SYSTEM = (
     "Each red box on this crop of a screenshot is a control with no name of its own, numbered above "
@@ -322,7 +330,8 @@ def compose_icon_names(writer: Writer, app: str, roles: list[str], image: Image.
 
     A name is read off screen pixels, so it is as untrusted as any other screen text: only the
     numbers that were drawn come back, each name in one line of printable characters and
-    `ICON_NAME_CHARS` at most, and a box left empty or named twice keeps only its first name.
+    `ICON_NAME_CHARS` at most (two or three words; anything longer is no name for an icon), and a
+    box named more than once keeps its first non-empty name.
     """
     settings = settings_of(writer)
     entry = {
@@ -370,14 +379,6 @@ def valid_url(url: str) -> bool:
     return parsed.scheme == "https" and "." in parsed.netloc and not any(ch.isspace() for ch in url)
 
 
-# --------------------------------------------------------------------------- #
-# Browser backend. Free text stays in this module, per CONTRIBUTING: the writer
-# is the only place free text is generated, replies are structured, and a
-# code-side guard runs before anything is typed.
-# --------------------------------------------------------------------------- #
-
-# Code-side guard. The writer is told not to fill credentials, and this is the
-# second line of defence: never add a path that types a password.
 CREDENTIAL_HINTS = (
     "password",
     "passwd",
@@ -410,7 +411,10 @@ CREDENTIAL_WORDS = re.compile(rf"\b(?:{'|'.join(map(re.escape, CREDENTIAL_HINTS)
 
 
 def looks_credential(label: str) -> bool:
-    """A hint as a whole word, so a PIN field counts and Free Shipping does not."""
+    """A hint as a whole word, so a PIN field counts and Free Shipping does not.
+
+    The writer is told not to fill credentials, and this guard is the second line of defence: never
+    add a path that types a password."""
     return bool(CREDENTIAL_WORDS.search(label or ""))
 
 
@@ -424,7 +428,10 @@ def compose_browser_text(
     nearby_text: list[str],
     history: list[str],
 ) -> str:
-    """The exact string to type into a browser field. Empty means declined or refused."""
+    """The exact string to type into a browser field. Empty means declined or refused.
+
+    The guard runs again on the reply, since a label that looked innocent can still attract a
+    credential-shaped value."""
     if looks_credential(field_label):
         return ""
     packet = {
@@ -449,8 +456,6 @@ def compose_browser_text(
         max_tokens=256,
     )
     text = data["text"].strip() if data["fill"] else ""
-    # Guard again on the way out: a label that looked innocent can still attract
-    # a credential-shaped value.
     if looks_credential(field_label) or looks_credential(text):
         return ""
     return text
@@ -476,14 +481,16 @@ def compose_url(writer: Writer, goal: str, history: list[str], guidance: Guidanc
 class Answer:
     """What the writer made of a stop: the words for the user, and how the run goes on when it can.
 
-    At most one of `focus` and `question` is acted on. A focus sends the classifier back to work,
-    a question goes to the user first, and neither means the run is over.
+    `achieved` says whether the screen itself shows the goal reached, in the writer's judgement.
+    `focus` is the next sub-goal for the classifier in terms of the screen, and `question` asks what
+    only the user can say. At most one of them is acted on, the question first; with neither, the
+    run is over.
     """
 
     text: str
-    achieved: bool  # whether the screen itself shows the goal reached, in the writer's judgement
-    focus: str = ""  # the next sub-goal for the classifier, in terms of the screen
-    question: str = ""  # what only the user can say
+    achieved: bool
+    focus: str = ""
+    question: str = ""
 
 
 ANSWER_SYSTEM = (
@@ -541,8 +548,9 @@ def compose_answer(
 ) -> Answer:
     """What to tell the user now that the classifier has stopped, and how the run could go on.
 
-    The classifier can stop on the right page but cannot say what the page says. The writer reads the
-    capture itself as well as its text, since OCR misreads a letter here and there and drops layout.
+    The classifier can stop on the right page but cannot say what the page says. With `vision` on,
+    the writer reads the capture itself as well as its text, since OCR misreads a letter here and
+    there and drops layout.
     `earlier` is the text of the screens before this one, for a goal whose answer was on the way.
     `earlier_stops` are the times the classifier stopped before, each with the focus it was sent
     back with, so a focus that led nowhere is not given twice.

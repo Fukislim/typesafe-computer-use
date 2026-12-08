@@ -103,13 +103,13 @@ def test_without_credentials_or_an_endpoint_there_is_no_writer(clean_env):
     assert writer_from_env() is None
 
 
-def test_a_custom_endpoint_is_told_the_schema_in_the_prompt(clean_env, endpoint):
+def test_a_custom_endpoint_is_told_the_schema_in_the_prompt_and_thinks_not(clean_env, endpoint):
+    """The writer is metered, as the runner hands it out. Thinking on by default would spend the
+    whole 200-token budget of `compose_url` and leave no text."""
     clean_env.setenv("CLICKER_WRITER_BASE_URL", endpoint.url)
     endpoint.state["reply"] = 'Here you go:\n```json\n{"ok": true, "url": "https://example.com", "reason": "x"}\n```'
-    # Metered, as the runner hands it out.
     assert compose_url(MeteredWriter(writer_from_env(), Calls()), "open example", []) == "https://example.com"
     assert '"required": ["ok", "url", "reason"]' in endpoint.seen[0]["body"]["system"]
-    # Thinking on by default would spend the whole 200-token budget and leave no text.
     assert endpoint.seen[0]["body"]["thinking"] == {"type": "disabled"}
 
 

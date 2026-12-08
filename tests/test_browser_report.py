@@ -46,7 +46,6 @@ def make_page(**kwargs) -> Page:
     return Page(**base)
 
 
-# ------------------------------------------------------------------ answers
 def test_serialize_answers_rebuilds_the_wire_shape():
     from typesafe_computer_use.decider import ChoiceAnswer, NoulAnswer
 
@@ -78,11 +77,10 @@ def test_render_answers_is_readable_and_ranks_probabilities():
         }
     )
     assert "choice=click" in text and "confidence=0.520" in text
-    assert text.index("click=0.570") < text.index("press_enter=0.420")  # ranked
+    assert text.index("click=0.570") < text.index("press_enter=0.420")
     assert "satisfied: noul=0.07" in text
 
 
-# --------------------------------------------------------------- run folder
 def test_run_folder_writes_every_artefact(tmp_path: Path):
     folder = RunFolder.create(tmp_path)
     page = make_page()
@@ -107,6 +105,7 @@ def test_run_folder_writes_every_artefact(tmp_path: Path):
 
 
 def test_load_step_round_trips_a_step(tmp_path: Path):
+    """The field count is rebuilt from the items, not stored."""
     folder = RunFolder.create(tmp_path)
     page = make_page()
     folder.step_history(1, ["click: [1] 'Search'"])
@@ -125,15 +124,14 @@ def test_load_step_round_trips_a_step(tmp_path: Path):
     rebuilt = step["page"]
     assert rebuilt.url == page.url and rebuilt.title == page.title
     assert [(e.index, e.name, e.x, e.y, e.tag) for e in rebuilt.items] == [(e.index, e.name, e.x, e.y, e.tag) for e in page.items]
-    assert rebuilt.field_count == 1  # derived from the items, not stored
+    assert rebuilt.field_count == 1
     assert rebuilt.items == page.items
     assert rebuilt.can_scroll and rebuilt.scroll_y == 0
-    assert rebuilt.text == []  # an old run folder, written before page text, still loads
+    assert rebuilt.text == []
 
 
 def test_load_step_round_trips_page_text(tmp_path: Path):
-    """The text blocks come back with the elements, so a replayed step rebuilds the exact
-    state the classifier saw, page_text included."""
+    """The text blocks come back with the elements, so a replayed step has the page text the classifier saw."""
     folder = RunFolder.create(tmp_path)
     page = make_page(
         text=[
@@ -178,7 +176,6 @@ def test_render_payload_shows_state_criteria_and_elements():
     assert "[  0]" in text and "Search invoices" in text
 
 
-# ----------------------------------------------------------------- writer
 @pytest.mark.parametrize(
     "label",
     ["Password", "Enter your one-time code", "CVV", "Card number", "API key", "PIN", "seed phrase", "New passwords", "PIN-code"],
@@ -257,7 +254,6 @@ def test_writer_output_that_looks_like_a_secret_is_dropped():
     assert compose_browser_text(writer, "g", field_label="Notes", page_title="t", url="u", nearby_text=[], history=[]) == ""
 
 
-# ------------------------------------------------------- text provenance
 def test_resolve_text_streams_from_the_writer_when_available():
     writer = StubWriter({"fill": True, "text": "invoice automation", "reason": "ok"})
     text, source = resolve_text(writer, "search for 'invoice automation'", make_page(), make_page().items[0], [])

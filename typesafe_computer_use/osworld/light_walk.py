@@ -21,7 +21,7 @@ Chrome builds its tree only once an assistive technology shows itself, and what 
 question for the attributes of the application or its window, which OSWorld's fetch asks of every
 node and this walk otherwise never would: without it, Chrome's window stays empty, step after step.
 So each walk first asks each browser for its attributes, and a browser in front whose active window
-is still empty is walked again, a quarter second apart, until the window fills or `warm_seconds`
+is still empty is walked again, `WARM_POLL_SECONDS` apart, until the window fills or `warm_seconds`
 pass.
 
 When no window is active, the application in front is the first to hold a focused element other
@@ -33,7 +33,8 @@ reads the same URL as from OSWorld's tree.
 It prints the tree as OSWorld's server writes it: the tag is the role with its spaces hyphenated,
 `name` the name, `st:<state>="true"` each state, `cp:screencoord` and `cp:size` the extents, the
 text the element's text, and `act:<action>_desc` each action (with no description), so `a11y.py`
-stays the one parser. OSWorld's depth and width limits hold here too. A spreadsheet, whose cells
+stays the one parser. OSWorld's depth and width limits hold here too: a node `MAX_DEPTH` deep is
+written without its children, and children past `MAX_WIDTH` are left out. A spreadsheet, whose cells
 OSWorld's walk picks out by hand, and a tree past the node cap are left to OSWorld's fetch.
 
 `tree.py` sends this file to the VM through OSWorld's `/run_python` endpoint with a call to `main`
@@ -52,20 +53,20 @@ from collections import deque
 from contextlib import suppress
 from itertools import islice
 
-NAMESPACES = {  # the prefixes and namespaces of OSWorld's Ubuntu tree
+NAMESPACES = {
     "st": "https://accessibility.ubuntu.example.org/ns/state",
     "attr": "https://accessibility.ubuntu.example.org/ns/attributes",
     "cp": "https://accessibility.ubuntu.example.org/ns/component",
     "act": "https://accessibility.ubuntu.example.org/ns/action",
 }
 ST, ATTR, CP, ACT = ("{" + NAMESPACES[prefix] + "}" for prefix in ("st", "attr", "cp", "act"))
-MAX_DEPTH = 50  # OSWorld's: a node this deep is written without its children
-MAX_WIDTH = 1024  # OSWorld's: the children past this many are left out
-STATE_PREFIX = "ATSPI_STATE_"  # Atspi's name for a state, before the one OSWorld writes
-DROPPED = ("\ufffc", "\ufffd")  # characters OSWorld drops from text: an embedded object, and a bad byte
-SPREADSHEET = "document spreadsheet"  # the role whose cells OSWorld's walk picks out by hand
-WARM_POLL = 0.25  # seconds between two walks of a browser whose tree is not built yet
-NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")  # no XML 1.0 document holds these
+MAX_DEPTH = 50
+MAX_WIDTH = 1024
+STATE_PREFIX = "ATSPI_STATE_"
+DROPPED = ("\ufffc", "\ufffd")
+SPREADSHEET = "document spreadsheet"
+WARM_POLL_SECONDS = 0.25
+NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 
 
 class Declined(RuntimeError):
@@ -73,7 +74,7 @@ class Declined(RuntimeError):
 
 
 def clean(value: str) -> str:
-    """Text as XML can hold it."""
+    """Text as XML 1.0 can hold it."""
     return NOT_XML.sub("", value)
 
 
@@ -92,9 +93,7 @@ class Walk:
         self.last = set(settings["last_apps"])
         self.cap = int(settings["node_cap"])
         self.nodes = 0
-        self.front: ET.Element | None = None  # the application in front, once `tree` found it
-
-    # ----- one node --------------------------------------------------------------------------
+        self.front: ET.Element | None = None
 
     def tag(self, node) -> str:
         role = self.api.role(node).strip()
@@ -111,7 +110,10 @@ class Walk:
         return list(self.api.states(node))
 
     def node(self, node, depth: int, children: bool = True) -> ET.Element:
-        """`node` as OSWorld writes it, with what `a11y.py` reads of it, and its subtree."""
+        """`node` as OSWorld writes it, with what `a11y.py` reads of it, and its subtree.
+
+        Its text loses the characters OSWorld drops (`DROPPED`): an embedded object, and a bad byte.
+        As in OSWorld's walk, a child that fails keeps the ones before it."""
         self.count()
         api = self.api
         tag = self.tag(node)
@@ -142,7 +144,7 @@ class Walk:
             if text:
                 element.text = clean(text)
         if children and depth < MAX_DEPTH:
-            try:  # as OSWorld's walk does, a child that fails keeps the ones before it
+            try:
                 for index, child in enumerate(api.children(node)):
                     if index == MAX_WIDTH:
                         break
@@ -152,8 +154,6 @@ class Walk:
             except Exception:
                 pass
         return element
-
-    # ----- the desktop -----------------------------------------------------------------------
 
     def tree(self, apps: list) -> ET.Element:
         """The desktop: the application in front, whole, and then the browser's address bar when
@@ -218,7 +218,8 @@ class Walk:
 
     def address_bar_of(self, app, windows: list) -> ET.Element:
         """A browser that is not in front: the application, its windows, and each window's address
-        bar, searched for breadth first."""
+        bar, searched for breadth first. A node that fails is passed over, along with what lies
+        under it."""
         element = self.node(app, 1, children=False)
         for window, _, _ in windows:
             top = self.node(window, 2, children=False)
@@ -227,7 +228,7 @@ class Walk:
             while queue:
                 node, depth = queue.popleft()
                 self.count()
-                try:  # a node that fails is passed over, and so is what lies under it
+                try:
                     if depth > 2 and self.tag(node) == "entry" and (self.api.name(node) or "") == self.address_bar:
                         top.append(self.node(node, depth, children=False))
                         break
@@ -305,7 +306,7 @@ def warm_tree(api, settings: dict, clock=time.monotonic, sleep=time.sleep) -> ET
         root = walk.tree(api.apps())
         if not walk.cold() or clock() >= deadline:
             return root
-        sleep(WARM_POLL)
+        sleep(WARM_POLL_SECONDS)
 
 
 def main(settings: dict) -> None:

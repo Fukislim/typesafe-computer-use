@@ -34,7 +34,7 @@ def test_a_request_goes_to_chat_completions_with_the_schema_and_only_the_endpoin
     assert not any("real" in v for v in request["headers"].values())
     body = request["body"]
     assert [m["role"] for m in body["messages"]] == ["system", "user"]
-    assert '"required": ["ok", "url", "reason"]' in body["messages"][0]["content"]  # json_object needs "JSON" in the prompt
+    assert '"required": ["ok", "url", "reason"]' in body["messages"][0]["content"]
     assert body["response_format"]["json_schema"]["strict"] is True
     assert body["response_format"]["json_schema"]["schema"]["required"] == ["ok", "url", "reason"]
     assert body["max_tokens"] == 200
@@ -156,9 +156,9 @@ def test_the_openai_endpoint_keeps_its_v1(clean_env, given, expected):
     assert WriterSettings.from_env().base_url == expected
 
 
-def test_the_openai_api_needs_its_endpoint_named(clean_env):
+def test_the_openai_api_needs_its_endpoint_named_and_never_reads_openai_base_url(clean_env):
     clean_env.setenv("CLICKER_WRITER_API", "openai")
-    clean_env.setenv("OPENAI_BASE_URL", "https://api.openai.com/v1")  # never read: it may point anywhere
+    clean_env.setenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     with pytest.raises(ValueError, match="needs CLICKER_WRITER_BASE_URL"):
         writer_from_env()
 
@@ -172,10 +172,11 @@ def test_an_unknown_api_is_named_in_the_error(clean_env):
 @pytest.mark.parametrize(
     "reply",
     [
-        '{"ok": false, "url": "https://a.example"',  # cut off before it closes
-        "Not https://evil.example/x",  # prose is not a proposal
+        '{"ok": false, "url": "https://a.example"',
+        "Not https://evil.example/x",
         "",
     ],
+    ids=["cut-off-object", "prose", "empty"],
 )
 def test_nothing_is_guessed_out_of_a_reply_without_an_object(reply):
     with pytest.raises(WriterError):

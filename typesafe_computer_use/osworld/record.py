@@ -23,7 +23,9 @@ SCHEMA = 1
 
 
 def rows(root: Path, model: str, tasks: list[str], settings: dict) -> list[dict]:
-    """A row per task, from its result folder under `root`; a task with no folder still gets one, scoreless."""
+    """A row per task, from its result folder under `root`; a task with no folder still gets one, scoreless.
+
+    The fields mean what they mean on `results.TaskResult` and `results.Jev`."""
     found = {(r.domain, r.task_id): r for r in results.read(root) if r.model == model}
     out = []
     for task in tasks:
@@ -39,13 +41,13 @@ def rows(root: Path, model: str, tasks: list[str], settings: dict) -> list[dict]
                 "score": float(result.score) if result.score not in (None, "") else None,
                 "steps": result.steps,
                 "actions": result.actions,
-                "seconds": result.seconds,  # from the first action to the last
+                "seconds": result.seconds,
                 "outcome": result.jev.outcome if result.jev else None,
                 "agent_seconds": result.jev.seconds if result.jev else None,
-                "tree": result.jev.tree if result.jev else None,  # where jev's accessibility trees came from
+                "tree": result.jev.tree if result.jev else None,
                 "tree_fallbacks": result.jev.tree_fallbacks if result.jev else None,
-                "model_seconds": result.model_seconds,  # usage.json's model time, for an agent that is not jev
-                "agent_settings": result.settings,  # usage.json's settings, such as Luna's reasoning effort
+                "model_seconds": result.model_seconds,
+                "agent_settings": result.settings,
                 "usage": {name: asdict(used) for name, used in result.usage.items()},
                 "errors": result.errors,
             }

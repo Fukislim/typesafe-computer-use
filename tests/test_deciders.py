@@ -157,6 +157,7 @@ def llama(server, logprobs: dict[str, float]):
 
 
 def test_letters_reads_the_option_letters_probabilities(server):
+    """A letter missing from the top logprobs ranks below the lowest one listed."""
     llama(server, {"A": math.log(0.2), "B": math.log(0.6), "C": math.log(0.1)})
     decider = Letters(server.url)
 
@@ -167,7 +168,7 @@ def test_letters_reads_the_option_letters_probabilities(server):
     pick = reply.answers["pick"]
     assert pick.choice == "y"
     assert pick.probabilities["y"] == pytest.approx(0.6 / (0.2 + 0.6 + 0.1 + 0.1 * math.exp(-2)))
-    assert pick.probabilities["w"] < pick.probabilities["z"]  # a letter outside the top list ranks below every one in it
+    assert pick.probabilities["w"] < pick.probabilities["z"]
     assert reply.answers["ok"].noul == pytest.approx(0.2 / 0.8)
     prompt = server.seen[0]["body"]["content"]
     assert '"letter": "D", "description": "w: W"' in prompt and "<think>\n\n</think>" in prompt

@@ -17,7 +17,7 @@ from ..ocr import Recognize, Unavailable, portable
 
 
 def _vision() -> Recognize:
-    """macOS's own Vision OCR, through the host adapter. It exists only on macOS."""
+    """macOS's own Vision OCR, through the host adapter."""
     if sys.platform != "darwin":
         raise Unavailable(f"the vision backend is macOS's Vision OCR, and this machine runs {sys.platform}")
     return platform_adapter.host.recognize_text

@@ -1,4 +1,18 @@
-"""The step loop and the run folder."""
+"""The step loop and the run folder.
+
+A run stalls in two ways, both read off the screen, since an action's description says what was
+attempted and only the next capture says what came of it: `MAX_IDLE` actions in a row that left
+the screen as it was (refusals, waits on a spinner, scrolls at the bottom), or `MAX_REPEATS` in a
+row already taken on the same screen earlier in the run (a cycle, or a click that does nothing).
+`MAX_STALLS` stalls with no new page between them end the run, since the writer's focus after the
+first two did not free it. `EARLIER_LINES` caps the text from earlier screens the answer may also be
+read from, and `MAX_QUESTIONS` the questions the writer may put to the user in one run; an empty
+reply ends the asking sooner.
+
+`STOPPED` words each outcome the writer answers after. The others end the run without an answer: a
+dry run took no action, a security prompt is the user's to answer, and an abort is the user's own
+stop.
+"""
 
 from __future__ import annotations
 
@@ -22,16 +36,12 @@ from .report import Log, Saver, annotate, ax_count, render_payload, top
 from .timing import format_timing, phase, summarize
 from .writer import Answer, WriterError, compose_answer, settings_of
 
-# Two ways a run stalls, both read off the screen rather than off the history line, because an
-# action's description says what was attempted and only the next capture says what came of it.
-MAX_IDLE = 3  # consecutive actions that left the screen as it was: refusals, waits on a spinner, scrolls at the bottom
-MAX_REPEATS = 2  # consecutive actions already taken on the same screen earlier in the run: a cycle, or a click that does nothing
-MAX_STALLS = 3  # stalls with no new page between them; the last is final, since two focuses from the writer did not free the run
-EARLIER_LINES = 600  # lines of text from the screens before the last one that the answer may also be read from
-MAX_QUESTIONS = 3  # questions the writer may put to the user in one run; an empty reply ends the asking sooner
+MAX_IDLE = 3
+MAX_REPEATS = 2
+MAX_STALLS = 3
+EARLIER_LINES = 600
+MAX_QUESTIONS = 3
 
-# The outcomes the writer is handed, each in words it can pass on. A dry run took no action and
-# an abort is the user's own stop, so neither has anything to report.
 STOPPED = {
     "done": "the classifier judged the goal already achieved on this screen",
     "nothing helps": "the classifier found nothing on this screen that helps with the goal",
@@ -47,19 +57,26 @@ STOPPED = {
 
 @dataclass
 class RunConfig:
+    """What one run is asked to do.
+
+    `min_confidence` should be the decision model's own, from `decider.profile`. `handoffs` caps the
+    stops the writer may send the classifier back from; 0 makes every stop final. `image` replays a
+    saved capture and never acts, reporting `app` as the frontmost app and `url` as the browser URL.
+    `read_ahead` starts each capture's OCR on a thread of its own while the capture asks for the app,
+    window, field, and URL (see `OcrCache.read_ahead`). It pays where those questions are slow, as
+    over an OSWorld VM, and is off by default since they are quick on this machine.
+    """
+
     goal: str
     out: Path
     act: bool = False
     steps: int = DEFAULT_STEPS
-    min_confidence: float = DEFAULT_MIN_CONFIDENCE  # callers pass the decision model's own, `decider.profile`
+    min_confidence: float = DEFAULT_MIN_CONFIDENCE
     delay: float = DEFAULT_DELAY
-    handoffs: int = DEFAULT_HANDOFFS  # stops the writer may send the classifier back from; 0 makes every stop final
-    image: Path | None = None  # replay a saved capture (never acts)
-    app: str | None = None  # frontmost app to report during replay
-    url: str | None = None  # browser URL to report during replay
-    # Start each capture's OCR on a thread of its own while the capture asks for the app, window,
-    # field, and URL (see `OcrCache.read_ahead`). Worth it where those questions are slow, as over an
-    # OSWorld VM; off for this machine, whose own are quick.
+    handoffs: int = DEFAULT_HANDOFFS
+    image: Path | None = None
+    app: str | None = None
+    url: str | None = None
     read_ahead: bool = False
 
     @property
@@ -69,35 +86,51 @@ class RunConfig:
 
 @dataclass(frozen=True)
 class Handoff:
-    """One stop the writer sent the classifier back from."""
+    """One stop the writer sent the classifier back from.
+
+    `outcome` is why the classifier stopped and `focus` what the writer sent it back to do. `actions`
+    counts the actions the run had taken by then, so a focus that led to none shows.
+    """
 
     step: int
-    outcome: str  # why the classifier stopped
-    focus: str  # what the writer sent it back to do
-    actions: int  # how many actions the run had taken by then, so a focus that led to none can be told
+    outcome: str
+    focus: str
+    actions: int
 
 
 @dataclass
 class RunState:
+    """Everything a run gathers as it goes.
+
+    `idle` counts the actions in a row that changed nothing on screen, `repeats` those in a row
+    already taken on the same screen, and `stalls` the stalls since the run last reached a page it
+    had not been on; `pages` holds every (app, URL) it has shown. `last` is the screen the last
+    action was taken on, and `seen` every screen acted on with its action, None for a wait. Every
+    way out of the loop sets its own `outcome`, so "crashed" is left only by an exception.
+    `ocr_cache` carries one step's OCR into the next. `view` is the latest capture until an action
+    makes it stale. `answer` is the writer's latest, and the last one is the run's answer.
+    `guidance` holds the writer's focus and the user's replies as they stand, `calls` the requests
+    to each model over the whole run, `icons` the names given to unlabelled icons per layout, and
+    `images` writes step images while the run goes on.
+    """
+
     history: list[str] = field(default_factory=list)
     timings: list[dict[str, float]] = field(default_factory=list)
-    idle: int = 0  # actions in a row that changed nothing on screen
-    repeats: int = 0  # actions in a row already taken on the same screen
-    stalls: int = 0  # stalls since the run last reached a page it had not been on
-    pages: set[tuple[str, str | None]] = field(default_factory=set)  # every (app, URL) the run has shown
-    last: Signature | None = None  # the screen the last action was taken on
-    seen: list[tuple[Signature, str | None]] = field(
-        default_factory=list
-    )  # every screen acted on, with the action; None for a wait
-    outcome: str = "crashed"  # every way out of the loop names its own; only an exception leaves this
-    ocr_cache: OcrCache = field(default_factory=OcrCache)  # carries one step's OCR into the next
-    view: tuple[Screen, list[Item]] | None = None  # the latest capture, until an action makes it stale
-    answer: Answer | None = None  # the writer's latest; the last one is the run's answer
-    guidance: Guidance = field(default_factory=Guidance)  # the writer's focus and the user's replies, as they stand
+    idle: int = 0
+    repeats: int = 0
+    stalls: int = 0
+    pages: set[tuple[str, str | None]] = field(default_factory=set)
+    last: Signature | None = None
+    seen: list[tuple[Signature, str | None]] = field(default_factory=list)
+    outcome: str = "crashed"
+    ocr_cache: OcrCache = field(default_factory=OcrCache)
+    view: tuple[Screen, list[Item]] | None = None
+    answer: Answer | None = None
+    guidance: Guidance = field(default_factory=Guidance)
     handoffs: list[Handoff] = field(default_factory=list)
-    calls: Calls = field(default_factory=Calls)  # requests to each model, over the whole run
-    icons: IconNames = field(default_factory=IconNames)  # the names given to unlabelled icons, per layout
-    images: Saver = field(default_factory=Saver)  # step images, written while the run goes on
+    calls: Calls = field(default_factory=Calls)
+    icons: IconNames = field(default_factory=IconNames)
+    images: Saver = field(default_factory=Saver)
 
 
 def run(
@@ -105,7 +138,8 @@ def run(
 ) -> RunState:
     """Drive the loop. ctx_factory(decider, history) builds the action Context; every log line
     and every decision, action, hand-off and the stop go to `on_event` (see `events`). The
-    context's policy caps the steps and seconds; `stop` returning True aborts before a step."""
+    context's policy caps the steps and seconds and may expire; `stop` returning True aborts before
+    a step."""
     cfg.out.mkdir(parents=True, exist_ok=True)
     log = Log(cfg.out / "run.log", on_event)
     log(f"run folder: {cfg.out}")
@@ -202,6 +236,9 @@ def hand_off(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
     reply. Each reply is new information and each focus must lead to an action, so the exchange
     cannot go round on itself: a focus the classifier could not act on leaves the answer that came
     with it standing, and a stall with no new page since the last two is final (see `stuck`).
+    Answering a question brings the terminal to the front, so the app being worked in is brought
+    back after it. A new focus also resets the idle and repeat counts, since the stall happened
+    under the old one.
     """
     stuck(state, log)
     stopped = STOPPED.get(state.outcome)
@@ -234,13 +271,13 @@ def hand_off(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
                 log(f"\nreview ({verdict(answer)}, {seconds:.1f}s):\n  {answer.text}\n  the writer asks: {answer.question}")
                 reply = ctx.ask(answer.question).strip()
                 record["reply"] = reply
-                log(f"  > {reply}", echo=False)  # the terminal already shows what was typed
+                log(f"  > {reply}", echo=False)
                 if not reply:
                     log("  no reply, so the answer stands")
                     return False
                 state.guidance = state.guidance.heard(answer.question, reply)
                 if cfg.act and not cfg.replay and state.view is not None:
-                    desktop.activate(state.view[0].app)  # answering took the terminal to the front; put the work back there
+                    desktop.activate(state.view[0].app)
                 continue
             if resuming and answer.focus:
                 log(
@@ -250,7 +287,7 @@ def hand_off(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
                 state.handoffs.append(Handoff(step, state.outcome, answer.focus, len(state.history)))
                 log.event(HandedOff(step, state.outcome, answer.focus))
                 state.guidance = state.guidance.focused(answer.focus)
-                state.idle = state.repeats = 0  # the stall was under the old focus; the new one starts clean
+                state.idle = state.repeats = 0
                 return True
             log(f"\nanswer ({verdict(answer)}, {seconds:.1f}s):\n  {answer.text}")
             return False
@@ -259,7 +296,7 @@ def hand_off(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
 
 
 def stuck(state: RunState, log: Log) -> None:
-    """Count a stall, and call the run stuck once it is the third with no new page between them.
+    """Count a stall, and call the run stuck at `MAX_STALLS` stalls with no new page between them.
 
     A stall hands the run to the writer like any stop, and its focus usually frees the classifier.
     When the classifier stalls again on the pages it was already on, the focus did not help, and
@@ -329,7 +366,7 @@ def run_step(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
         screen = capture(cfg.image, cfg.app, cfg.url, ctx.browser, timing, ahead=cache if cfg.read_ahead else None)
     items = perceive(screen, MAX_OPTIONS, cfg.goal, timing, cache, icon_namer(ctx, state))
     state.view = (screen, items)
-    prefix = cfg.out / f"step-{step:03d}"  # three digits, so a run of 100 steps still lists in order
+    prefix = cfg.out / f"step-{step:03d}"
     for asked in state.icons.take():
         asked.image.save(prefix.with_name(prefix.name + "-icons.png"))
         prefix.with_name(prefix.name + "-icons.json").write_text(json.dumps(asked.record(), indent=2), encoding="utf-8")
@@ -341,7 +378,7 @@ def run_step(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
         render_payload(cfg.goal, screen, items, state.history, ctx.browser, ctx.email, tried, ctx.guidance), encoding="utf-8"
     )
 
-    windows = [] if cfg.replay else desktop.windows()  # a replay's screen is a file, not this desktop
+    windows = [] if cfg.replay else desktop.windows()
     with phase(timing, "decide"):
         decision = decide(
             ctx.decider, cfg.goal, screen, items, state.history, ctx.browser, ctx.email, tried, ctx.guidance, windows
@@ -388,7 +425,7 @@ def run_step(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
     log(f"  files: {prefix.name}-raw.png, {prefix.name}.png, {prefix.name}-payload.txt, {prefix.name}-answers.json")
     log(format_timing(timing))
 
-    if state.view is None:  # an action ran: let the screen settle before the next step, or the answer, reads it
+    if state.view is None:
         desktop.sleep_watching(cfg.delay)
     return keep_going
 

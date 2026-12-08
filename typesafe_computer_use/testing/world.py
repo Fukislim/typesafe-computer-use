@@ -1,14 +1,14 @@
 """A deterministic simulated computer, so the real step loop can be driven end to end.
 
 The package is one loop over four seams: capture the screen, perceive items, ask the classifier,
-act on the machine. Every unit test here covers one seam; nothing covered the loop itself, where
-the stop rules live. So this module fakes the two outer seams -- the screen and the machine -- and
-leaves `runner.run`, `decide`, and `actions` exactly as they ship. A scenario then reads as a page
-graph plus a policy, and a failure means the architecture, not the harness.
+act on the machine. This module fakes the two outer seams, the screen and the machine, and leaves
+`runner.run`, `decide`, and `actions` exactly as they ship, so the stop rules run for real. A
+scenario reads as a page graph plus a policy, and a failure means the loop, not the harness.
 
 The screen is a page of rows: item N occupies the pixel box (100, 100+40N, 600, 130+40N) on a
-2000x1200 capture at scale 2.0, which is what `tests/conftest.py`'s `screen` fixture describes.
-Clicks come back as screen points, so the world halves them to find the row they hit.
+2000x1200 capture at scale 2.0, as `tests/conftest.py`'s `screen` fixture does. Clicks come back as
+screen points, so the world multiplies them by `SCALE` to find the row they hit. An off-screen
+control is parked at OFFSCREEN_Y, far above the display, the way Chromium parks a scrolled-out link.
 """
 
 from __future__ import annotations
@@ -32,21 +32,19 @@ from typesafe_computer_use.runner import RunConfig, RunState, run
 
 CAPTURE = (2000, 1200)
 SCALE = 2.0
-ROW_TOP = 100.0  # first row's top edge, in capture pixels
+ROW_TOP = 100.0
 ROW_HEIGHT = 40.0
-ROW_TEXT_HEIGHT = 30.0  # a row's text is shorter than its pitch, so there is a gap between rows
+ROW_TEXT_HEIGHT = 30.0
 ROW_X1, ROW_X2 = 100.0, 600.0
 LOADING = "Loading..."
-
-# An off-screen control is parked far above the display, the way Chromium parks a scrolled-out link.
 OFFSCREEN_Y = -4200.0
 
-Step = tuple  # (kind, target) or (kind, target, confidence)
+Step = tuple
 Policy = Callable[[dict, dict], Step]
-Rows = list  # of str, or (text, role)
+Rows = list
 
 
-COLUMN_GAP = 10.0  # the gutter between two columns of one row, so their boxes do not touch
+COLUMN_GAP = 10.0
 
 
 def row_box(n: int) -> tuple[float, float, float, float]:
@@ -56,10 +54,8 @@ def row_box(n: int) -> tuple[float, float, float, float]:
 
 
 def cell_box(n: int, k: int, columns: int) -> tuple[float, float, float, float]:
-    """The pixel box of column K of N in the Nth row: the row's width, split evenly, minus a gutter.
-
-    A row of one column keeps the whole width, so a page of plain rows lays out exactly as before.
-    """
+    """The pixel box of column `k` of `columns` in row `n`: the row's width, split evenly, minus
+    `COLUMN_GAP`. A row of one column is the whole `row_box`."""
     if columns == 1:
         return row_box(n)
     top = ROW_TOP + ROW_HEIGHT * n
@@ -96,34 +92,44 @@ class Page:
 
     `items` are rows of text, or (text, role) for a control the app declares through accessibility.
     A row that is a list holds several items side by side, laid out left to right across the row:
-    ["Bruno Mars", "Sep 25", "Buy"] is one line of a listing. A page whose rows change on their own
-    -- a clock, a ticker -- passes a callable(world) instead, which is asked again on every capture.
+    ["Bruno Mars", "Sep 25", "Buy"] is one line of a listing. A page whose rows change on their own,
+    such as a clock, passes a callable(world) instead, asked on every read of the rows; one that
+    reads `world.ticks` changes once per capture.
     `on` maps an action as the world names it ("click:Tickets", "enter", "type:hello", "open:<url>")
     to the next page's name, or to a callable(world) returning a name or None to stay. Text that
     appears more than once on the page cannot name one item, so those clicks are keyed by row
-    instead: "click:Buy@1" is the Buy of the second row. An action
-    with no entry leaves the page alone, which is the "nothing happened" case the runner must cope
-    with. The other actions read "double:<text>", "right:<text>", "cmd+shift+z" for a chord,
-    "menu:<path>", "window:<title>" and "activate:<app>".
+    instead: "click:Buy@1" is the Buy of the second row. An action with no entry leaves the page
+    alone, which is the "nothing happened" case the runner must cope with. The other actions read
+    "double:<text>", "right:<text>", "cmd+shift+z" for a chord, "back" for cmd+[, "scroll_up",
+    "scroll_down", "clear_field", "wait", "press:<label>" for an off-screen control, "menu:<path>",
+    "window:<title>" and "activate:<app>".
 
     `menu` is the app's menu bar, each command a path or (path, chord); `windows` are the titles of
     the app's windows behind this one.
+
+    `url` is set on browser pages only. `field` labels the text field focused on this page, and
+    `offscreen` lists labels the app exposes without showing. `loads_in` counts the `wait` steps
+    before the items appear. With `no_ax_value` the field refuses to have its value set, so text
+    has to be typed in. `covered_by` is an overlay eating every mouse click, named by the text of
+    what is really hit. `popup` names a window in front of the page whose close button is the row
+    reading "Close"; it eats a mouse click on the items in `under_popup`. `prompt` is a system
+    security prompt in front of the page, as the capture names it.
     """
 
     name: str
     items: Rows | Callable[[World], Rows] = dataclasses.field(default_factory=list)
-    url: str | None = None  # browser pages have one; app pages do not
+    url: str | None = None
     app: str = "Google Chrome"
-    field: str | None = None  # label of the text field focused on this page, if any
-    offscreen: tuple[str, ...] = ()  # labels the app exposes without showing
-    loads_in: int = 0  # steps of "wait" before the items appear
-    no_ax_value: bool = False  # the field refuses to have its value set, so text has to be typed in
-    covered_by: str | None = None  # an overlay eating every mouse click: the text of what is really hit
-    popup: str | None = None  # a window in front of the page, by name; the row reading "Close" is its close button
-    under_popup: tuple[str, ...] = ()  # the page's items under that window, which eats a mouse click on them
+    field: str | None = None
+    offscreen: tuple[str, ...] = ()
+    loads_in: int = 0
+    no_ax_value: bool = False
+    covered_by: str | None = None
+    popup: str | None = None
+    under_popup: tuple[str, ...] = ()
     menu: tuple[str | tuple[str, tuple[str, bool, bool]], ...] = ()
     windows: tuple[str, ...] = ()
-    prompt: str | None = None  # a system security prompt in front of the page, as the capture names it
+    prompt: str | None = None
     on: dict[str, str | Callable[[World], str | None]] = dataclasses.field(default_factory=dict)
 
 
@@ -136,6 +142,10 @@ class World:
 
     `typed` is a plain dict a scenario may seed before the run, for a field that already holds
     something when the loop first sees it. `apps` are the machine's apps, each with whether it runs.
+
+    `fake` is the classifier `drive` built, for its `states`. `asked` holds the questions the writer
+    put to the user. `ticks` counts the captures taken so far, so a page can show something that
+    moves on its own.
     """
 
     def __init__(self, pages: list[Page], start: str | None = None, apps: dict[str, bool] | None = None):
@@ -145,14 +155,12 @@ class World:
         self.typed: dict[str, str] = {}
         self.log: list[str] = []
         self.mouse: list[tuple[float, float]] = []
-        self.fake: FakeDecider | None = None  # the classifier `drive` built, for fake.states
-        self.asked: list[str] = []  # the questions the writer put to the user
+        self.fake: FakeDecider | None = None
+        self.asked: list[str] = []
         self.loading = {p.name: p.loads_in for p in pages}
-        self.ticks = 0  # captures taken so far, so a page can show something that moves on its own
-        self._refs: dict[str, Ref] = {}  # action -> the element, so a ref stays the same object
-        self._fields: dict[str, Ref] = {}  # label -> the field's element
-
-    # ----- the world's own state ------------------------------------------------------------
+        self.ticks = 0
+        self._refs: dict[str, Ref] = {}
+        self._fields: dict[str, Ref] = {}
 
     @property
     def loading_now(self) -> bool:
@@ -179,8 +187,9 @@ class World:
     def apply(self, action: str, label: str | None = None, append: bool = False) -> None:
         """Receive one action: record it, then follow the current page's transition for it.
 
-        A page that is still loading answers nothing but `wait`: the tick is spent, the action is
-        dropped. That is what a real app does to a click on a spinner.
+        A page that is still loading answers nothing but `wait`, which counts down its `loads_in`;
+        any other action is dropped, as a real app drops a click on a spinner. Typed text replaces
+        the field's value, or with `append` lands after it, as keystrokes do.
         """
         self.log.append(action)
         if self.loading_now:
@@ -190,7 +199,6 @@ class World:
         if action.startswith("type:"):
             key = label or self.page.field or ""
             text = action[len("type:") :]
-            # Keystrokes land after whatever the field already holds; setting a value replaces it.
             self.typed[key] = self.typed.get(key, "") + text if append else text
         step = self.page.on.get(action)
         nxt = step if step is None or isinstance(step, str) else step(self)
@@ -207,8 +215,6 @@ class World:
     def _label(self, ref: object) -> str | None:
         """The field this ref stands for, or None when it is not one of this world's fields."""
         return ref.name if isinstance(ref, Ref) and self._fields.get(ref.name) is ref else None
-
-    # ----- the screen ----------------------------------------------------------------------
 
     def capture(self) -> Screen:
         """What `perception.capture` would return for the page now showing.
@@ -297,8 +303,6 @@ class World:
             ref=self._field_ref(label),
         )
 
-    # ----- the machine ---------------------------------------------------------------------
-
     def click_at(self, point: tuple[float, float], clicks: int = 1, right: bool = False) -> None:
         """A synthetic click, in screen points: find the cell it lands on and press that item. A
         double or right click reads as "double:" or "right:" in place of "click:".
@@ -316,7 +320,7 @@ class World:
         cells = self.cells()
         hit = next((c for c in cells if c.box[0] <= px <= c.box[2] and c.box[1] <= py <= c.box[3]), None)
         if hit is not None and self.page.popup is not None and hit.text in self.page.under_popup:
-            self.apply(f"{gesture}{self.page.popup}")  # the popup is in front of it and takes the click
+            self.apply(f"{gesture}{self.page.popup}")
             return
         action = self.click_action(hit, cells) if hit is not None else "click:nothing"
         self.apply(action.replace("click:", gesture, 1))
@@ -365,10 +369,12 @@ class World:
         self.apply(f"open:{url}")
         return True
 
-    # ----- wiring --------------------------------------------------------------------------
-
     def install(self, monkeypatch) -> None:
-        """Replace the two outer seams: the screen the loop reads and the machine it drives."""
+        """Replace the two outer seams: the screen the loop reads and the machine it drives.
+
+        `wait` touches no machine call, so the world hears about it only through its handler, which
+        is replaced too. Without that a loading page would never finish loading.
+        """
         monkeypatch.setattr(runner, "capture", lambda *a, **k: self.capture())
         monkeypatch.setattr(runner, "perceive", lambda screen, *a, **k: self.perceive(screen))
         monkeypatch.setattr(desktop, "check_abort", lambda: None)
@@ -386,12 +392,10 @@ class World:
         monkeypatch.setattr(desktop, "activate", self.activate)
         monkeypatch.setattr(desktop, "raise_window", self.raise_window)
         monkeypatch.setattr(desktop, "open_url", self.open_url)
-        # `wait` is the one action that touches no machine call, so the only way the world hears
-        # about it is the handler itself. Without this a loading page would never finish loading.
         monkeypatch.setitem(actions._HANDLERS, "wait", lambda decision, screen, items, ctx: (self.apply("wait"), "waited")[1])
 
 
-DEFAULT_CONFIDENCE = 0.9  # comfortably over the runner's 0.4 floor, so a scenario stops for a reason
+DEFAULT_CONFIDENCE = 0.9
 
 
 class FakeDecider:
@@ -400,11 +404,14 @@ class FakeDecider:
     A policy returns (kind, target) and this maps the target to whatever key the question wants:
     the item's index for a click, the off-screen control's key for press_offscreen, the site key
     for use_browser, and the key, menu path, window title or app for the rest. So a scenario never
-    writes an index, and renumbering the page cannot break it.
+    writes an index, and renumbering the page cannot break it. A policy may add a confidence as a
+    third element; the default, DEFAULT_CONFIDENCE, sits well over the runner's default
+    `DEFAULT_MIN_CONFIDENCE`, so a scenario stops for a reason of its own.
 
-    Every decision state lands in `states`, so a test can assert what the model was shown. The
-    `verify_typed` Noul that `actions._type_text` makes is a different question about a different
-    state, so it is answered without being recorded and `states` stays one entry per step.
+    Every decision state lands in `states`, so a test can assert what the model was shown, and its
+    questions in `asked`, so a test can read the criteria offered. The `verify_typed` Noul that
+    `actions._type_text` makes is a different question about a different state, so it is answered
+    without being recorded and `states` stays one entry per step.
     """
 
     profile = Profile("fake")
@@ -413,7 +420,7 @@ class FakeDecider:
         self.policy = policy
         self.noul = noul
         self.states: list[dict] = []
-        self.asked: list[dict] = []  # the questions each decision was asked, so a test can read the criteria offered
+        self.asked: list[dict] = []
 
     def __enter__(self) -> FakeDecider:
         return self
@@ -495,8 +502,8 @@ def scripted(*steps: Step) -> Policy:
 class FakeWriter:
     """Stands in for the Anthropic client, answering by which properties the request asks for.
 
-    The three writer calls are told apart by their schemas, exactly as `writer.py` builds them:
-    a field fill, a proposed URL, and the answer. The answer is the text of the screen the
+    It answers three writer calls, told apart by their schemas as `writer.py` builds them: a field
+    fill, a proposed URL, and the answer; any other raises. The answer is the text of the screen the
     run stopped on, plus the text of any earlier screens the packet carries, so a scenario can
     assert through the answer both where the run ended and what it read on the way.
 
@@ -505,7 +512,8 @@ class FakeWriter:
     `reviews` scripts what the writer makes of each stop, one entry per answer asked for: a dict
     of the reply's fields, or a callable(packet) returning one. {"focus": ...} sends the classifier
     back, {"question": ...} asks the user, and either says the goal is not reached yet. Once the
-    script is spent, every stop is the goal achieved, as it is with no script at all.
+    script is spent, every stop is the goal achieved, as it is with no script at all. `packets`
+    holds the packet of every answer asked for, in order.
     """
 
     def __init__(self, text: str = "", url: str = "", reviews: list | None = None, submit: bool = False):
@@ -514,7 +522,7 @@ class FakeWriter:
         self.submit = submit
         self.url = url
         self.reviews = list(reviews or [])
-        self.packets: list[dict] = []  # the packet of every answer asked for, in order
+        self.packets: list[dict] = []
         self.messages = self
 
     def create(self, **request):

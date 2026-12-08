@@ -1,4 +1,4 @@
-"""Frontmost Safari web apps share a process name but not a displayed name."""
+"""The macOS front-app and browser reads: Safari web apps all run as Web App and differ by displayed name."""
 
 import subprocess
 

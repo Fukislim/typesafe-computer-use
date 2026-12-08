@@ -17,7 +17,6 @@ from typesafe_computer_use.testing.world import FakeWriter, Page, World, drive, 
 
 GOAL = "buy a ticket to the next show"
 
-# The click point of row N, in screen points: the center of (100, 100+40N, 600, 130+40N) halved.
 FIRST_ROW = (175.0, 57.5)
 SECOND_ROW = (175.0, 77.5)
 
@@ -36,6 +35,7 @@ def test_l1_goal_already_achieved(monkeypatch, tmp_path):
 
 
 def test_l2_one_click_reaches_the_target(monkeypatch, tmp_path):
+    """An OCR-only item has no accessibility element, so the mouse clicks it."""
     world = World(
         [
             Page(name="home", items=["Home", "Tickets", "About"], url="https://example.com/", on={"click:Tickets": "tickets"}),
@@ -51,7 +51,7 @@ def test_l2_one_click_reaches_the_target(monkeypatch, tmp_path):
     assert state.history == ["clicked 'Tickets'"]
     assert world.page.name == "tickets"
     assert world.log == ["click:Tickets"]
-    assert world.mouse == [SECOND_ROW]  # an OCR-only item has no element, so the mouse does the work
+    assert world.mouse == [SECOND_ROW]
 
 
 def test_l3_accessibility_controls_are_pressed_not_clicked(monkeypatch, tmp_path):
@@ -75,7 +75,7 @@ def test_l3_accessibility_controls_are_pressed_not_clicked(monkeypatch, tmp_path
     assert state.history == ["pressed 'Tickets' via accessibility"]
     assert world.page.name == "tickets"
     assert world.log == ["click:Tickets"]
-    assert world.mouse == []  # the press went to the control itself, so no pixel was clicked
+    assert world.mouse == []
     assert world.fake.states[0]["screen_items_in_reading_order"][1]["role"] == "link"
 
 
@@ -130,7 +130,7 @@ def test_l5_a_dialog_is_dismissed_with_escape(monkeypatch, tmp_path):
 
 def test_l6_a_form_is_filled_and_submitted(monkeypatch, tmp_path):
     def submitted(world: World) -> str | None:
-        """Return only takes the page to the results the field actually holds."""
+        """Return reaches the results only when the field holds the query."""
         return "results" if world.typed.get("Search") == "bruno mars tour" else None
 
     world = World(
@@ -181,7 +181,7 @@ def long_list_policy(state: dict, questions: dict) -> tuple:
 
 
 def test_l7_a_long_page_is_scrolled_three_times(monkeypatch, tmp_path):
-    listing = "https://example.com/list"  # scrolling one page never changes the URL
+    listing = "https://example.com/list"
     world = World(
         [
             Page(name="list", items=["Event A", "Event B"], url=listing, on={"scroll_down": "list2"}),
@@ -256,11 +256,12 @@ def test_l9_a_dead_end_is_undone_with_go_back(monkeypatch, tmp_path):
 
 
 def first_item_policy(state: dict, questions: dict) -> tuple:
-    """The naive policy: whatever reads first on screen looks like the way forward."""
+    """Click whatever reads first on screen."""
     return ("click_item", state["screen_items_in_reading_order"][0]["text"])
 
 
 def test_l10_a_two_page_cycle_stops_as_stalled(monkeypatch, tmp_path):
+    """The repeat rule catches the cycle long before the step limit."""
     world = World(
         [
             Page(name="a", items=["Next", "Page 1"], url="https://example.com/a", on={"click:Next": "b"}),
@@ -271,11 +272,13 @@ def test_l10_a_two_page_cycle_stops_as_stalled(monkeypatch, tmp_path):
     state = drive(world, first_item_policy, goal=GOAL, monkeypatch=monkeypatch, tmp_path=tmp_path)
 
     assert state.outcome == "stalled"
-    assert len(state.history) <= 5  # the cycle is caught by the repeat rule, long before the step limit
+    assert len(state.history) <= 5
     assert set(state.history) == {"clicked 'Next'", "clicked 'Back'"}
 
 
 def test_l11_a_ticking_clock_does_not_hide_a_stall(monkeypatch, tmp_path):
+    """Refresh does nothing while the clock ticks on every capture, and the run still stalls."""
+
     def rows(world: World) -> list[str]:
         """A departures board: one line ticks with the clock, the rest of the page never moves."""
         return [
@@ -291,7 +294,7 @@ def test_l11_a_ticking_clock_does_not_hide_a_stall(monkeypatch, tmp_path):
             "Gate G",
         ]
 
-    world = World([Page(name="board", items=rows, url="https://example.com/board")])  # "Refresh" has no transition
+    world = World([Page(name="board", items=rows, url="https://example.com/board")])
 
     state = drive(world, scripted(*[("click_item", "Refresh")] * 8), goal=GOAL, monkeypatch=monkeypatch, tmp_path=tmp_path)
 
@@ -299,7 +302,7 @@ def test_l11_a_ticking_clock_does_not_hide_a_stall(monkeypatch, tmp_path):
     assert len(state.history) <= 4
     assert set(state.history) == {"clicked 'Refresh'"}
     clock = [state["screen_items_in_reading_order"][0]["text"] for state in world.fake.states]
-    assert len(set(clock)) == len(clock)  # the clock really did tick between the captures
+    assert len(set(clock)) == len(clock)
 
 
 def wizard_policy(state: dict, questions: dict) -> tuple:
@@ -309,7 +312,7 @@ def wizard_policy(state: dict, questions: dict) -> tuple:
 
 
 def test_l12_a_wizard_repeats_next_across_distinct_pages(monkeypatch, tmp_path):
-    wizard = "https://example.com/signup"  # every step of the wizard lives at the same URL
+    wizard = "https://example.com/signup"
     world = World(
         [
             Page(name="step1", items=["Your name", "Next"], url=wizard, on={"click:Next": "step2"}),
@@ -322,7 +325,7 @@ def test_l12_a_wizard_repeats_next_across_distinct_pages(monkeypatch, tmp_path):
     state = drive(world, wizard_policy, goal=GOAL, monkeypatch=monkeypatch, tmp_path=tmp_path)
 
     assert state.outcome == "done"
-    assert state.history == ["clicked 'Next'"] * 3  # the same action three times, on three different screens
+    assert state.history == ["clicked 'Next'"] * 3
     assert world.page.name == "finished"
     assert world.log == ["click:Next"] * 3
 
@@ -348,7 +351,7 @@ def test_l13_an_offscreen_control_is_pressed(monkeypatch, tmp_path):
     assert state.history == ["pressed 'Register Now' (off-screen control) via accessibility"]
     assert world.page.name == "registration"
     assert world.log == ["press:Register Now"]
-    assert world.mouse == []  # there is no pixel to click: the control is parked above the viewport
+    assert world.mouse == []
 
 
 def always_type_policy(state: dict, questions: dict) -> tuple:
@@ -356,6 +359,7 @@ def always_type_policy(state: dict, questions: dict) -> tuple:
 
 
 def test_l14_a_field_the_writer_declines_is_never_typed_and_the_run_stalls(monkeypatch, tmp_path):
+    """The third refusal on the same screen trips the repeat rule, and none of them touched the machine."""
     world = World(
         [
             Page(
@@ -375,13 +379,11 @@ def test_l14_a_field_the_writer_declines_is_never_typed_and_the_run_stalls(monke
         goal=GOAL,
         monkeypatch=monkeypatch,
         tmp_path=tmp_path,
-        writer=FakeWriter(text=""),  # the writer will not put a password in a password field
+        writer=FakeWriter(text=""),
     )
 
     assert state.outcome == "stalled"
     assert world.typed == {}
-    # The same refusal on the same screen three times over: the repeat rule is what ends it, and
-    # none of the three touched the machine.
     assert len(state.history) == 3
     assert all("refused" in line for line in state.history)
     assert world.page.name == "login"
@@ -475,6 +477,8 @@ def test_l18_the_step_limit_ends_an_endless_list(monkeypatch, tmp_path):
 
 
 def test_l19_typing_that_fails_verification_gives_the_field_its_old_value_back(monkeypatch, tmp_path):
+    """The check doubts the typed text, so the old value is set back through the element, with no
+    Select All and Delete that would go wherever the focus is now."""
     world = World([Page(name="search", items=["Search", "Popular tours"], url="https://example.com/", field="Search")])
     world.typed["Search"] = "old query"
     policy = scripted(("type_text", None), ("done", None))
@@ -486,13 +490,12 @@ def test_l19_typing_that_fails_verification_gives_the_field_its_old_value_back(m
         monkeypatch=monkeypatch,
         tmp_path=tmp_path,
         writer=FakeWriter(text="bruno mars tour"),
-        noul=0.2,  # the classifier does not believe the field holds what was typed
+        noul=0.2,
     )
 
     assert state.outcome == "done"
     assert "verification failed" in state.history[0] and "restored previous value" in state.history[0]
     assert world.typed["Search"] == "old query"
-    # Set through the element both ways: no Select All and Delete, which go wherever the focus is now.
     assert world.log == ["type:bruno mars tour", "type:old query"]
 
 
@@ -508,7 +511,7 @@ def steering_policy(state: dict, questions: dict) -> tuple:
 
 
 def test_l20_a_dead_link_is_steered_around_with_what_was_already_tried(monkeypatch, tmp_path):
-    """The first link leads back to the same screen. The state says so; the policy takes the second."""
+    """The first link leaves the screen as it was. The state lists it as tried, so the policy takes the second."""
     world = World(
         [
             Page(name="home", items=["Sponsors", "Tickets"], url="https://example.com/", on={"click:Tickets": "tickets"}),
@@ -528,7 +531,7 @@ def test_l20_a_dead_link_is_steered_around_with_what_was_already_tried(monkeypat
 
 
 def test_l21_a_composite_task_runs_the_whole_pipeline(monkeypatch, tmp_path):
-    """Every seam in one run: the browser, a modal, a slow page, a scroll, a field, and a result."""
+    """One run through the browser, a modal, a slow page, a scroll, a field and a result."""
 
     def searched(world: World) -> str | None:
         return "results" if world.typed.get("Search") == "bruno mars" else None
@@ -632,6 +635,8 @@ def hub_policy(state: dict, questions: dict) -> tuple:
 
 
 def test_l22_a_hub_of_dead_links_is_searched_beyond_the_history_window(monkeypatch, tmp_path):
+    """Nine dead links and nine ways back precede Link J. By then Link A has left the eight-action
+    history, but the hub still lists it as tried."""
     dead = [
         Page(
             name=f"dead{letter}",
@@ -652,12 +657,12 @@ def test_l22_a_hub_of_dead_links_is_searched_beyond_the_history_window(monkeypat
     state = drive(world, hub_policy, goal=GOAL, monkeypatch=monkeypatch, tmp_path=tmp_path)
 
     assert state.outcome == "done"
-    assert len(state.history) == 19  # nine dead links, nine ways back, and the tenth link
+    assert len(state.history) == 19
     assert state.history[-1] == "clicked 'Link J'"
     assert world.page.name == "target"
-    last_hub = world.fake.states[18]  # the hub as it looked the step Link J was clicked
+    last_hub = world.fake.states[18]
     assert len(last_hub["previous_actions"]) == 8
-    assert not any("Link A" in action for action in last_hub["previous_actions"])  # fallen out of the window
+    assert not any("Link A" in action for action in last_hub["previous_actions"])
     assert last_hub["already_tried_on_this_screen"] == [f"clicked 'Link {letter}'" for letter in "ABCDEFGHI"]
 
 
@@ -681,7 +686,7 @@ def test_l23_a_modal_escape_cannot_close_is_closed_by_its_button(monkeypatch, tm
                 name="modal",
                 items=["Sign up for news", "Close"],
                 url="https://example.com/tickets",
-                on={"click:Close": "tickets"},  # escape does nothing here
+                on={"click:Close": "tickets"},
             ),
             Page(name="tickets", items=["Buy", "Terms"], url="https://example.com/tickets", on={"click:Buy": "checkout"}),
             Page(name="checkout", items=["Order summary", "Pay now"], url="https://example.com/checkout"),
@@ -717,10 +722,11 @@ def test_l24_type_email_fills_the_focused_email_field(monkeypatch, tmp_path):
     assert state.history == ["typed email via accessibility"]
     assert world.typed["Email"] == "user@example.com"
     assert world.log == ["type:user@example.com"]
-    assert "type_email" in world.fake.asked[0]["kind"].criteria  # the action is only offered when an email is known
+    assert "type_email" in world.fake.asked[0]["kind"].criteria
 
 
 def test_l25_a_stalled_run_still_answers_from_the_last_screen(monkeypatch, tmp_path):
+    """The answer leads with the screen the run ended on, and reading it again costs no action."""
     world = World(
         [
             Page(name="a", items=["Next", "Page 1"], url="https://example.com/a", on={"click:Next": "b"}),
@@ -732,9 +738,8 @@ def test_l25_a_stalled_run_still_answers_from_the_last_screen(monkeypatch, tmp_p
 
     assert state.outcome == "stalled"
     assert state.answer is not None
-    # The answer leads with the screen the run ended on; what follows is the screens seen before it.
     assert state.answer.text.startswith(" ".join(world.page.items))
-    assert len(world.log) == len(state.history)  # re-reading the screen costs no action
+    assert len(world.log) == len(state.history)
 
 
 def test_l26_a_refused_action_then_a_good_one_does_not_stall(monkeypatch, tmp_path):
@@ -751,23 +756,23 @@ def test_l26_a_refused_action_then_a_good_one_does_not_stall(monkeypatch, tmp_pa
     assert state.outcome == "done"
     assert state.history == ["type_text refused: no text field is focused", "clicked 'Tickets'"]
     assert world.page.name == "tickets"
-    assert world.log == ["click:Tickets"]  # the refusal never reached the machine
+    assert world.log == ["click:Tickets"]
 
 
 def test_l27_scrolling_past_the_end_stops_as_a_repeated_action(monkeypatch, tmp_path):
+    """One scroll moves the list, then three at the bottom: the third is the second repeat there, so
+    the repeat rule ends the run."""
     listing = "https://example.com/list"
     world = World(
         [
             Page(name="list", items=["Event A", "Event B"], url=listing, on={"scroll_down": "list2"}),
-            Page(name="list2", items=["Event C", "Event D"], url=listing),  # the end: scrolling does nothing
+            Page(name="list2", items=["Event C", "Event D"], url=listing),
         ]
     )
 
     state = drive(world, always_scroll_policy, goal=GOAL, monkeypatch=monkeypatch, tmp_path=tmp_path)
 
     assert state.outcome == "stalled"
-    # One scroll that moved, then three at the bottom: the last of those is the second scroll
-    # already taken on this screen, so the repeat rule ends it.
     assert state.history == ["scrolled down"] * 4
     assert world.page.name == "list2"
 
@@ -783,7 +788,7 @@ def step_record(tmp_path, step: int) -> dict:
 
 
 def test_l28_the_answer_can_use_a_screen_seen_on_the_way(monkeypatch, tmp_path):
-    """The price was two screens back. The run ended on checkout, and the answer still has to carry it."""
+    """The price was on the tickets screen before checkout, where the run ended, and the answer still carries it."""
     world = World(
         [
             Page(name="home", items=["Home", "Tickets"], url="https://example.com/", on={"click:Tickets": "tickets"}),
@@ -815,6 +820,8 @@ def test_l28_the_answer_can_use_a_screen_seen_on_the_way(monkeypatch, tmp_path):
 
 
 def test_l29_keystrokes_replace_what_a_field_already_holds(monkeypatch, tmp_path):
+    """The field refuses a value set through accessibility, so the old query is cleared and the text typed."""
+
     def searched(world: World) -> str | None:
         """Only the exact query reaches the results: a field typed on top of its old value does not."""
         return "results" if world.typed.get("Search") == "bruno mars tour" else None
@@ -826,13 +833,13 @@ def test_l29_keystrokes_replace_what_a_field_already_holds(monkeypatch, tmp_path
                 items=["Search", "Popular tours"],
                 url="https://example.com/",
                 field="Search",
-                no_ax_value=True,  # this field refuses the value path, so the keystrokes run
+                no_ax_value=True,
                 on={"enter": searched},
             ),
             Page(name="results", items=["First result", "Second result"], url="https://example.com/results"),
         ]
     )
-    world.typed["Search"] = "old query"  # the field is not empty when the loop first sees it
+    world.typed["Search"] = "old query"
     policy = scripted(("type_text", None), ("press_enter", None), ("done", None))
 
     state = drive(
@@ -876,6 +883,7 @@ def test_l30_focus_stolen_by_another_app_is_taken_back_with_use_browser(monkeypa
 
 
 def test_l31_an_unusable_writer_url_is_refused_and_the_catalog_is_used_instead(monkeypatch, tmp_path):
+    """The writer proposes a plain http URL, which is refused for not being https."""
     world = World(
         [
             Page(
@@ -896,7 +904,7 @@ def test_l31_an_unusable_writer_url_is_refused_and_the_catalog_is_used_instead(m
         goal="open the issue tracker",
         monkeypatch=monkeypatch,
         tmp_path=tmp_path,
-        writer=FakeWriter(url="http://insecure.example.com/"),  # not https: the writer's proposal is dropped
+        writer=FakeWriter(url="http://insecure.example.com/"),
     )
 
     assert state.outcome == "done"
@@ -919,21 +927,21 @@ def test_l32_a_feed_that_grows_every_step_is_not_mistaken_for_a_stall(monkeypatc
     state = drive(world, policy, goal=GOAL, monkeypatch=monkeypatch, tmp_path=tmp_path)
 
     assert state.outcome == "done"
-    assert state.history == ["clicked 'Load more'"] * 5  # every capture showed a longer page, so nothing stalled
+    assert state.history == ["clicked 'Load more'"] * 5
     assert len(world.fake.states[-1]["screen_items_in_reading_order"]) > len(
         world.fake.states[0]["screen_items_in_reading_order"]
     )
 
 
 def test_l32b_a_feed_that_never_grows_is_a_stall(monkeypatch, tmp_path):
+    """The repeat rule fires on the third click; without it the idle rule would stop step 4 before it
+    acted. The two rules agree here; L10 and L16 tell them apart."""
     world = World([Page(name="feed", items=["Post 1", "Post 2", "Post 3", "Load more"], url="https://example.com/feed")])
     policy = scripted(*[("click_item", "Load more")] * 8)
 
     state = drive(world, policy, goal=GOAL, monkeypatch=monkeypatch, tmp_path=tmp_path)
 
     assert state.outcome == "stalled"
-    # Three clicks either way: the repeat rule fires on the third, and with it gone the idle rule
-    # would stop step 4 before it acted. The two rules agree here; L10 and L16 tell them apart.
     assert state.history == ["clicked 'Load more'"] * 3
 
 
@@ -941,11 +949,13 @@ def coldplay_policy(state: dict, questions: dict) -> tuple:
     """Three buttons read 'Buy'. Only the row they sit in says which show they buy."""
     for it in state["screen_items_in_reading_order"]:
         if it["text"] == "Buy" and "Coldplay" in it.get("beside", []):
-            return ("click_item", it["i"])  # by index: the text alone names three items
+            return ("click_item", it["i"])
     return ("done", None)
 
 
 def test_l33_duplicate_labels_are_told_apart_by_their_row(monkeypatch, tmp_path):
+    """The history line names the Buy's row. Only a text another item repeats gets a row, so
+    "Coldplay" itself has none."""
     world = World(
         [
             Page(
@@ -971,9 +981,7 @@ def test_l33_duplicate_labels_are_told_apart_by_their_row(monkeypatch, tmp_path)
     state = drive(world, coldplay_policy, goal="buy a ticket to Coldplay", monkeypatch=monkeypatch, tmp_path=tmp_path)
 
     assert state.outcome == "done"
-    assert state.history == [
-        "clicked 'Buy' beside 'Coldplay', 'Oct 2'"
-    ]  # the line says which Buy, so trying one does not mark them all
+    assert state.history == ["clicked 'Buy' beside 'Coldplay', 'Oct 2'"]
     assert world.page.name == "coldplay_checkout"
     assert world.log == ["click:Buy@1"]
 
@@ -982,7 +990,7 @@ def test_l33_duplicate_labels_are_told_apart_by_their_row(monkeypatch, tmp_path)
     assert chosen["beside"] == ["Coldplay", "Oct 2"]
     assert "in the row of 'Coldplay', 'Oct 2'" in world.fake.asked[0]["item"].criteria[str(chosen["i"])]
     unique = next(it for it in listing if it["text"] == "Coldplay")
-    assert "beside" not in unique  # nothing else on screen reads 'Coldplay', so the row says nothing new
+    assert "beside" not in unique
 
 
 def banner_policy(state: dict, questions: dict) -> tuple:
@@ -991,6 +999,7 @@ def banner_policy(state: dict, questions: dict) -> tuple:
 
 
 def test_l34_a_banner_covering_the_page_takes_the_first_click(monkeypatch, tmp_path):
+    """The loop aims at Buy twice; the banner over the page takes the first click."""
     tickets = "https://example.com/tickets"
     world = World(
         [
@@ -998,7 +1007,7 @@ def test_l34_a_banner_covering_the_page_takes_the_first_click(monkeypatch, tmp_p
                 name="tickets",
                 items=["Buy", "Terms", "Accept cookies"],
                 url=tickets,
-                covered_by="Accept cookies",  # the banner is over the page: every click lands on it
+                covered_by="Accept cookies",
                 on={"click:Accept cookies": "tickets_clear"},
             ),
             Page(name="tickets_clear", items=["Buy", "Terms"], url=tickets, on={"click:Buy": "checkout"}),
@@ -1009,8 +1018,8 @@ def test_l34_a_banner_covering_the_page_takes_the_first_click(monkeypatch, tmp_p
     state = drive(world, banner_policy, goal=GOAL, monkeypatch=monkeypatch, tmp_path=tmp_path)
 
     assert state.outcome == "done"
-    assert state.history == ["clicked 'Buy'", "clicked 'Buy'"]  # the loop aimed at Buy twice
-    assert world.log == ["click:Accept cookies", "click:Buy"]  # the banner took the first one
+    assert state.history == ["clicked 'Buy'", "clicked 'Buy'"]
+    assert world.log == ["click:Accept cookies", "click:Buy"]
     assert world.page.name == "checkout"
 
 
@@ -1072,17 +1081,18 @@ def test_l35_a_small_site_is_searched_exhaustively_for_the_one_page_that_sells(m
         "clicked 'Upcoming'",
         "clicked 'Buy'",
     ]
-    assert len(state.history) == 9  # nothing stalled: every step of the crawl moved the screen
+    assert len(state.history) == 9
 
 
 def long_run_policy(state: dict, questions: dict) -> tuple:
-    """One policy for the whole run, reading nothing but the state the loop hands it."""
+    """One policy for the whole run, reading nothing but the state the loop hands it. The first Finder
+    needs a site; the second only the browser back in front."""
     texts = [it["text"] for it in state["screen_items_in_reading_order"]]
     tried = state["already_tried_on_this_screen"]
     field = state["focused_field"]
     if "Loading..." in texts or "Verifying" in texts:
         return ("wait", None)
-    if state["frontmost_app"] == "Finder":  # the first Finder needs a site; the second only the front
+    if state["frontmost_app"] == "Finder":
         return ("use_browser", "other" if "Desktop" in texts else "none")
     if "Order summary" in texts:
         return ("done", None)
@@ -1152,7 +1162,7 @@ def long_run_world() -> World:
                 name="modal",
                 items=["Sign up for news", "Close"],
                 url=f"{shows}/dates/rows",
-                on={"click:Close": "login"},  # Escape does nothing to this one
+                on={"click:Close": "login"},
             ),
             Page(name="login", items=["Sign in", "Email"], url=f"{shows}/login", field="Email", on={"enter": "verifying"}),
             Page(
@@ -1160,7 +1170,7 @@ def long_run_world() -> World:
                 items=["Verifying", "Almost done"],
                 url=f"{shows}/verify",
                 loads_in=3,
-                on={"wait": "finder2"},  # the page finishes by itself, into a window that steals the front
+                on={"wait": "finder2"},
             ),
             Page(
                 name="finder2", items=["Downloads", "receipt.pdf"], url=None, app="Finder", on={"activate:Google Chrome": "wiz1"}
@@ -1217,10 +1227,10 @@ def test_l36_a_long_run_mixes_everything(monkeypatch, tmp_path):
         "clicked 'Next'",
     ]
     assert len(state.history) == 25
-    assert world.log[world.log.index("click:Buy@1")] == "click:Buy@1"  # the Coldplay row, picked by what sits beside it
+    assert "click:Buy@1" in world.log
     login = next(i for i, s in enumerate(world.fake.states) if s["focused_field"] and s["focused_field"]["label"] == "Email")
     assert "type_email" in world.fake.asked[login]["kind"].criteria
-    assert state.answer is not None and "$60" in state.answer.text  # the price was on a screen the run passed through
+    assert state.answer is not None and "$60" in state.answer.text
 
 
 LISTING_ROWS = [f"Row {n}" for n in range(1, 41)] + ["Buy"]
@@ -1235,7 +1245,8 @@ def modal_listing_policy(state: dict, questions: dict) -> tuple:
 
 
 def test_l37_a_small_modal_on_a_dense_page_is_not_mistaken_for_no_change(monkeypatch, tmp_path):
-    """Two lines over forty is a small share of the page, but it is a modal: the screen did change."""
+    """A two-line modal over 41 lines passes the one-in-ten ratio, so only the one-line limit records
+    steps 2 and 3 as new screens instead of idle ones."""
     listing = "https://example.com/listing"
     world = World(
         [
@@ -1257,9 +1268,6 @@ def test_l37_a_small_modal_on_a_dense_page_is_not_mistaken_for_no_change(monkeyp
     assert state.history == ["clicked 'Buy'", "clicked 'Close'", "clicked 'Buy'"]
     assert world.page.name == "checkout"
     assert world.log == ["click:Buy", "click:Close", "click:Buy"]
-    # Step 2 captured the modal and step 3 the page behind it again. Two lines over forty is well
-    # under the one-in-ten bar, so only the absolute one-line limit can call either a new screen:
-    # were it not there, step 2 would read as the first idle action and step 3 as the second.
     assert step_record(tmp_path, 2)["idle_actions"] == 0
     assert step_record(tmp_path, 3)["idle_actions"] == 0
 
@@ -1274,13 +1282,10 @@ def refresh_policy(state: dict, questions: dict) -> tuple:
 
 
 def test_l38_two_tickers_on_a_dense_page_let_a_futile_run_reach_the_step_limit(monkeypatch, tmp_path):
-    """Two lines changing every capture is more than one, so every capture reads as a new screen.
-
-    Nothing the run does achieves anything, and neither stop rule fires: the budget is spent instead.
-    That is the direction the rules are meant to err in -- a futile run that costs its steps, never a
-    working run cut short by a false stall -- and this scenario is here to keep that trade-off honest.
-    """
-    world = World([Page(name="board", items=two_tickers, url="https://example.com/board")])  # Refresh does nothing
+    """Refresh does nothing, but two lines change on every capture, so every capture reads as a new
+    screen and neither stop rule fires. The rules are meant to err this way: a futile run spends its
+    steps so that no working run is cut short by a false stall."""
+    world = World([Page(name="board", items=two_tickers, url="https://example.com/board")])
 
     state = drive(world, refresh_policy, goal=GOAL, steps=6, monkeypatch=monkeypatch, tmp_path=tmp_path)
 
@@ -1348,7 +1353,7 @@ def test_l39_the_wrong_buy_is_undone_and_the_right_one_is_not_marked_as_tried(mo
     ]
     assert world.page.name == "coldplay_checkout"
     assert world.log == ["click:Buy@0", "back", "click:Buy@1"]
-    assert state.repeats == 0  # the second Buy is a different line, so nothing reads as a repeat
+    assert state.repeats == 0
     assert world.fake.states[2]["already_tried_on_this_screen"] == ["clicked 'Buy' beside 'Bruno Mars', 'Sep 25'"]
 
 
@@ -1363,16 +1368,15 @@ def note_policy(state: dict, questions: dict) -> tuple:
     reason="a repeated action on a screen whose visible text does not change reads as a cycle; nothing on the capture says the third note exists",
 )
 def test_l40_a_legitimate_repeat_that_leaves_the_visible_text_unchanged_is_taken_for_a_stall(monkeypatch, tmp_path):
-    """Three notes is one action done three times, and the app says so nowhere the capture can see.
+    """Three notes is one action done three times, and nothing on the capture shows it.
 
-    A known limit of a signature read off the screen alone: the stop rules cannot tell a button that
-    does nothing from a button that does something invisible. The scenario is kept as the behaviour
-    that is wanted, so any fix -- a counted action, a window title, an accessibility value -- is
-    measured against it rather than argued about.
+    A signature read off the screen alone cannot tell a button that does nothing from one that does
+    something invisible. The scenario holds the wanted behaviour, so a fix such as a counted action,
+    a window title or an accessibility value is measured against it.
     """
 
     def made_a_note(world: World) -> None:
-        world.notes += 1  # the note exists, and the screen looks exactly as it did
+        world.notes += 1
         return None
 
     world = World(
@@ -1427,10 +1431,8 @@ def test_l41_a_single_page_search_changes_results_not_the_url(monkeypatch, tmp_p
     ]
     assert world.log == ["type:bruno mars", "enter", "click:Buy"]
     last = json.loads((tmp_path / "run" / "step-003-answers.json").read_text())
-    assert (last["idle_actions"], last["repeated_actions"]) == (0, 0)  # a page that only changed its text still moved
+    assert (last["idle_actions"], last["repeated_actions"]) == (0, 0)
 
-
-# ----- the hand-off: the classifier stops, the writer reads the screen, and the run goes on -----
 
 SHOP_GOAL = "find the cheapest macbook that arrives in under a week"
 FILTER = "Arrives in 2-4 days"
@@ -1464,6 +1466,8 @@ def torn_until_focused(state: dict, questions: dict) -> tuple:
 
 
 def test_l42_a_stop_between_two_good_moves_is_settled_by_the_writer_and_the_run_goes_on(monkeypatch, tmp_path):
+    """The classifier hears of a focus only once there is one, and the writer's second reading says
+    where it sent the classifier the first time."""
     world = shop()
     writer = FakeWriter(reviews=[{"focus": f"Click the '{FILTER}' filter"}])
 
@@ -1476,11 +1480,9 @@ def test_l42_a_stop_between_two_good_moves_is_settled_by_the_writer_and_the_run_
         (1, "low confidence", f"Click the '{FILTER}' filter", 0)
     ]
     assert state.answer.achieved and "MacBook Air 2015" in state.answer.text
-    # The classifier was asked under the focus, and told what a focus is, only once there was one.
     states, asked = world.fake.states, world.fake.asked
     assert "current_focus" not in states[0] and "current focus" not in asked[0]["kind"].instructions
     assert states[1]["current_focus"] == f"Click the '{FILTER}' filter" and "current focus" in asked[1]["kind"].instructions
-    # The second time round, the writer is told where it sent the classifier the first time.
     assert "earlier_stops" not in writer.packets[0]
     assert writer.packets[1]["earlier_stops"] == [
         {
@@ -1494,6 +1496,7 @@ def test_l42_a_stop_between_two_good_moves_is_settled_by_the_writer_and_the_run_
 
 
 def test_l43_a_focus_the_classifier_cannot_act_on_leaves_the_answer_standing(monkeypatch, tmp_path):
+    """Asked again under the focus, the classifier is no surer, and the same screen is not read twice."""
     world = shop()
     writer = FakeWriter(reviews=[{"focus": "Open the listing", "answer": "Not confirmed yet."}])
     unsure = scripted(("click_item", "MacBook 2010", 0.38), ("click_item", "MacBook 2010", 0.38))
@@ -1502,12 +1505,13 @@ def test_l43_a_focus_the_classifier_cannot_act_on_leaves_the_answer_standing(mon
 
     assert state.outcome == "low confidence"
     assert world.log == []
-    assert len(world.fake.states) == 2  # asked again under the focus, and no surer
-    assert len(writer.packets) == 1  # the same screen and no new action: nothing to read a second time
+    assert len(world.fake.states) == 2
+    assert len(writer.packets) == 1
     assert state.answer.text == "Not confirmed yet." and not state.answer.achieved
 
 
 def test_l44_the_writer_asks_the_user_and_the_reply_steers_the_rest_of_the_run(monkeypatch, tmp_path):
+    """The reply is typed in the terminal, so the app is brought back to the front before the run goes on."""
     world = World(
         [
             Page(
@@ -1537,10 +1541,7 @@ def test_l44_the_writer_asks_the_user_and_the_reply_steers_the_rest_of_the_run(m
     assert state.outcome == "done"
     assert world.asked == ["13 or 15 inch?"]
     assert world.page.name == "large"
-    assert world.log == [
-        "activate:Google Chrome",
-        "click:15 inch",
-    ]  # the reply was typed in the terminal, so the work is brought back first
+    assert world.log == ["activate:Google Chrome", "click:15 inch"]
     assert writer.packets[0]["user_can_be_asked"] and "user_said" not in writer.packets[0]
     assert writer.packets[1]["user_said"] == [{"asked": "13 or 15 inch?", "replied": "15"}]
     assert [h.focus for h in state.handoffs] == ["Click '15 inch'"]
@@ -1611,6 +1612,8 @@ def test_l48_a_done_the_writer_does_not_see_on_screen_is_sent_back(monkeypatch, 
 
 
 def test_l49_a_stall_handed_back_starts_the_new_focus_with_clean_counts(monkeypatch, tmp_path):
+    """The hand-off resets both counts, so the first step under the focus records one idle action, for
+    the screen that has not moved, and no repeat."""
     world = World(
         [
             Page(name="home", items=["Dead link", "Tickets"], url="https://example.com/", on={"click:Tickets": "tickets"}),
@@ -1630,15 +1633,13 @@ def test_l49_a_stall_handed_back_starts_the_new_focus_with_clean_counts(monkeypa
     assert state.outcome == "done" and world.page.name == "tickets"
     assert world.log == ["click:Dead link"] * 3 + ["click:Tickets"]
     resumed = json.loads((tmp_path / "run" / "step-004-answers.json").read_text())
-    assert (resumed["idle_actions"], resumed["repeated_actions"]) == (
-        1,
-        0,
-    )  # the screen had not moved; the count of it began again
+    assert (resumed["idle_actions"], resumed["repeated_actions"]) == (1, 0)
 
 
 @pytest.mark.parametrize(("handoffs", "expected"), [(0, 0), (2, 2)])
 def test_l50_the_handing_back_is_bounded(handoffs, expected, monkeypatch, tmp_path):
-    """A writer that always has another focus, and a classifier that takes one action under each and stops."""
+    """A writer that always has another focus, and a classifier that takes one action under each and
+    stops. The stop past the budget is still read, and that answer is final."""
     world = World([Page(name="feed", items=lambda w: [f"Post {w.ticks}", "More"], url="https://example.com/feed")])
     writer = FakeWriter(reviews=[{"focus": f"Scroll on, round {n}"} for n in range(9)])
 
@@ -1652,21 +1653,24 @@ def test_l50_the_handing_back_is_bounded(handoffs, expected, monkeypatch, tmp_pa
     assert len(state.handoffs) == expected
     assert world.log == ["scroll_down"] * expected
     assert state.outcome == "nothing helps" and not state.answer.achieved
-    assert len(writer.packets) == expected + 1  # the stop past the budget is still answered, and that answer is final
+    assert len(writer.packets) == expected + 1
 
 
 def test_l51_a_stop_on_the_last_step_is_answered_once(monkeypatch, tmp_path):
+    """The outcome is the stop, not the step limit, since the step went to a stop and not an action."""
     world = shop()
     writer = FakeWriter(reviews=[{"focus": f"Click the '{FILTER}' filter"}])
 
     state = drive(world, torn_until_focused, goal=SHOP_GOAL, steps=1, monkeypatch=monkeypatch, tmp_path=tmp_path, writer=writer)
 
-    assert state.outcome == "low confidence"  # not "step limit": the step was spent on a stop, not on an action
+    assert state.outcome == "low confidence"
     assert state.handoffs == [] and len(writer.packets) == 1
 
 
 def test_l52_the_run_counts_the_requests_each_model_took(monkeypatch, tmp_path):
-    """A search, typed by the writer and checked by the classifier, then one hand-off on the way to the answer."""
+    """A search typed by the writer and checked by the classifier, then one hand-off on the way to the
+    answer. The classifier makes five decisions and one check; the writer fills the field and reads two
+    stopped screens."""
     app = "https://example.com/app"
     world = World(
         [
@@ -1700,7 +1704,6 @@ def test_l52_the_run_counts_the_requests_each_model_took(monkeypatch, tmp_path):
     )
 
     assert world.page.name == "checkout"
-    # Five decisions and the check of what was typed; the typed text and two readings of a stopped screen.
     assert state.calls.count == {"classifier": 6, "writer": 3}
     summary = json.loads((tmp_path / "run" / "run.json").read_text())
     assert summary["calls"]["classifier"]["calls"] == 6 and summary["calls"]["classifier"]["share"] == 0.667
@@ -1709,6 +1712,7 @@ def test_l52_the_run_counts_the_requests_each_model_took(monkeypatch, tmp_path):
 
 
 def test_l53_unverified_keystrokes_stay_when_the_field_will_not_take_a_value(monkeypatch, tmp_path):
+    """The field is emptied before typing and never after, so the next step sees the doubted text."""
     world = World(
         [Page(name="search", items=["Search", "Popular tours"], url="https://example.com/", field="Search", no_ax_value=True)]
     )
@@ -1727,13 +1731,15 @@ def test_l53_unverified_keystrokes_stay_when_the_field_will_not_take_a_value(mon
 
     assert state.outcome == "done"
     assert "via keystrokes" in state.history[0] and "could not safely restore previous value" in state.history[0]
-    assert world.typed["Search"] == "bruno mars tour"  # left for the next step to see, not erased blind
-    assert world.log == ["clear_field", "type:bruno mars tour"]  # emptied before typing, never after
+    assert world.typed["Search"] == "bruno mars tour"
+    assert world.log == ["clear_field", "type:bruno mars tour"]
 
 
 def test_l54_a_run_stuck_three_times_on_the_same_page_ends_with_the_writers_answer(monkeypatch, tmp_path):
     """OSWorld's chrome/9f935cce: the classifier clicked the label beside a dropdown, which does nothing,
-    under every focus the writer gave, for ten hand-offs and three minutes. The third stall ends it."""
+    under every focus the writer gave, for ten hand-offs. Here the third stall ends it after seven
+    clicks: three to the first stall and two to each after. The last reading is the answer, though it
+    offers one more focus."""
     forms = "https://example.com/forms"
     world = World(
         [
@@ -1748,8 +1754,8 @@ def test_l54_a_run_stuck_three_times_on_the_same_page_ends_with_the_writers_answ
 
     assert state.outcome == "stuck"
     assert [h.outcome for h in state.handoffs] == ["stalled"] * (MAX_STALLS - 1)
-    assert world.log == ["click:Agency"] * 7  # three to the first stall and two to each after, where a run went on for ten
-    assert len(writer.packets) == MAX_STALLS  # the last reading is the answer, though it offered one more focus
+    assert world.log == ["click:Agency"] * 7
+    assert len(writer.packets) == MAX_STALLS
     assert writer.packets[-1]["why_the_run_stopped"] == STOPPED["stuck"]
     assert not state.answer.achieved
     assert json.loads((tmp_path / "run" / "run.json").read_text())["outcome"] == "stuck"
@@ -1757,7 +1763,8 @@ def test_l54_a_run_stuck_three_times_on_the_same_page_ends_with_the_writers_answ
 
 
 def test_l55_a_new_page_starts_the_count_of_stalls_again(monkeypatch, tmp_path):
-    """A long task that stalls once on each of its pages, and each time a focus frees it, is never stuck."""
+    """A long task that stalls once on each of its pages, and each time a focus frees it, is never
+    stuck, though its MAX_STALLS stalls would make it stuck on one page."""
     wizard = "https://example.com/signup/"
     world = World(
         [
@@ -1771,7 +1778,7 @@ def test_l55_a_new_page_starts_the_count_of_stalls_again(monkeypatch, tmp_path):
     helped: dict[str, int] = {}
 
     def policy(state: dict, questions: dict) -> tuple:
-        """Try Help until the run stalls on it, then take Next, as the writer's focus says."""
+        """Click Help until the run stalls on it, then Next."""
         url = state["browser_active_tab_url"]
         if url.endswith("done"):
             return ("done", None)
@@ -1784,15 +1791,15 @@ def test_l55_a_new_page_starts_the_count_of_stalls_again(monkeypatch, tmp_path):
 
     assert state.outcome == "done" and state.answer.achieved
     assert world.page.name == "welcome"
-    assert [h.outcome for h in state.handoffs] == ["stalled"] * MAX_STALLS  # enough to be stuck, were they on one page
+    assert [h.outcome for h in state.handoffs] == ["stalled"] * MAX_STALLS
     assert world.log == (["click:Help"] * (MAX_REPEATS + 1) + ["click:Next"]) * 3
 
 
 def test_l56_a_name_the_writer_submits_is_typed_and_saved_in_one_step(monkeypatch, tmp_path):
     """OSWorld's chrome/2ad9387a typed a new bookmark folder's name in one step and clicked Save in the
     next, and chrome/2ae9ba84 typed a profile name and never saved it. Return right after the text does
-    both at once. Nothing checks the field after it: the dialog is gone, and the next screen says
-    whether the name took."""
+    both at once. Nothing checks the field after it, though a check here would fail and take the name
+    back out: the dialog is gone, and the next screen says whether the name took."""
     manager = "chrome://bookmarks/"
     world = World(
         [
@@ -1814,13 +1821,13 @@ def test_l56_a_name_the_writer_submits_is_typed_and_saved_in_one_step(monkeypatc
         monkeypatch=monkeypatch,
         tmp_path=tmp_path,
         writer=FakeWriter(text="Favorites", submit=True),
-        noul=0.0,  # a check of the field would fail, and take the name back out
+        noul=0.0,
     )
 
     assert state.outcome == "done" and world.page.name == "saved"
     assert state.history == ["typed 'Favorites' into 'Name' via accessibility and pressed Return"]
     assert world.log == ["type:Favorites", "enter"]
-    assert state.calls.count == {"classifier": 2, "writer": 2}  # two decisions and no check; the name and the answer
+    assert state.calls.count == {"classifier": 2, "writer": 2}
 
 
 def test_l57_an_item_under_a_popup_is_reached_by_closing_the_popup_in_the_same_step(monkeypatch, tmp_path):
@@ -1857,10 +1864,8 @@ def test_l57_an_item_under_a_popup_is_reached_by_closing_the_popup_in_the_same_s
     (organise,) = [it for it in world.fake.states[0]["screen_items_in_reading_order"] if it["text"] == "Organise"]
     assert organise["under"] == "'Restore pages?'"
     assert "under 'Restore pages?'" in world.fake.asked[0]["item"].criteria[str(organise["i"])]
-    assert state.calls.count["classifier"] == 2  # one decision to open the menu, one to stop
+    assert state.calls.count["classifier"] == 2
 
-
-# ----- reaching past a click: apps, menus, windows, named keys, double and right clicks -----
 
 PLAIN = "Format ▸ Make Plain Text"
 

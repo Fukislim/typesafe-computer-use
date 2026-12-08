@@ -1,16 +1,13 @@
-"""The step loop, with per-stage timing. This is the thing being benchmarked.
+"""The browser step loop, with per-stage timing. This is what `clicker-bench` measures.
 
-Stage accounting is deliberate and literal:
+* `perceive_ms`: producing the element list for this step's decision. Zero when the previous
+  action already handed over a fresh observation.
+* `decide_ms`: the decision model's call.
+* `act_ms`: the writer's call for typed text or an address, the input event, the post-type
+  verification call if any, and the observation-until-changed that waits for the action to land.
 
-* `perceive_ms` — cost of producing the element list for this step's decision.
-  Zero when the previous action already handed us a fresh observation.
-* `decide_ms` — the TypeSafe call.
-* `act_ms` — the input event, the post-type verification call if any, **and** the
-  observation-until-changed that waits for the action to land.
-
-That last part is why waiting is nearly free: the observation the next decision
-needs is the same observation that tells us the action worked. No extra round
-trip, and no fixed sleep.
+That last part is why waiting is nearly free: the observation the next decision needs is the same
+observation that tells us the action worked. No extra round trip, and no fixed sleep.
 """
 
 from __future__ import annotations
@@ -83,7 +80,7 @@ class RunResult:
             return round(s[min(len(s) - 1, max(0, round(p / 100 * (len(s) - 1))))], 1)
 
         totals = [s.total_ms for s in self.steps]
-        hot = [s.total_ms for s in self.steps[1:]] or totals  # drop cold-start step
+        after_cold_start = [s.total_ms for s in self.steps[1:]] or totals
         return {
             "steps": len(self.steps),
             "wall_ms": round(self.wall_ms, 1),
@@ -92,17 +89,19 @@ class RunResult:
             "act_ms": {"p50": pct([s.act_ms for s in self.steps], 50), "p95": pct([s.act_ms for s in self.steps], 95)},
             "total_ms": {"p50": pct(totals, 50), "p95": pct(totals, 95), "min": round(min(totals), 1)},
             "steps_per_sec_p50": round(1000 / pct(totals, 50), 2) if pct(totals, 50) else None,
-            "steps_per_sec_excluding_cold_start": round(1000 / pct(hot, 50), 2) if pct(hot, 50) else None,
+            "steps_per_sec_excluding_cold_start": round(1000 / pct(after_cold_start, 50), 2)
+            if pct(after_cold_start, 50)
+            else None,
         }
 
 
 def typing_target(page: Page, chosen: int | None) -> tuple[Element | None, str]:
     """The field to type into, or None and why not.
 
-    The field the classifier named, when it named one; otherwise the first field on
-    the page. A credential field is refused whichever way it was reached: the
-    classifier naming it does not make it safe, and falling back to another field
-    would put the text somewhere the classifier did not choose.
+    The field the classifier named, when it named one; otherwise the first field on the page that
+    is not secret. A credential field is refused whichever way it was reached: the classifier
+    naming it does not make it safe, and falling back to another field would put the text
+    somewhere the classifier did not choose.
     """
     named = next((e for e in page.items if e.index == chosen and e.field), None)
     target = named or next((e for e in page.items if e.field and not e.secret), None)
@@ -116,8 +115,8 @@ def typing_target(page: Page, chosen: int | None) -> tuple[Element | None, str]:
 def resolve_text(writer: Writer | None, goal: str, page: Page, target: Element, history: list[str]) -> tuple[str, str]:
     """Free text for a field, and where it came from. Only the writer composes it.
 
-    The provenance is recorded per step, so a run folder shows whether the writer
-    filled the field, declined, or failed.
+    The provenance is recorded per step, so a run folder shows whether the writer filled the field,
+    declined, or failed.
     """
     if writer is None:
         return "", "no_writer"
@@ -149,7 +148,7 @@ def resolve_url(writer: Writer | None, goal: str, history: list[str]) -> tuple[s
 
 
 TOUCHING = frozenset({"click", "type_text", "press_enter", "press_escape", "back", "navigate", "scroll_down", "scroll_up"})
-MAX_REVIEW_ROUNDS = 3  # writer rounds per stop, each one a question the user answered
+MAX_REVIEW_ROUNDS = 3
 EARLIER_PAGES = 8
 
 
@@ -199,8 +198,9 @@ def run_goal(
     ask: Callable[[str], str] | None = None,
     policy: Policy | None = None,
 ) -> RunResult:
-    """Drive the page toward `goal`. Every action, address and typed text goes through `policy`,
-    whose kinds are this loop's own (click, type_text, navigate, back, ...); without one, anything goes."""
+    """Drive the page toward `goal`. Every action that touches the page, address and typed text goes
+    through `policy`, whose kinds are this loop's own (click, type_text, navigate, back, ...);
+    without one, anything goes."""
     policy = policy or Policy.anything()
     result = RunResult(goal=goal, url=str(session.evaluate("location.href") or ""), outcome="incomplete")
     run = Run(session, client, goal, policy, writer, model, ask, runfolder, result)
@@ -229,7 +229,7 @@ def run_goal(
             page, perceive_ms = pending, 0.0
             pending = None
 
-        can_write = writer is not None  # typing and opening an address need text only the writer composes
+        can_write = writer is not None
         t0 = time.perf_counter()
         decision: Decision = decide(
             client, goal, page, run.history, allow_type=allow_type, can_write=can_write, model=model, guidance=run.guidance
@@ -380,7 +380,8 @@ def stop_reason(kind: str, confidence: float, min_confidence: float, noops: int,
 
 def review(run: Run, writer: Writer, n: int, final: Page, stopped: str, can_resume: bool) -> Page | None:
     """Hand the stop to the writer for the answer. It may ask the user first, and may send the
-    classifier back with a focus; then the page to go on from, else None."""
+    classifier back with a focus; then the page to go on from, else None. The writer gets at most
+    `MAX_REVIEW_ROUNDS` rounds per stop, each after the first following a question the user answered."""
     reviews: list[dict] = []
     resume: Page | None = None
     for _ in range(MAX_REVIEW_ROUNDS):

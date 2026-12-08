@@ -1,4 +1,8 @@
-"""Data carried between perception, decision, and action."""
+"""Data carried between perception, decision, and action.
+
+A Box is x1, y1, x2, y2 in capture pixels. MENU_BAR_PT is the height in points of the strip along
+the top of the display, above every window: the menu bar, or Ubuntu's top bar.
+"""
 
 from __future__ import annotations
 
@@ -8,13 +12,12 @@ from dataclasses import dataclass, field, fields, replace
 from PIL import Image
 
 TEXT_ROLES = {"AXTextField", "AXTextArea", "AXSearchField", "AXComboBox"}
-Box = tuple[float, float, float, float]  # x1, y1, x2, y2 in capture pixels
+Box = tuple[float, float, float, float]
 MENU_SEPARATOR = " \u25b8 "
 APPLE_MENU = "Apple"
 SERVICES_MENU = "Services"
-MENU_BAR_PT = 40.0  # the strip along the top of the display, above every window: the menu bar, or Ubuntu's top bar
+MENU_BAR_PT = 40.0
 
-# Accessibility roles as one human word. Anything unlisted is "other".
 ROLE_WORDS = {
     "AXButton": "button",
     "AXCell": "cell",
@@ -37,7 +40,7 @@ ROLE_WORDS = {
 
 
 class Abort(Exception):
-    """Raised when the user triggers an escape hatch."""
+    """Stops a run early: the corner escape hatch, the host, a time or step limit, or an expired policy."""
 
 
 class Missed(Exception):
@@ -58,8 +61,8 @@ class Guidance:
 
     The goal is one sentence and never changes. `focus` is the sub-goal the writer sent the
     classifier back to work on the last time the classifier stopped, and `exchanges` are the
-    questions the user answered on the way. Every model call reads both, so the classifier
-    steers by them and the writer types by them.
+    questions the user answered on the way. The classifier's requests and most of the writer's
+    carry both, so the classifier steers by them and the writer types by them.
     """
 
     focus: str | None = None
@@ -79,27 +82,26 @@ class Guidance:
         }
 
 
-Signature = tuple[
-    str, str | None, str | None, tuple[tuple[str, int], ...]
-]  # app, URL, focused field, (text, row) in reading order
-LINES_PER_DIFFERENCE = 10  # a screen is the same when at most one line in ten differs...
-MAX_DIFFERING_LINES = 1  # ...and at most one line at all: a clock, a ticker, or an OCR slip
-ROW_PT = 20.0  # the row a line sits in, in screen points: coarse enough to survive OCR jitter, fine enough to see a scroll
-# Chromium names a tab by its title and, while the hover card shows memory, the memory the tab uses:
-# "Settings - Memory usage - 56.0 MB", or "High memory usage". The figure drifts between two
-# captures of one screen, and with the clock it makes two changed lines, so it is left out.
+Signature = tuple[str, str | None, str | None, tuple[tuple[str, int], ...]]
+LINES_PER_DIFFERENCE = 10
+MAX_DIFFERING_LINES = 1
+ROW_PT = 20.0
 TAB_MEMORY = re.compile(r" - (?:high )?memory usage - [\d.,]+ ?[kmgt]?b$", re.IGNORECASE)
 SPINNER_DOTS = ".…"
 
 
 def signature(screen: Screen, items: list[Item]) -> Signature:
     """What identifies a screen from one step to the next: the app, the page, which field has the
-    focus, and each line of text with the row it sits in.
+    focus, and each line of text with the row it sits in, in reading order.
 
     A click that only moves the focus changes no text, but it changes what the next action can do,
     so it counts. A scroll on a dense page keeps nine tenths of the text and moves all of it, so the
-    row counts too: the same line lower down is a different line. A tab's memory figure is no part
-    of the screen (see TAB_MEMORY).
+    row counts too: the same line lower down is a different line. A row is ROW_PT screen points,
+    coarse enough to survive OCR jitter and fine enough to see a scroll.
+
+    A tab's memory figure is no part of the screen. While the hover card shows memory, Chromium
+    names a tab "Settings - Memory usage - 56.0 MB" or "High memory usage". The figure drifts
+    between two captures of one screen, and with the clock it would make two changed lines.
     """
     focused = f"{screen.field.role}:{screen.field.label}" if screen.field else None
     row = ROW_PT * screen.scale
@@ -109,12 +111,12 @@ def signature(screen: Screen, items: list[Item]) -> Signature:
 def same_screen(a: Signature, b: Signature) -> bool:
     """Whether two captures show the same screen, allowing for a clock, a ticker, or an OCR slip.
 
-    One line may differ, and only when it is one in ten or less. On a dense page a two-line modal
-    is a change; on a five-line page any change is one. Measured as lines that appeared or
-    vanished, whichever is more, so a page that gained a section counts as changed and one that
-    lost a line under the bar counts as the same. A line changed in place is a change too, unless
-    it changed the way noise does: a calculator display that gains a digit is real, but a clock or
-    a ticker is not, however many other lines sit around it.
+    At most MAX_DIFFERING_LINES lines may differ, and at most one per LINES_PER_DIFFERENCE lines.
+    On a dense page a two-line modal is a change; on a five-line page any change is one, noise
+    included. Measured as lines that appeared or vanished, whichever is more, so a page that gained
+    a section counts as changed and one that lost a line under the bar counts as the same. A line
+    changed in place is a change unless `looks_like_noise` says otherwise: a calculator display
+    that gains a digit is real, a clock or a ticker is not.
     """
     if a[:3] != b[:3]:
         return False
@@ -173,7 +175,8 @@ class AxNode:
 
     `ref` is the element itself, the handle an action is sent to. It is opaque here and
     stays out of equality and repr so a node compares as the facts it reports. `covered_by` is the
-    popup in front of it, when a click on its center would land on that popup instead.
+    popup in front of it, when a click on its center would land on that popup instead. `url` is
+    where a link goes, when the platform says.
     """
 
     role: str
@@ -185,7 +188,7 @@ class AxNode:
     pressable: bool
     ref: object | None = field(default=None, compare=False, repr=False)
     covered_by: Popup | None = None
-    url: str | None = None  # where a link goes, when the platform says
+    url: str | None = None
 
     @property
     def role_word(self) -> str:
@@ -273,7 +276,8 @@ class Field:
     def is_secure(self) -> bool:
         """A password field: never typed into. A real macOS password field reports role
         AXTextField with subrole AXSecureTextField, which `is_text` alone cannot see. The OSWorld
-        simulation reports the role AXSecureTextField directly, with no subrole."""
+        tree reader (`osworld.a11y`) gives a password field the role AXSecureTextField, with no
+        subrole."""
         return self.role == "AXSecureTextField" or self.subrole == "AXSecureTextField"
 
     def same_element(self, other: Field | None) -> bool:
@@ -314,18 +318,24 @@ class Screen:
     behind its front one, and `apps` every app open_app may bring up, each with whether it runs now.
     `prompt` names the system security prompt on screen, a password, permission or Gatekeeper
     dialog, which is the user's to answer: no run acts while there is one.
+
+    `scale` is capture pixels per screen point. `pid` is the frontmost process, for the
+    accessibility walk, and `window` the frontmost window as x, y, w, h in points; both are None in
+    replay. `ax_refs` maps an item index to its accessibility element, when it has one, and
+    `covered` maps an item index to the popup a click on it would land on. `offscreen` holds the
+    labelled controls the app exposes but does not show.
     """
 
     image: Image.Image
-    scale: float  # capture pixels per screen point
+    scale: float
     app: str
     field: Field | None
     url: str | None
-    pid: int | None = None  # frontmost process, for the accessibility walk; None in replay
-    window: tuple[float, float, float, float] | None = None  # frontmost window, x/y/w/h in points; None in replay
-    ax_refs: dict[int, object] = field(default_factory=dict)  # item index -> accessibility element, when it has one
-    offscreen: list[AxNode] = field(default_factory=list)  # labelled controls the app exposes but does not show
-    covered: dict[int, Popup] = field(default_factory=dict)  # item index -> the popup a click on it would land on
+    pid: int | None = None
+    window: tuple[float, float, float, float] | None = None
+    ax_refs: dict[int, object] = field(default_factory=dict)
+    offscreen: list[AxNode] = field(default_factory=list)
+    covered: dict[int, Popup] = field(default_factory=dict)
     menu: list[MenuItem] = field(default_factory=list)
     windows: list[WindowRef] = field(default_factory=list)
     apps: list[tuple[str, bool]] = field(default_factory=list)

@@ -1,4 +1,10 @@
-"""Tunables, the site catalog, and environment loading."""
+"""Tunables, the site catalog, and environment loading.
+
+MAX_OPTIONS is the TypeSafe Choice ceiling. Each handoff is a call to the answer model, a few
+seconds and a few cents. The answer model reads screenshots, at each stop and to name unlabelled
+icons, so it is worth a stronger reader. The classifier can pick a site in SITES by name; anything
+else goes through the writer.
+"""
 
 from __future__ import annotations
 
@@ -9,14 +15,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 MIN_OCR_CONFIDENCE = 0.3
-MAX_OPTIONS = 255  # TypeSafe Choice ceiling
+MAX_OPTIONS = 255
 ABORT_CORNER_PX = 4
 DEFAULT_MIN_CONFIDENCE = 0.4
 DEFAULT_STEPS = 100
 DEFAULT_DELAY = 2.0
-DEFAULT_HANDOFFS = 10  # each one is a call to the answer model, a few seconds and a few cents
+DEFAULT_HANDOFFS = 10
 DEFAULT_WRITER_MODEL = "claude-haiku-4-5"
-DEFAULT_ANSWER_MODEL = "claude-sonnet-5"  # runs only when the classifier stops, on a screenshot: worth a stronger reader
+DEFAULT_ANSWER_MODEL = "claude-sonnet-5"
 DEFAULT_BROWSER = "Google Chrome"
 ANTHROPIC_HOST = "api.anthropic.com"
 WRITER_APIS = ("anthropic", "openai", "claude-code")
@@ -64,7 +70,6 @@ SHORTCUTS: dict[str, Shortcut] = {
     "zoom_out": Shortcut("-", "Zoom out.", command=True),
 }
 
-# Sites the classifier can pick by name. Anything else goes through the writer.
 SITES: dict[str, str] = {
     "github": "https://github.com/",
     "gmail": "https://mail.google.com/",
@@ -100,7 +105,8 @@ class WriterSettings:
 
     `base_url` takes the full request URL as well as the root: `.../v1/messages` comes off for the
     Anthropic API, `.../chat/completions` for the OpenAI one, which keeps its `/v1`. `vision` sends
-    the answer model the screenshot; turn it off for a model that reads text only. The reasoning
+    the answer model images, the capture at a stop and the icons to name; turn it off for a model
+    that reads text only. The reasoning
     efforts go to an OpenAI-API model; None leaves them to the model. `custom` is any endpoint but
     Anthropic's own, which may ignore structured output, so the schema is spelled out in the prompt.
     """
@@ -124,9 +130,10 @@ class WriterSettings:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> WriterSettings:
-        """The CLICKER_WRITER_* and CLICKER_ANSWER_* variables. ANTHROPIC_BASE_URL is left to the
-        Anthropic SDK, which reads it together with the Anthropic credentials, so a key and the
-        endpoint it was meant for always travel as a pair; it only marks the endpoint as custom."""
+        """The CLICKER_WRITER_* and CLICKER_ANSWER_* variables. ANTHROPIC_BASE_URL stays out of
+        `base_url`: `writer.writer_from_env` hands it to the Anthropic client together with the
+        ANTHROPIC_* credentials, so a key and the endpoint it was meant for always travel as a pair.
+        Here it only marks the endpoint as custom."""
         env = os.environ if env is None else env
 
         def get(name: str) -> str | None:

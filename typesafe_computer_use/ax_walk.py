@@ -1,9 +1,16 @@
 """The bounded accessibility-tree walk, platform-free.
 
-Takes children/attrs/actions as plain callables, so macos.py and windows.py each supply their own
-bridge to AXUIElement or UI Automation, but the pruning, de-duplication, and label-recovery rules
-live here once. Role strings follow the "AX*" vocabulary macOS's accessibility API uses; a Windows
-adapter maps its own control types onto the same names so this module needs no per-platform branch.
+Takes children/attrs/actions as plain callables, so macos.py, windows.py, linux.py and
+osworld/a11y.py each supply their own bridge to the platform's tree, but the pruning,
+de-duplication, and label-recovery rules live here once. Role strings follow the "AX*" vocabulary
+macOS's accessibility API uses; the other bridges map their own roles onto the same names, so this
+module needs no per-platform branch. An `actions` callable reports AX_PRESS for a node that accepts
+a press or invoke. A Frame is x, y, w, h in points.
+
+An unlabelled control may be named only among AX_ICON_ROLES: a press does what its icon shows, and
+nothing is typed into it. A bare child, usually a decorative AXImage, borrows the label of a parent
+in AX_LABEL_PARENT_ROLES. The containers in AX_LABEL_DESCENDANT_ROLES keep their label in a shallow
+AXStaticText rather than on themselves.
 """
 
 from __future__ import annotations
@@ -15,7 +22,7 @@ from typing import NamedTuple
 
 from .models import AxNode
 
-AX_PRESS = "AXPress"  # sentinel an actions() callable emits when a node accepts a press/invoke
+AX_PRESS = "AXPress"
 
 AX_ACTIONABLE_ROLES = {
     "AXButton",
@@ -37,7 +44,6 @@ AX_ACTIONABLE_ROLES = {
     "AXTextArea",
     "AXTextField",
 }
-# The controls an unlabelled one may be named among: a press does what its icon shows. Nothing typed into.
 AX_ICON_ROLES = {
     "AXButton",
     "AXCheckBox",
@@ -50,7 +56,6 @@ AX_ICON_ROLES = {
     "AXRadioButton",
     "AXTab",
 }
-# A bare child, usually a decorative AXImage, borrows the label of a parent that is itself a control.
 AX_LABEL_PARENT_ROLES = {
     "AXButton",
     "AXCell",
@@ -62,16 +67,15 @@ AX_LABEL_PARENT_ROLES = {
     "AXRow",
     "AXTab",
 }
-# List containers keep their label in a shallow AXStaticText rather than on themselves.
 AX_LABEL_DESCENDANT_ROLES = {"AXCell", "AXRow"}
-AX_SKIP_SUBTREE_ROLES = {"AXMenu"}  # a closed menu: thousands of zero-sized items, none on screen
+AX_SKIP_SUBTREE_ROLES = {"AXMenu"}
 AX_NODE_CAP = 4000
 AX_TIME_CAP = 0.6
-AX_OFFSCREEN_CAP = 120  # off-screen controls collected before the walk stops looking for more
-AX_MIN_SIDE_PT = 4.0  # anything thinner is a Chromium sliver for a scrolled-out node
-AX_FANOUT = 8  # children scanned per level when recovering a label
+AX_OFFSCREEN_CAP = 120
+AX_MIN_SIDE_PT = 4.0
+AX_FANOUT = 8
 
-Frame = tuple[float, float, float, float]  # x, y, w, h in points
+Frame = tuple[float, float, float, float]
 
 
 class AxAttrs(NamedTuple):
@@ -130,6 +134,8 @@ def subtree_key(role: str, label: str, frame: Frame | None) -> tuple | None:
 
 
 def clickable(frame: Frame | None) -> bool:
+    """Whether the frame is at least AX_MIN_SIDE_PT on its short side. Anything thinner is a Chromium
+    sliver for a scrolled-out node."""
     return frame is not None and min(frame[2], frame[3]) >= AX_MIN_SIDE_PT
 
 
@@ -167,22 +173,32 @@ def walk_actionable(
     and testable against a plain dict. The caps are the point: an unbounded walk of a note list
     or a long web page costs seconds and finds nothing on screen.
 
-    A node that misses the display, or that the app clamped to a sliver, is not on screen and is
-    not offered as one: its subtree stays pruned from `found`. But AXPress does not need a node to
-    be visible, so a labelled one that accepts the action is collected separately, down to
-    `offscreen_cap`, after which those subtrees are dropped again and the walk is the old one.
+    A node that misses the display is hidden, and so is its whole subtree. A hidden node, or one the
+    app clamped to a sliver, is never in `found`. But AXPress does not need a node to be visible, so
+    a labelled one that accepts the action goes to `offscreen`, up to `offscreen_cap`; once that is
+    full, hidden subtrees are skipped.
 
     With `nameless`, `found` also holds the visible icon controls that take a press and carry no
     label at all, each with an empty one, for a namer to look at. Without it the walk never asks
     such a node for its actions, so a caller that does not ask pays nothing for it.
+
+    Elements compare by identity across fetches, so a self-listing app is walked once, and a control
+    handed over as several distinct objects is kept once. A closed menu reports a zero-size frame and
+    is skipped outright: thousands of items, none on screen. An open one has a real frame on the
+    display and is walked like any other subtree. A node keyed like one of its own ancestors wraps
+    it, as AT-SPI nests nameless panels of one frame, and Chrome and SwiftUI do with a node between
+    the two: its subtree is walked, but it is never a second item. A nameless AXGroup is a Chromium
+    layout box and never an item. A click lands on the centre, so a node centred off the display is
+    no item even when it crosses the display; it stays reachable by AXPress, and its children are
+    judged on their own.
     """
     found: list[AxNode] = []
     offscreen: list[AxNode] = []
     deadline = clock() + time_cap
     queue = deque([(root, "", False, False, frozenset())])
     seen = 0
-    visited: set = set()  # elements compare by identity across fetches, so a self-listing app is walked once
-    visited_keys: set[tuple] = set()  # and a control handed over as several distinct objects is kept once
+    visited: set = set()
+    visited_keys: set[tuple] = set()
     while queue:
         if seen >= node_cap or clock() >= deadline:
             return found, offscreen, True
@@ -193,15 +209,9 @@ def walk_actionable(
         visited.add(identity)
         seen += 1
         role, own_label, frame = attrs(node)
-        # A closed menu reports a zero-size frame and is worth skipping outright: thousands of
-        # items, none on screen. An open one has a real frame on the display, so it is walked
-        # like any other subtree instead.
         if role in AX_SKIP_SUBTREE_ROLES and not (clickable(frame) and not off_display(frame, display_w_pt, display_h_pt)):
             continue
         key = subtree_key(role, own_label, frame)
-        # A node keyed like one of its own ancestors wraps it, as AT-SPI nests nameless panels of one
-        # frame, and Chrome and SwiftUI do with a node between the two: it is no copy from elsewhere,
-        # so its subtree is walked, but it is never a second item.
         wrapper = key is not None and key in ancestor_keys
         if key is not None and not wrapper:
             if key in visited_keys:
@@ -209,7 +219,7 @@ def walk_actionable(
             visited_keys.add(key)
         hidden = hidden or off_display(frame, display_w_pt, display_h_pt)
         if hidden and len(offscreen) >= offscreen_cap:
-            continue  # nothing left to collect down there, and it never counted on screen
+            continue
         kids = list(children(node))
         label, inherited = own_label, False
         if not label and role in AX_LABEL_DESCENDANT_ROLES:
@@ -217,13 +227,11 @@ def walk_actionable(
         if not label and parent_label:
             label, inherited = parent_label, True
         emitted = False
-        duplicate = inherited and parent_emitted  # the parent already stands for this label
-        nameless_group = role == "AXGroup" and not own_label  # a Chromium layout box, not a control
-        # A click lands on the centre, so a node centred off the display is no item, though it
-        # crosses the display. It stays reachable by AXPress, and its children are judged as their own.
+        duplicate = inherited and parent_emitted
+        layout_box = role == "AXGroup" and not own_label
         visible = not hidden and clickable(frame) and center_on_display(frame, display_w_pt, display_h_pt)
         unnamed = nameless and not label and visible and not wrapper and not parent_emitted and role in AX_ICON_ROLES
-        if label and not duplicate and not nameless_group and not wrapper:
+        if label and not duplicate and not layout_box and not wrapper:
             if visible:
                 pressable = AX_PRESS in actions(node)
                 if pressable or role in AX_ACTIONABLE_ROLES:

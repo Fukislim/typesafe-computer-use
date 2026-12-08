@@ -10,12 +10,15 @@ Given OSWorld's controller, jev fetches each observation's accessibility tree it
 of the application in front alone (see `tree.py`), and OSWorld's runner asks for the screenshot
 alone. Each capture's OCR then reads the screenshot while the tree comes.
 
-The worker never blocks forever. It is a daemon; once it has handed out `max_steps` action lists,
-OSWorld asks for no more, so its next wait raises `Abort("OSWorld step limit")` instead, and
+The worker never blocks forever. It is a daemon; OSWorld asks for at most `max_steps` action lists,
+so handing out the last one raises `Abort("OSWorld step limit")` instead of waiting, and
 `reset()` makes a stale worker's wait raise `Abort("reset")`. Either way `runner.run` records the
 outcome and writes jev's usual run folder, so `clicker --image` replays any step. When the loop
 ends, whatever the outcome, `predict` answers `DONE`: never `FAIL`, which OSWorld scores as a claim
 that the task is infeasible.
+
+With the environment variable that `SAVE_A11Y` names set to "1", each observation's raw tree is
+saved into the run folder.
 """
 
 from __future__ import annotations
@@ -42,13 +45,13 @@ from . import ocr as ocr_backends
 from . import tree
 from .desktop import OSWorldDesktop
 
-BROWSER = "Google Chrome"  # the browser OSWorld's Chrome tasks run
-RUN_FOLDER = "jev"  # jev's run folder, inside the task's result folder
-STEP_SECONDS = 600.0  # how long `predict` waits for one step before it gives up on the worker
-RESET_JOIN_SECONDS = 5.0  # how long `reset` waits for a stopped worker to write its run folder
+BROWSER = "Google Chrome"
+RUN_FOLDER = "jev"
+STEP_SECONDS = 600.0
+RESET_JOIN_SECONDS = 5.0
 DONE = "DONE"
 WAIT = "WAIT"
-SAVE_A11Y = "JEV_OSWORLD_SAVE_A11Y"  # "1" saves each observation's raw tree into the run folder
+SAVE_A11Y = "JEV_OSWORLD_SAVE_A11Y"
 
 
 class _FromEnv:
@@ -56,7 +59,7 @@ class _FromEnv:
         return "FROM_ENV"
 
 
-FROM_ENV = _FromEnv()  # the writer or decision model the environment configures, as `clicker` builds them
+FROM_ENV = _FromEnv()
 
 
 class JevAgent:
@@ -67,7 +70,8 @@ class JevAgent:
     before each task. `provider` names OSWorld's VM provider, for the record. `writer` is the
     Anthropic-style client for free text and answers: by default whatever the environment
     configures, as `clicker` builds it, and None runs without one. `decider` is the decision model,
-    by default the one the environment configures (see `deciders.from_env`). `controller` returns OSWorld's
+    by default the one the environment configures (see `deciders.from_env`). `step_seconds` is how
+    long `predict` waits for one step before it gives up on the worker. `controller` returns OSWorld's
     controller of the VM as it stands, since OSWorld makes a new one each time it reverts the VM:
     with it jev fetches each observation's tree itself, and without it reads the observation's own.
     """
@@ -99,10 +103,13 @@ class JevAgent:
         self.step_seconds = step_seconds
         self.controller = controller
         self._run: _Run | None = None
-        self._stale: threading.Thread | None = None  # a stopped worker that had not finished yet
+        self._stale: threading.Thread | None = None
 
     def reset(self, runtime_logger=None, vm_ip=None) -> None:
-        """Stop the previous task's worker, if any, and start the next task clean."""
+        """Stop the previous task's worker, if any, and start the next task clean.
+
+        The worker gets `RESET_JOIN_SECONDS` to write its run folder; one still running after that
+        is kept as stale."""
         if self._run is not None:
             thread = self._run.stop(RESET_JOIN_SECONDS)
             self._stale = thread if thread is not None and thread.is_alive() else None
@@ -137,11 +144,18 @@ class _Failed:
     error: BaseException
 
 
-_STOP = object()  # handed to a waiting worker in place of an observation: the run is over
+_STOP = object()
 
 
 class _Run:
-    """One task: the worker running jev's loop, and the two queues between it and `predict`."""
+    """One task: the worker running jev's loop, and the two queues between it and `predict`.
+
+    The adapter stack is the process's, so the worker first waits for the stale one (`after`) to
+    leave it. `handed` counts the action lists handed to OSWorld. Once the step budget runs out,
+    OSWorld asks for no more, so the last list (`final`), along with any inputs no read handed out,
+    goes out with DONE. `decision` is the latest decision as the response line, `ended` the final
+    response once the run ended, and `tree` where the run's trees came from, for the record.
+    """
 
     def __init__(self, agent: JevAgent, instruction: str, after: threading.Thread | None) -> None:
         self.agent = agent
@@ -154,19 +168,17 @@ class _Run:
             delay=0,
             read_ahead=True,
         )
-        self.after = after  # the adapter stack is the process's, so a stale worker must leave it first
+        self.after = after
         self.to_worker: queue.Queue = queue.Queue()
         self.to_predict: queue.Queue = queue.Queue()
         self.thread: threading.Thread | None = None
-        self.handed = 0  # action lists handed to OSWorld
-        self.final: list[str] = []  # the list the step budget ran out on, handed over with DONE
-        self.decision = ""  # the latest decision, as the response line
-        self.ended: str | None = None  # the final response, once the run ended
+        self.handed = 0
+        self.final: list[str] = []
+        self.decision = ""
+        self.ended: str | None = None
         self.stopped = False
         self.adapter: OSWorldDesktop | None = None
-        self.tree = tree.OSWORLD  # where the run's trees came from, for the record
-
-    # ----- the OSWorld side ------------------------------------------------------------------
+        self.tree = tree.OSWORLD
 
     def predict(self, obs: dict) -> tuple[str, list[str]]:
         if self.ended is not None:
@@ -198,8 +210,6 @@ class _Run:
             self.thread.join(join_seconds)
         return self.thread
 
-    # ----- the worker side -------------------------------------------------------------------
-
     def _work(self, obs: dict) -> None:
         message: _Step | _Failed
         try:
@@ -218,7 +228,7 @@ class _Run:
                 state = runner.run(self.cfg, self._context, self.agent.decider, events.printer)
             answer = f"; answer: {state.answer.text}" if state.answer is not None else ""
             ended = f"jev ended: {state.outcome}{answer}"
-            final = [*self.final, *adapter.actions]  # what ran out the budget, or input no read ended
+            final = [*self.final, *adapter.actions]
             response = f"{self.decision}; {ended}" if final else ended
             message = _Step(response, [*final, DONE], last=True)
         except BaseException as error:
@@ -249,7 +259,7 @@ class _Run:
             raise Abort("reset")
         self.handed += 1
         if self.handed >= self.agent.max_steps:
-            self.final = actions  # OSWorld asks for no more after this list: it goes out with DONE
+            self.final = actions
             raise Abort("OSWorld step limit")
         self.to_predict.put(_Step(self.decision, actions))
         obs = self.to_worker.get()

@@ -1,12 +1,16 @@
 """Windows adapter: synthetic input, app control, screen capture, OCR, and the focused UI Automation element.
 
 Experimental. This is the only module that touches pywin32, UI Automation, Win32 SendInput, or
-Windows.Media.Ocr; macos.py provides the same functions for macOS, and platform_adapter.py picks one.
-The bounded tree walk itself lives in ax_walk.py, shared by both.
+Windows.Media.Ocr; macos.py and linux.py provide the same functions, and platform_adapter.py picks
+one. The bounded tree walk itself lives in ax_walk.py.
 
-Once the process is per-monitor DPI aware (set below), Windows has no Retina-style point and pixel
-split, so a screen point here already is a capture pixel. The pure rules (the role names, what counts
+The process makes itself per-monitor DPI aware at import, unless pre-8.1 Windows lacks shcore or
+the host process already set it (see `display_scale`). The pure rules (the role names, what counts
 as pressable, which window belongs to an app, the input events) are plain functions, tested off Windows.
+
+The `ax_*` functions act on an element directly, so a press lands on the control the app declared
+even when another pixel sits at its center. Each is best effort: a dead element or a refusing app
+returns False (None from `ax_value`), and the caller falls back to synthetic input.
 """
 
 from __future__ import annotations
@@ -35,22 +39,18 @@ from .ax_walk import AX_PRESS, AxAttrs, Frame, walk_actionable
 from .models import AxNode, Field, MenuItem, Missed, WindowRef
 
 PROCESS_PER_MONITOR_DPI_AWARE = 2
-with suppress(AttributeError, OSError):  # pre-8.1 Windows without shcore, or awareness set by the host process
+with suppress(AttributeError, OSError):
     ctypes.windll.shcore.SetProcessDpiAwareness(PROCESS_PER_MONITOR_DPI_AWARE)  # ty: ignore[missing-attribute]
 
-MIN_WINDOW_SIDE_PT = 50.0  # anything smaller is a palette or a shadow, not the window being worked in
-EVENT_GAP = 0.04  # seconds between synthetic events, as on macOS
-CLICK_TOLERANCE_PX = 1  # how far the cursor may land from its target before a click is refused
-WHEEL_DELTA = 120  # one notch of the wheel
-LINES_PER_NOTCH = 3  # the Windows default; the actions ask for lines, as on macOS
+MIN_WINDOW_SIDE_PT = 50.0
+EVENT_GAP = 0.04
+CLICK_TOLERANCE_PX = 1
+WHEEL_DELTA = 120
+LINES_PER_NOTCH = 3
 
-# Windows.Media.Ocr reads one language per engine and reports no confidence, so every line it returns
-# counts as certain and passes MIN_OCR_CONFIDENCE. The language pack must be installed (see docs/windows.md).
 OCR_LANGUAGE = "en"
 OCR_CONFIDENCE = 1.0
 
-# UI Automation's ControlTypeName mapped onto the "AX*" role vocabulary ax_walk.py, models.ROLE_WORDS,
-# and models.TEXT_ROLES already speak, so none of that shared logic needs a Windows-specific branch.
 CONTROL_TYPE_TO_ROLE = {
     "ButtonControl": "AXButton",
     "CheckBoxControl": "AXCheckBox",
@@ -69,12 +69,8 @@ CONTROL_TYPE_TO_ROLE = {
     "TextControl": "AXStaticText",
 }
 
-# The browsers the site catalog can open, by the name CLICKER_BROWSER gives and their executable.
-# The frontmost app is reported by the same name, so the classifier sees one browser, not two.
 BROWSER_EXES = {"Google Chrome": "chrome", "Microsoft Edge": "msedge", "Firefox": "firefox", "Brave Browser": "brave"}
 
-# Virtual keys for the keys the actions press. macOS's Command becomes Control, except where Windows
-# spells the move another way: Back and Forward are Alt-Left and Alt-Right, top and bottom Ctrl-Home and Ctrl-End.
 VK = {
     "return": 0x0D, "tab": 0x09, "escape": 0x1B, "delete": 0x2E, "[": 0xDB, "]": 0xDD, "=": 0xBB, "-": 0xBD,
     "a": 0x41, "c": 0x43, "f": 0x46, "n": 0x4E, "r": 0x52, "s": 0x53, "t": 0x54, "v": 0x56, "w": 0x57, "x": 0x58,
@@ -83,7 +79,7 @@ VK = {
 VK_SHIFT = 0x10
 VK_CONTROL = 0x11
 VK_ALT = 0x12
-EXTENDED_KEYS = {0x2E, 0x25, 0x26, 0x27, 0x28, 0x24, 0x23}  # Delete, the arrows, Home and End live on the extended keypad
+EXTENDED_KEYS = {VK[name] for name in ("delete", "left", "up", "right", "down", "home", "end")}
 COMMAND_CHORDS = {
     "[": (VK_ALT, VK["left"]),
     "]": (VK_ALT, VK["right"]),
@@ -103,11 +99,9 @@ MOUSEEVENTF_RIGHTUP = 0x0010
 MOUSEEVENTF_WHEEL = 0x0800
 
 
-# ------------------------------------------------------------------ pure rules
-
-
 def role_for(control_type_name: str) -> str:
-    """The AX role a UI Automation control type stands for, or "" for one the walk ignores."""
+    """The AX role a UI Automation control type stands for, or "" for one the walk ignores. Speaking the
+    AX vocabulary lets ax_walk.py and models serve every platform with no Windows branch."""
     return CONTROL_TYPE_TO_ROLE.get(control_type_name, "")
 
 
@@ -133,13 +127,16 @@ def app_matches(app: str, process_name: str) -> bool:
 
 
 def display_name(process_name: str) -> str:
-    """The name to report for a process: a known browser by its product name, anything else as is."""
+    """The name to report for a process: a known browser by its product name, the one CLICKER_BROWSER
+    gives, so the classifier sees one browser; anything else as is."""
     stem = exe_stem(process_name)
     return next((name for name, exe in BROWSER_EXES.items() if exe == stem), process_name)
 
 
 def key_events(key: str, command: bool = False, shift: bool = False) -> list[tuple[int, int]]:
-    """(virtual key, flags) for pressing a key, with its modifiers held around it."""
+    """(virtual key, flags) for pressing a key, with its modifiers held around it. Command becomes
+    Control, except for the moves Windows spells another way: Back and Forward are Alt-Left and
+    Alt-Right, top and bottom Ctrl-Home and Ctrl-End."""
     keys = COMMAND_CHORDS.get(key, (VK_CONTROL, VK[key])) if command else (VK[key],)
     keys = (VK_SHIFT, *keys) if shift else keys
     down = [(vk, KEYEVENTF_EXTENDEDKEY if vk in EXTENDED_KEYS else 0) for vk in keys]
@@ -162,7 +159,8 @@ def unicode_events(text: str) -> list[tuple[int, int]]:
 
 
 def wheel_delta(lines: int) -> int:
-    """The wheel delta that scrolls `lines` lines; positive scrolls up, as on macOS."""
+    """The wheel delta that scrolls `lines` lines; positive scrolls up, as on macOS. One notch is
+    WHEEL_DELTA and scrolls LINES_PER_NOTCH lines, the Windows default."""
     return round(lines * WHEEL_DELTA / LINES_PER_NOTCH)
 
 
@@ -183,9 +181,6 @@ def ocr_lines(result: dict) -> list[tuple[str, float, tuple[float, float, float,
         y2 = max(r["y"] + r["height"] for r in rects)
         out.append((line["text"], OCR_CONFIDENCE, (float(x1), float(y1), float(x2), float(y2))))
     return out
-
-
-# ------------------------------------------------------------------ SendInput
 
 
 class _MouseInput(ctypes.Structure):
@@ -241,9 +236,6 @@ def _mouse(flags: int, data: int = 0) -> _Input:
     return _Input(type=INPUT_MOUSE, u=_InputUnion(mi=_MouseInput(mouseData=data & 0xFFFFFFFF, dwFlags=flags)))
 
 
-# ------------------------------------------------------------------ escape hatch
-
-
 def mouse_location() -> tuple[float, float]:
     x, y = win32api.GetCursorPos()
     return float(x), float(y)
@@ -272,9 +264,6 @@ def accessibility_trusted() -> bool:
         return auto.GetRootControl() is not None
     except Exception:
         return False
-
-
-# ------------------------------------------------------------------ input
 
 
 def _move(point: tuple[int, int]) -> None:
@@ -321,9 +310,6 @@ def scroll(lines: int) -> None:
     _send(_mouse(MOUSEEVENTF_WHEEL, wheel_delta(lines)))
 
 
-# ------------------------------------------------------------------ apps and windows
-
-
 def _process_name(pid: int) -> str:
     try:
         return psutil.Process(pid).name()
@@ -352,25 +338,27 @@ def frontmost_pid() -> int:
 
 
 def _find_window(app: str) -> int | None:
-    """The topmost visible, titled top-level window whose process is `app` (see app_matches)."""
+    """The topmost visible, titled top-level window whose process is `app` (see app_matches). `visit`
+    returns None, so EnumWindows runs to the end without raising."""
     found: list[int] = []
 
-    def visit(hwnd, _):  # returns None, so the enumeration runs to the end without raising
+    def visit(hwnd, _):
         titled = not found and win32gui.IsWindowVisible(hwnd) and win32gui.GetWindowText(hwnd)
         if titled and app_matches(app, _process_name(_window_pid(hwnd))):
             found.append(hwnd)
 
-    win32gui.EnumWindows(visit, None)  # top of the z-order first
+    win32gui.EnumWindows(visit, None)
     return found[0] if found else None
 
 
 def activate(app: str, timeout: float = 3.0) -> bool:
-    """Bring an app to the front and confirm it got there."""
+    """Bring an app to the front and confirm it got there; Windows may refuse the focus, which the
+    confirmation reports."""
     hwnd = _find_window(app)
     if hwnd is None:
         return False
     win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
-    with suppress(Exception):  # Windows may refuse focus theft; the check below reports it
+    with suppress(Exception):
         win32gui.SetForegroundWindow(hwnd)
     end = time.monotonic() + timeout
     while time.monotonic() < end:
@@ -382,10 +370,9 @@ def activate(app: str, timeout: float = 3.0) -> bool:
 
 WINDOW_KEY = "window:"
 LAUNCH_KEY = "launch:"
-MAX_WINDOWS = 20  # the classifier reads every one as a criterion
-LAUNCH_SECONDS = 10.0  # a cold Store app can take this long to show its window
-DWMWA_CLOAKED = 14  # a suspended Store app keeps a visible window that is cloaked off screen
-# Apps switch_app may start when no window of theirs is open: window title -> what to run.
+MAX_WINDOWS = 20
+LAUNCH_SECONDS = 10.0
+DWMWA_CLOAKED = 14
 LAUNCHABLE = {"Calculator": "calc.exe", "Notepad": "notepad.exe", "File Explorer": "explorer.exe", "Paint": "mspaint.exe"}
 
 
@@ -400,7 +387,9 @@ def _switchable() -> list[tuple[int, str, str]]:
     """(hwnd, app, title) for every window a person could Alt-Tab to, top of the z-order first.
 
     Matched by window, not by process: a Store app such as Calculator runs inside
-    ApplicationFrameHost, so its process name says nothing and only its title names it.
+    ApplicationFrameHost, so its process name says nothing and only its title names it. A suspended
+    Store app is left out, since it keeps a visible window cloaked off screen. A minimized window
+    counts, though it reports a stub rect far off screen.
     """
     found: list[tuple[int, str, str]] = []
 
@@ -411,7 +400,6 @@ def _switchable() -> list[tuple[int, str, str]]:
         if win32gui.GetWindowLong(hwnd, win32con.GWL_EXSTYLE) & win32con.WS_EX_TOOLWINDOW:
             return
         left, top, right, bottom = win32gui.GetWindowRect(hwnd)
-        # A minimized window reports a stub rect far off screen; it is still one to switch to.
         if not win32gui.IsIconic(hwnd) and min(right - left, bottom - top) < MIN_WINDOW_SIDE_PT:
             return
         found.append((hwnd, display_name(_process_name(_window_pid(hwnd))), title))
@@ -422,7 +410,8 @@ def _switchable() -> list[tuple[int, str, str]]:
 
 def windows() -> list[tuple[str, str]]:
     """(key, description) for switch_app: the open windows behind the frontmost one, then the
-    LAUNCHABLE apps that have no window yet. The key is what switch_to takes."""
+    LAUNCHABLE apps that have no window yet. The key is what switch_to takes. At most MAX_WINDOWS
+    windows, since the classifier reads each one as a criterion."""
     front = win32gui.GetForegroundWindow()
     found = [(h, app, title) for h, app, title in _switchable() if h != front][:MAX_WINDOWS]
     titles = {title for _, _, title in found} | {win32gui.GetWindowText(front)}
@@ -451,7 +440,7 @@ def _bring_forward(hwnd: int, timeout: float) -> bool:
             _send(_key(VK_ALT))
             _send(_key(VK_ALT, flags=KEYEVENTF_KEYUP))
         try:
-            with suppress(Exception):  # refused focus is what the check below reports
+            with suppress(Exception):
                 win32gui.BringWindowToTop(hwnd)
                 win32gui.SetForegroundWindow(hwnd)
         finally:
@@ -477,7 +466,8 @@ def _onto_primary(hwnd: int) -> None:
 
 def switch_to(key: str, timeout: float = 3.0) -> bool:
     """Bring forward the window a `windows()` key names, starting its app first for a launch key,
-    and move it onto the primary monitor when it is elsewhere."""
+    and move it onto the primary monitor when it is elsewhere. A started app is found by its window
+    title, its LAUNCHABLE key, within LAUNCH_SECONDS, which a cold Store app can need."""
     check_abort()
     if key.startswith(LAUNCH_KEY):
         name = key.removeprefix(LAUNCH_KEY)
@@ -497,13 +487,13 @@ def switch_to(key: str, timeout: float = 3.0) -> bool:
 
 
 def installed_apps() -> list[tuple[str, bool]]:
-    """None: switch_app already starts the apps Windows can start and reaches every open window, so
+    """Empty: switch_app already starts the apps Windows can start and reaches every open window, so
     open_app would offer the same moves twice."""
     return []
 
 
 def app_windows(pid: int) -> list[WindowRef]:
-    """None: switch_app already lists every window behind the front one, this app's own among them."""
+    """Empty: switch_app already lists every window behind the front one, this app's own among them."""
     return []
 
 
@@ -513,7 +503,7 @@ def raise_window(ref) -> bool:
 
 
 def menu_items(pid: int) -> list[MenuItem]:
-    """None: UI Automation lists a menu's commands only once it is open on screen."""
+    """Empty: UI Automation lists a menu's commands only once it is open on screen."""
     return []
 
 
@@ -549,7 +539,8 @@ def open_path(path: Path, as_text: bool = False) -> None:
 
 
 def frontmost_window_bounds(pid: int | None = None) -> tuple[float, float, float, float] | None:
-    """The foreground window's bounds as x, y, w, h in screen pixels.
+    """The foreground window's bounds as x, y, w, h in screen pixels, or None for a window of
+    MIN_WINDOW_SIDE_PT or less on a side, which is a palette or a shadow.
 
     Pass the pid when the caller already has it, to confirm the foreground window still belongs
     to that process rather than one that grabbed focus since.
@@ -573,9 +564,6 @@ def frontmost_window_center(pid: int | None = None) -> tuple[float, float] | Non
     return x + w / 2, y + h / 2
 
 
-# ------------------------------------------------------------------ capture, OCR, and accessibility
-
-
 def screenshot() -> Image.Image:
     """The primary monitor, the one macOS calls the main display."""
     return ImageGrab.grab().convert("RGB")
@@ -583,12 +571,14 @@ def screenshot() -> Image.Image:
 
 def display_scale(image: Image.Image) -> float:
     """Per-monitor DPI awareness keeps every coordinate in physical pixels, so a screen point
-    already is a capture pixel; unlike macOS, there is no separate points-vs-pixels scale."""
+    already is a capture pixel; unlike macOS, there is no points-vs-pixels scale."""
     return 1.0
 
 
 def recognize_text(image: Image.Image) -> list[tuple[str, float, tuple[float, float, float, float]]]:
-    """Windows.Media.Ocr lines as text, confidence, and a box in the image's own pixels."""
+    """Windows.Media.Ocr lines as text, confidence, and a box in the image's own pixels. It reads one
+    language per engine, whose language pack must be installed (see docs/windows.md), and reports no
+    confidence, so every line gets OCR_CONFIDENCE and passes MIN_OCR_CONFIDENCE."""
     return ocr_lines(winocr.recognize_pil_sync(image, OCR_LANGUAGE))
 
 
@@ -651,13 +641,6 @@ def focused_field() -> Field | None:
     )
 
 
-# ------------------------------------------------------------------ acting on an element
-
-# An element accepts these directly, so a press lands on the control the app declared rather than
-# on whatever pixel happens to sit at its center. Every one of them is best effort: the element may
-# be dead, the app may refuse, and the bridge raises on both. False means "use synthetic input".
-
-
 def ax_press(ref) -> bool:
     """Invoke an element, or run its named legacy default action: the same rule as `pressable`."""
     invoke = _pattern(ref, auto.PatternId.InvokePattern)
@@ -682,7 +665,7 @@ def ax_focus(ref) -> bool:
 
 
 def ax_set_value(ref, text: str) -> bool:
-    """Write an element's value. A read-only or unwilling element reports an error."""
+    """Write an element's value; False for a read-only or unwilling element."""
     pattern = _pattern(ref, auto.PatternId.ValuePattern)
     try:
         return pattern is not None and bool(pattern.SetValue(text))
@@ -693,9 +676,6 @@ def ax_set_value(ref, text: str) -> bool:
 def ax_value(ref) -> str | None:
     """An element's value, when it has a textual one."""
     return _ui_value(ref)
-
-
-# ------------------------------------------------------------------ actionable elements
 
 
 def _ui_children(element) -> list:
