@@ -25,8 +25,14 @@ from ..decider import Decider, answer_to_wire, question_from_wire
 TARGETS = {
     "desktop": {
         "click_item": ("item", True),
+        "double_click_item": ("item", True),
+        "right_click_item": ("item", True),
         "press_offscreen": ("offscreen", True),
         "switch_app": ("app", True),
+        "press_key": ("key", True),
+        "press_menu": ("menu", True),
+        "focus_window": ("window", True),
+        "open_app": ("app_to_open", False),
         "use_browser": ("site", False),
     },
     "browser": {"click": ("element", True), "type_text": ("element", False)},

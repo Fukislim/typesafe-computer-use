@@ -1,6 +1,6 @@
 # How a step works
 
-A step reads the screen, adds the facts code can decide, asks TypeSafe one question in three
+A step reads the screen, adds the facts code can decide, asks TypeSafe one question in several
 parts, and acts. This page follows it from the capture to the stop that ends a run.
 
 ```
@@ -19,12 +19,16 @@ layout        ─► "in the row of ..." on any label that appears more than onc
 runner.py     ─► the actions already tried on this same screen, each of which led back here
                      │
                      ▼
-        one TypeSafe request, three Choices, four with off-screen controls
+        one TypeSafe request: kind, site, key, and each target with options
         ┌────────────────────────────────────────────────────────────┐
         │ kind      : click_item | use_browser | type_text | scroll… │
-        │ item      : which item (used only for click_item)          │
+        │ item      : which item (click, double or right click)      │
         │ site      : which website (used only for use_browser)      │
+        │ key       : which named shortcut (only for press_key)      │
         │ offscreen : which hidden control (only for press_offscreen)│
+        │ menu      : which menu command (only for press_menu)       │
+        │ window    : which other window (only for focus_window)     │
+        │ app_to_open : which app (only for open_app)                │
         └────────────────────────────────────────────────────────────┘
                      │
                      ▼
@@ -52,7 +56,7 @@ control under a popup anyway. "Under", not "covered by": in a replay of 81 captu
 from screens with a popup, "covered by" drew the classifier toward Escape and lowered its
 confidence, while "under" left both as they were.
 
-Splitting the decision into three questions keeps screen noise out of the action
+Splitting the decision into separate questions keeps screen noise out of the action
 choice. Every stall found while building this came from two options that meant the
 same thing. Confidence measures concentration, so overlapping options always read as
 doubt. Keep the action set mutually exclusive.
@@ -131,6 +135,12 @@ on the app, and the node and time caps bind first on a big tree: Notes and Chrom
 |---|---|
 | `click_item` | press the element through the accessibility tree when the item came from it, so the press lands on the control rather than on whatever covers it; a mouse click at the center of the box otherwise, and as the fallback when the press is refused, after closing the popup in front of it when there is one |
 | `press_offscreen` | `AXPress` a labelled control the app exposes but does not show, chosen from the off-screen list; offered only when that list is not empty, and a refusal counts as a no-op since there is no pixel to fall back on |
+| `double_click_item`, `right_click_item` | a double click (with a real click count) or a right click on the item's pixel, never through the accessibility tree, since neither is one press; offered only with items on screen. A context menu's entries are items on the next step |
+| `press_key` | a named shortcut from `SHORTCUTS` in `config.py`: save, undo, redo, copy, cut, paste, select all, find, new, new tab, close, forward, reload, Tab and Shift-Tab, backspace, the arrows, top and bottom, zoom in and out. Back and a page at a time are `go_back` and the scrolls, so they are not in it. Paste is never offered into a credential field, and backspace only in a text field |
+| `press_menu` | `AXPress` a command of the frontmost app's menu bar, without the menu opening (macOS). Never the Apple menu, a destructive command such as Empty Trash, AutoFill or password commands, a paste into a credential field, or a command whose shortcut a named key already sends |
+| `focus_window` | raise another titled window of the frontmost app (macOS); the window in front is not offered |
+| `open_app` | bring up an installed app by name, starting it when it is not running, running apps listed first (macOS); never the browser, which is `use_browser`, nor the app in front. The policy judges it by the app it opens. Its answer does not lower the confidence, for the reason `use_browser`'s does not |
+| `switch_app` | bring another open window to the front, or start a common app (Windows, Linux), where it does the work of `open_app` and `focus_window` |
 | `use_browser` | go to the browser, showing the website the `site` answer names: `none` brings it forward on the page already open there, a `SITES` catalog key opens that URL through AppleScript `open location`, and `other` opens a URL the writer proposes |
 | `type_text` | the writer composes the string; it is set on the focused element through the accessibility tree, with keystrokes as the fallback when the value does not read back, and a TypeSafe Noul then checks the field's value; text the writer submits gets Return at once instead, and the next screen is the check |
 | `type_email` | fills in `$CLICKER_EMAIL` the same way; refused unless a text field is focused |

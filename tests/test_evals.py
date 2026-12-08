@@ -49,7 +49,7 @@ def test_padding_reaches_every_size_and_keeps_the_target(built):
 
 def test_the_request_is_the_one_the_loop_sends(built):
     r = next(r for r in built if r["id"] == "pw-security/base")
-    assert set(r["request"]["questions"]) == {"kind", "site", "item"}
+    assert set(r["request"]["questions"]) == {"kind", "site", "item", "key"}
     assert r["request"]["state"]["goal"] == "change my account password"
     assert r["request"]["state"]["now"]["today"] == "2026-06-08"
 

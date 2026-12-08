@@ -32,7 +32,7 @@ from PIL import Image, ImageGrab
 
 from .ax_walk import AX_PRESS, AxAttrs, Frame, walk_actionable
 from .config import ABORT_CORNER_PX
-from .models import Abort, AxNode, Field, Missed
+from .models import Abort, AxNode, Field, MenuItem, Missed, WindowRef
 
 with suppress(AttributeError, OSError):  # pre-8.1 Windows without shcore, or awareness set by the host process
     ctypes.windll.shcore.SetProcessDpiAwareness(2)  # PROCESS_PER_MONITOR_DPI_AWARE
@@ -72,13 +72,23 @@ CONTROL_TYPE_TO_ROLE = {
 # The frontmost app is reported by the same name, so the classifier sees one browser, not two.
 BROWSER_EXES = {"Google Chrome": "chrome", "Microsoft Edge": "msedge", "Firefox": "firefox", "Brave Browser": "brave"}
 
-# Virtual keys for the keys the actions press. macOS's Command becomes Control, except Command-[,
-# a browser's Back, which is Alt-Left on Windows.
-VK = {"return": 0x0D, "tab": 0x09, "escape": 0x1B, "a": 0x41, "delete": 0x2E, "[": 0xDB, "left": 0x25}
+# Virtual keys for the keys the actions press. macOS's Command becomes Control, except where Windows
+# spells the move another way: Back and Forward are Alt-Left and Alt-Right, top and bottom Ctrl-Home and Ctrl-End.
+VK = {
+    "return": 0x0D, "tab": 0x09, "escape": 0x1B, "delete": 0x2E, "[": 0xDB, "]": 0xDD, "=": 0xBB, "-": 0xBD,
+    "a": 0x41, "c": 0x43, "f": 0x46, "n": 0x4E, "r": 0x52, "s": 0x53, "t": 0x54, "v": 0x56, "w": 0x57, "x": 0x58,
+    "z": 0x5A, "left": 0x25, "up": 0x26, "right": 0x27, "down": 0x28, "home": 0x24, "end": 0x23,
+}  # fmt: skip
+VK_SHIFT = 0x10
 VK_CONTROL = 0x11
 VK_ALT = 0x12
-EXTENDED_KEYS = {0x2E, 0x25}  # Delete and the arrows live on the extended keypad
-COMMAND_CHORDS = {"[": (VK_ALT, VK["left"])}
+EXTENDED_KEYS = {0x2E, 0x25, 0x26, 0x27, 0x28, 0x24, 0x23}  # Delete, the arrows, Home and End live on the extended keypad
+COMMAND_CHORDS = {
+    "[": (VK_ALT, VK["left"]),
+    "]": (VK_ALT, VK["right"]),
+    "up": (VK_CONTROL, VK["home"]),
+    "down": (VK_CONTROL, VK["end"]),
+}
 
 INPUT_MOUSE = 0
 INPUT_KEYBOARD = 1
@@ -87,6 +97,8 @@ KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_UNICODE = 0x0004
 MOUSEEVENTF_LEFTDOWN = 0x0002
 MOUSEEVENTF_LEFTUP = 0x0004
+MOUSEEVENTF_RIGHTDOWN = 0x0008
+MOUSEEVENTF_RIGHTUP = 0x0010
 MOUSEEVENTF_WHEEL = 0x0800
 
 
@@ -125,12 +137,19 @@ def display_name(process_name: str) -> str:
     return next((name for name, exe in BROWSER_EXES.items() if exe == stem), process_name)
 
 
-def key_events(key: str, command: bool = False) -> list[tuple[int, int]]:
+def key_events(key: str, command: bool = False, shift: bool = False) -> list[tuple[int, int]]:
     """(virtual key, flags) for pressing a key, with its modifiers held around it."""
     keys = COMMAND_CHORDS.get(key, (VK_CONTROL, VK[key])) if command else (VK[key],)
+    keys = (VK_SHIFT, *keys) if shift else keys
     down = [(vk, KEYEVENTF_EXTENDEDKEY if vk in EXTENDED_KEYS else 0) for vk in keys]
     up = [(vk, flags | KEYEVENTF_KEYUP) for vk, flags in reversed(down)]
     return down + up
+
+
+def button_events(clicks: int = 1, right: bool = False) -> list[int]:
+    """The SendInput mouse flags for a click, a double click, or a right click."""
+    down, up = (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP) if right else (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)
+    return [down, up] * clicks
 
 
 def unicode_events(text: str) -> list[tuple[int, int]]:
@@ -262,8 +281,9 @@ def _move(point: tuple[int, int]) -> None:
     time.sleep(EVENT_GAP)
 
 
-def click_at(point: tuple[float, float]) -> None:
-    """Move, read back where the cursor landed, then press and release there.
+def click_at(point: tuple[float, float], clicks: int = 1, right: bool = False) -> None:
+    """Move, read back where the cursor landed, then press and release there, once or more, with
+    either button.
 
     A cursor that did not reach the target (another desktop has the input, or the point is off
     every monitor) means the click would land somewhere unknown, so nothing is pressed.
@@ -273,12 +293,12 @@ def click_at(point: tuple[float, float]) -> None:
     actual = mouse_location()
     if not landed(target, actual):
         raise Missed(f"the cursor went to {actual}, not {target}")
-    _send(_mouse(MOUSEEVENTF_LEFTDOWN))
-    _send(_mouse(MOUSEEVENTF_LEFTUP))
+    for flags in button_events(clicks, right):
+        _send(_mouse(flags))
 
 
-def press(key: str, command: bool = False) -> None:
-    for vk, flags in key_events(key, command):
+def press(key: str, command: bool = False, shift: bool = False) -> None:
+    for vk, flags in key_events(key, command, shift):
         _send(_key(vk=vk, flags=flags))
 
 
@@ -473,6 +493,27 @@ def switch_to(key: str, timeout: float = 3.0) -> bool:
         hwnd = int(key.removeprefix(WINDOW_KEY))
         return bool(win32gui.IsWindow(hwnd)) and _bring_forward(hwnd, timeout)
     return False
+
+
+def installed_apps() -> list[tuple[str, bool]]:
+    """None: switch_app already starts the apps Windows can start and reaches every open window, so
+    open_app would offer the same moves twice."""
+    return []
+
+
+def app_windows(pid: int) -> list[WindowRef]:
+    """None: switch_app already lists every window behind the front one, this app's own among them."""
+    return []
+
+
+def raise_window(ref) -> bool:
+    """focus_window is never offered here (see `app_windows`)."""
+    return False
+
+
+def menu_items(pid: int) -> list[MenuItem]:
+    """None: UI Automation lists a menu's commands only once it is open on screen."""
+    return []
 
 
 def open_url(browser: str, url: str) -> bool:

@@ -10,7 +10,12 @@ from typesafe_computer_use.windows import (
     KEYEVENTF_EXTENDEDKEY,
     KEYEVENTF_KEYUP,
     KEYEVENTF_UNICODE,
+    MOUSEEVENTF_LEFTDOWN,
+    MOUSEEVENTF_LEFTUP,
+    MOUSEEVENTF_RIGHTDOWN,
+    MOUSEEVENTF_RIGHTUP,
     app_matches,
+    button_events,
     display_name,
     key_events,
     landed,
@@ -106,6 +111,28 @@ def test_command_becomes_control_held_around_the_key():
 def test_command_bracket_is_alt_left_the_windows_back():
     ext = KEYEVENTF_EXTENDEDKEY
     assert key_events("[", command=True) == [(0x12, 0), (0x25, ext), (0x25, ext | KEYEVENTF_KEYUP), (0x12, KEYEVENTF_KEYUP)]
+
+
+def test_shift_is_held_around_the_whole_chord():
+    up = KEYEVENTF_KEYUP
+    assert key_events("z", command=True, shift=True) == [(0x10, 0), (0x11, 0), (0x5A, 0), (0x5A, up), (0x11, up), (0x10, up)]
+
+
+@pytest.mark.parametrize(("key", "chord"), [("]", (0x12, 0x27)), ("up", (0x11, 0x24)), ("down", (0x11, 0x23))])
+def test_forward_top_and_bottom_are_spelled_the_windows_way(key, chord):
+    modifier, vk = chord
+    ext = KEYEVENTF_EXTENDEDKEY
+    assert key_events(key, command=True) == [(modifier, 0), (vk, ext), (vk, ext | KEYEVENTF_KEYUP), (modifier, KEYEVENTF_KEYUP)]
+
+
+def test_a_double_click_is_two_clicks_and_a_right_click_uses_the_right_button():
+    assert button_events() == [MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP]
+    assert button_events(2) == [MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP] * 2
+    assert button_events(right=True) == [MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP]
+
+
+def test_switch_app_does_what_open_app_and_focus_window_would_so_they_offer_nothing():
+    assert windows.installed_apps() == [] and windows.app_windows(7) == [] and windows.menu_items(7) == []
 
 
 def test_delete_is_an_extended_key():

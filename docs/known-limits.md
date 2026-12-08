@@ -14,3 +14,6 @@
 - Stacked short lines merge into one item, so a list of checkboxes ("Arrives in 2-4
   days", "Free Shipping", "Local Pickup") that the app does not publish through
   accessibility is one click target, aimed at its middle.
+- `press_menu` withholds destructive and credential commands by their English titles ("Empty
+  Bin", "Erase", "AutoFill"). On a Mac in another language those titles differ and the commands
+  are offered; the policy's refused kinds can switch `press_menu` off (`--refuse press_menu`).

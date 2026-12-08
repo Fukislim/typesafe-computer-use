@@ -176,8 +176,15 @@ The Linux X11 adapter (`linux.py`, docs/linux.md) is done, and the sandbox image
   - `pr/64`: ported as `clicker-listen` on `Session` and the policy flags, speech on the device
     only. Left out: the open and quit shortcuts (they bypassed the policy), OpenAI transcription
     (audio would leave the Mac), notifications and the saved audio clip.
-  - `pr/18`: split into rebased pull requests per feature; its new actions go through `Policy`.
-    The chat classifier is ported as the `chat` decider (`Chat`, `CLICKER_DECIDER=chat`).
+  - `pr/18`: the six actions are ported (`open_app`, `press_menu`, `focus_window`, `press_key`,
+    `double_click_item`, `right_click_item`), through `Policy`, and the chat classifier as the
+    `chat` decider (`Chat`, `CLICKER_DECIDER=chat`). What remains is the GUI window, dictation,
+    the providers catalog, clipboard sharing, icon naming and `LiveGoal`. Open: measure the six on
+    OSWorld against the run before them, since every request now carries `press_key` and its key
+    question (about 1.2 KB, some 300 tokens) and double and right clicks whenever there are items;
+    drop or gate whichever splits the vote. `macos.open_url` still splices the URL into
+    AppleScript (pr/18 fixed it with `open -a`), and `looks_credential` still matches `pin` inside
+    "Shipping".
 
 ## Open decisions
 
@@ -240,9 +247,9 @@ Windows machine.
 
 Kept on `origin` for reuse; each needs the change named before it can land.
 
-- `pr/18`: providers, a macOS window with dictation, six new actions. 7,648 lines in one change on
-  a September base; split into rebased pull requests. Multi-display landed as #65; the chat
-  classifier as the `chat` decider.
+- `pr/18`: providers, a macOS window with dictation, clipboard sharing, icon naming, `LiveGoal`.
+  A September base; split into rebased pull requests. Multi-display landed as #65, the six new
+  actions as #102 and the chat classifier as the `chat` decider.
 - `pr/63`: a writer through agent CLIs. A web page's text reaches the prompt and the reply is
   typed, so `opencode run` (shell tool on) and Codex `read-only` (reads local files) allow prompt
   injection. Needs every tool off for every CLI. Claude Code with `--tools ""` is fine.

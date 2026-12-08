@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
+from typing import NamedTuple
 
-from .config import SITES
+from .config import SHORTCUTS, SITES
 from .dates import date_hints, now_context
 from .decider import Choice, ChoiceAnswer, Decider, Noul, choice, maybe_choice, noul, question_to_wire
-from .models import AxNode, Field, Guidance, Item, Screen
+from .models import MENU_SEPARATOR, AxNode, Field, Guidance, Item, MenuItem, Screen, same_app
+from .writer import looks_credential
 
 STOP_KINDS = ("done", "none")
+CLICK_KINDS = ("click_item", "double_click_item", "right_click_item")
 OFFSCREEN_PREFIX = "offscreen:"
 BACK_BUTTON_LABELS = {"back", "go back"}
 PRESS_OFFSCREEN = (
@@ -24,6 +28,53 @@ SWITCH_APP = (
     "Use when the goal needs a different app than the frontmost one. To reach a website, use "
     "use_browser instead."
 )
+
+DOUBLE_CLICK = "Double-click an on-screen item (chosen in the item question), to open a file or folder."
+RIGHT_CLICK = "Right-click an on-screen item (chosen in the item question) for its context menu."
+
+
+class Target(NamedTuple):
+    """An action that acts on what its own question names, offered only while that question has options."""
+
+    kind: str
+    criterion: str
+    instructions: str
+
+
+TARGETS = {
+    "key": Target(
+        "press_key",
+        "Press a named keyboard shortcut (chosen in the key question), such as save, undo, copy or paste.",
+        "If pressing a keyboard shortcut is the right move, which one?",
+    ),
+    "menu": Target(
+        "press_menu",
+        "Run a command from the frontmost app's menu bar (chosen in the menu question). The menu holds "
+        "what the app can do, commands with no button on screen among them, and runs without opening.",
+        "If running a command from the app's menu bar is the right move, which command? These are the "
+        "frontmost app's commands, by their menu path.",
+    ),
+    "window": Target(
+        "focus_window",
+        "Bring another of the frontmost app's own windows to the front (chosen in the window question). "
+        "Use it when the work belongs in a window of this app that is behind the one in front.",
+        "If another window of this app is where the work belongs, which window?",
+    ),
+    "app_to_open": Target(
+        "open_app",
+        "Open another application, or switch to it when it is already running (chosen in the "
+        "app_to_open question). This is the way to an app that is not on screen. For a website, use "
+        "use_browser instead.",
+        "If opening or switching to another application is the right move, which one? Prefer one "
+        "already running when it suits the goal, since its windows are as the user left them.",
+    ),
+}
+TAKEN_CHORDS = {(s.key, s.command, s.shift) for s in SHORTCUTS.values() if len(s.key) == 1} | {("[", True, False)}
+APPLE_MENU = "Apple"
+SERVICES = "Services"
+NEVER_FROM_MENU = (
+    "autofill", "password", "passkey", "erase", "empty trash", "empty bin", "move to trash", "move to bin", "startup disk",
+)  # fmt: skip
 
 # Said only while a focus is set, so a run the writer never steered asks the question it always asked.
 FOCUS_RULE = (
@@ -72,17 +123,79 @@ def has_back_button(items: list[Item]) -> bool:
 
 
 def kind_criteria(
-    browser: str, email: str | None, offscreen: bool = False, items: list[Item] | None = None, switching: bool = False
+    browser: str,
+    email: str | None,
+    offscreen: bool = False,
+    items: list[Item] | None = None,
+    switching: bool = False,
+    targets: Iterable[str] = (),
 ) -> dict[str, str]:
+    """Every action on offer. `targets` names the target questions that have options this step;
+    a double or right click needs an item."""
     clicks = {"click_item": "Click one of the on-screen text items (chosen in the item question)."}
+    if items:
+        clicks |= {"double_click_item": DOUBLE_CLICK, "right_click_item": RIGHT_CLICK}
     if offscreen:
         clicks["press_offscreen"] = PRESS_OFFSCREEN
     if switching:
         clicks["switch_app"] = SWITCH_APP
+    clicks |= {TARGETS[name].kind: TARGETS[name].criterion for name in targets}
     actions = {**clicks, **fixed_actions(browser, email)}
     if has_back_button(items or []):
         actions.pop("go_back", None)
     return actions
+
+
+def credential_field(field: Field | None) -> bool:
+    """Whether the focused field takes a secret: the platform says so, or its label or placeholder does."""
+    return field is not None and (field.is_secure or looks_credential(field.label) or looks_credential(field.placeholder))
+
+
+def key_criteria(field: Field | None) -> dict[str, str]:
+    """The named keys that could do something now. Paste never goes into a credential field, and
+    backspace needs a text field that is not one."""
+    secret = credential_field(field)
+    withheld = {"paste"} if secret else set()
+    if secret or field is None or not field.is_text:
+        withheld.add("backspace")
+    return {name: shortcut.description for name, shortcut in SHORTCUTS.items() if name not in withheld}
+
+
+def menu_offered(screen: Screen) -> list[tuple[int, MenuItem]]:
+    """The menu commands worth offering, with their place in `screen.menu`. Never the Apple menu, a
+    service (it hands the selection to another app, past the policy), a destructive command, or one
+    that fills in a saved credential; not one a named key already sends; and no paste into a
+    credential field."""
+    credential = credential_field(screen.field)
+    out = []
+    for i, item in enumerate(screen.menu):
+        title, path = item.path.casefold(), item.path.split(MENU_SEPARATOR)
+        if path[0] == APPLE_MENU or SERVICES in path[1:-1] or any(word in title for word in NEVER_FROM_MENU):
+            continue
+        if item.chord in TAKEN_CHORDS or (credential and "paste" in title):
+            continue
+        out.append((i, item))
+    return out
+
+
+def apps_offered(screen: Screen, browser: str) -> list[tuple[str, bool]]:
+    """The apps open_app may bring up: not the browser, which is use_browser's, and not the app
+    already in front, which choosing would leave as it is."""
+    return [(name, running) for name, running in screen.apps if not same_app(name, browser) and not same_app(screen.app, name)]
+
+
+def target_criteria(screen: Screen, browser: str) -> dict[str, dict[str, str]]:
+    """The criteria of each target question that has options this step, by question name."""
+    found = {
+        "key": key_criteria(screen.field),
+        "menu": {str(i): item.path for i, item in menu_offered(screen)},
+        "window": {str(i): f"the {window.title!r} window" for i, window in enumerate(screen.windows)},
+        "app_to_open": {
+            name: "running: switches to it" if running else "not running: starts it"
+            for name, running in apps_offered(screen, browser)
+        },
+    }
+    return {name: criteria for name, criteria in found.items() if criteria}
 
 
 ROW_MATES = 3  # how many neighbours name a duplicated item's row in a criterion; the history line takes them all
@@ -183,6 +296,7 @@ def base_state(
             for it in items
         ],
         **({"offscreen_controls": offscreen_records(screen.offscreen)} if screen.offscreen else {}),
+        **({"other_windows_of_this_app": [w.title for w in screen.windows]} if screen.windows else {}),
     }
 
 
@@ -193,6 +307,10 @@ class Decision:
     site: ChoiceAnswer
     offscreen: ChoiceAnswer | None = None
     app: ChoiceAnswer | None = None
+    key: ChoiceAnswer | None = None
+    menu: ChoiceAnswer | None = None
+    window: ChoiceAnswer | None = None
+    app_to_open: ChoiceAnswer | None = None
     request: dict = field(default_factory=dict, compare=False)  # the exact state and questions, for replay
 
     @property
@@ -201,7 +319,20 @@ class Decision:
 
     @property
     def clicking(self) -> bool:
-        return self.kind.choice == "click_item" and self.item is not None
+        return self.kind.choice in CLICK_KINDS and self.item is not None
+
+    @property
+    def target(self) -> ChoiceAnswer | None:
+        """The answer naming what this kind of action acts on, for a kind that acts on one."""
+        return {
+            **dict.fromkeys(CLICK_KINDS, self.item),
+            "press_offscreen": self.offscreen,
+            "switch_app": self.app,
+            "press_key": self.key,
+            "press_menu": self.menu,
+            "focus_window": self.window,
+            "open_app": self.app_to_open,
+        }.get(self.kind.choice)
 
     @property
     def pressing_offscreen(self) -> bool:
@@ -209,7 +340,7 @@ class Decision:
 
     @property
     def chosen(self) -> str:
-        if self.kind.choice == "click_item" and self.item is not None:
+        if self.clicking and self.item is not None:
             return self.item.choice
         if self.kind.choice == "press_offscreen" and self.offscreen is not None:
             return f"{OFFSCREEN_PREFIX}{self.offscreen.choice}"
@@ -217,11 +348,12 @@ class Decision:
 
     @property
     def confidence(self) -> float:
-        # Only the answers that name a target lower the confidence: a click or a press lands
-        # somewhere, and the wrong somewhere is not undone. use_browser reads the site answer too,
-        # but every outcome of it is a page the next step can leave, so a split there must not
-        # stop the run. Starting the wrong app is not undone either.
-        target = {"click_item": self.item, "press_offscreen": self.offscreen, "switch_app": self.app}.get(self.kind.choice)
+        # Only the answers that name a target lower the confidence: a click, a press, a key or a
+        # menu command lands somewhere, and the wrong somewhere is not undone. use_browser reads the
+        # site answer too, but every outcome of it is a page the next step can leave, so a split
+        # there must not stop the run. open_app is the same: the wrong app is left by opening
+        # another, and spread over every app on the machine its answer would stop nearly every run.
+        target = None if self.kind.choice == "open_app" else self.target
         return min(self.kind.confidence, target.confidence) if target is not None else self.kind.confidence
 
     @property
@@ -242,7 +374,9 @@ def decide(
     windows: list[tuple[str, str]] | None = None,
 ) -> Decision:
     """`windows` is the platform's (key, description) list of other windows and startable apps;
-    switch_app is offered only when it is not empty."""
+    switch_app is offered only when it is not empty. A key, a menu command, another window of the
+    app and another app are offered only when the screen has one to act on."""
+    targets = target_criteria(screen, browser)
     questions = {
         "kind": Choice(
             instructions=(
@@ -252,7 +386,7 @@ def decide(
                 "tried on this screen: each of those led straight back here."
                 + (FOCUS_RULE if guidance and guidance.focus else "")
             ),
-            criteria=kind_criteria(browser, email, bool(screen.offscreen), items, bool(windows)),
+            criteria=kind_criteria(browser, email, bool(screen.offscreen), items, bool(windows), targets),
         ),
         "site": Choice(
             instructions=(
@@ -282,6 +416,8 @@ def decide(
             ),
             criteria=offscreen_criteria(screen.offscreen),
         )
+    for name, criteria in targets.items():
+        questions[name] = Choice(instructions=TARGETS[name].instructions, criteria=criteria)
     state = base_state(goal, screen, items, history, tried, guidance)
     if windows:
         questions["app"] = Choice(
@@ -299,6 +435,10 @@ def decide(
         site=choice(answers, "site"),
         offscreen=maybe_choice(answers, "offscreen"),
         app=maybe_choice(answers, "app"),
+        key=maybe_choice(answers, "key"),
+        menu=maybe_choice(answers, "menu"),
+        window=maybe_choice(answers, "window"),
+        app_to_open=maybe_choice(answers, "app_to_open"),
         request={"state": state, "questions": {name: question_to_wire(q) for name, q in questions.items()}},
     )
 

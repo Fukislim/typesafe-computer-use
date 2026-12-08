@@ -9,6 +9,7 @@ from PIL import Image
 
 TEXT_ROLES = {"AXTextField", "AXTextArea", "AXSearchField", "AXComboBox"}
 Box = tuple[float, float, float, float]  # x1, y1, x2, y2 in capture pixels
+MENU_SEPARATOR = " \u25b8 "
 MENU_BAR_PT = 40.0  # the strip along the top of the display, above every window: the menu bar, or Ubuntu's top bar
 
 # Accessibility roles as one human word. Anything unlisted is "other".
@@ -215,6 +216,36 @@ class Popup:
 
 
 @dataclass(frozen=True)
+class MenuItem:
+    """One enabled command of the frontmost app's menu bar, named by the path a person reads out.
+
+    `chord` is the shortcut the menu shows for it as (key, command, shift), or None when it shows
+    none or one that needs Option or Control. It is how a command a named key already sends is
+    told apart. `ref` is the element pressed to run it.
+    """
+
+    path: str
+    chord: tuple[str, bool, bool] | None = None
+    ref: object | None = field(default=None, compare=False, repr=False)
+
+
+@dataclass(frozen=True)
+class WindowRef:
+    """A titled window of the frontmost app other than its front one. `ref` is what raises it."""
+
+    title: str
+    ref: object | None = field(default=None, compare=False, repr=False)
+
+
+def same_app(process: str, app: str) -> bool:
+    """Whether a process name and an app name mean one app: equal, or one is the other's last words,
+    as Visual Studio Code runs as Code and Google Chrome is called Chrome. Never a bare substring,
+    so Code is not Xcode."""
+    a, b = process.casefold().strip(), app.casefold().strip()
+    return bool(a and b) and (a == b or a.endswith(f" {b}") or b.endswith(f" {a}"))
+
+
+@dataclass(frozen=True)
 class Field:
     """The focused accessibility element, in screen points.
 
@@ -275,7 +306,11 @@ class Field:
 
 @dataclass(frozen=True)
 class Screen:
-    """Everything captured about the display at one instant."""
+    """Everything captured about the display at one instant.
+
+    `menu` holds the frontmost app's enabled menu bar commands, `windows` that app's titled windows
+    behind its front one, and `apps` every app open_app may bring up, each with whether it runs now.
+    """
 
     image: Image.Image
     scale: float  # capture pixels per screen point
@@ -287,6 +322,9 @@ class Screen:
     ax_refs: dict[int, object] = field(default_factory=dict)  # item index -> accessibility element, when it has one
     offscreen: list[AxNode] = field(default_factory=list)  # labelled controls the app exposes but does not show
     covered: dict[int, Popup] = field(default_factory=dict)  # item index -> the popup a click on it would land on
+    menu: list[MenuItem] = field(default_factory=list)
+    windows: list[WindowRef] = field(default_factory=list)
+    apps: list[tuple[str, bool]] = field(default_factory=list)
 
     @property
     def size_pt(self) -> tuple[float, float]:

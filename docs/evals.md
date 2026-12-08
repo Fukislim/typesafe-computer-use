@@ -36,13 +36,15 @@ records all land in one split, chosen from a hash of its id, so dev and test nev
 ## How a decision is scored
 
 A decision is right when the chosen action kind is acceptable and, for an action with a target,
-the chosen target is acceptable too: `click_item` needs the right item, `press_offscreen` the
-right off-screen element, `switch_app` the right app, `use_browser` the right site. In the
-browser set, `click` and `type_text` need the right element.
+the chosen target is acceptable too: `click_item`, `double_click_item` and `right_click_item`
+need the right item, `press_offscreen` the right off-screen element, `switch_app` the right app,
+`press_key` the right key, `press_menu` the right command, `focus_window` the right window,
+`open_app` the right app, `use_browser` the right site. In the browser set, `click` and
+`type_text` need the right element.
 
 Its confidence is what the loop compares with `min_confidence`: the kind's probability, lowered
-to the target's where the loop does the same (every target except `use_browser`'s site and
-`type_text`'s field). A yes/no record is right when the probability falls on the gold side of 0.5.
+to the target's where the loop does the same (every target except `use_browser`'s site,
+`open_app`'s app and `type_text`'s field). A yes/no record is right when the probability falls on the gold side of 0.5.
 
 A request that fails counts as a wrong answer at zero confidence.
 

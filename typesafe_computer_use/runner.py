@@ -11,7 +11,7 @@ from pathlib import Path
 from .actions import Context, perform
 from .calls import Calls, MeteredClassifier, MeteredWriter
 from .config import DEFAULT_DELAY, DEFAULT_HANDOFFS, DEFAULT_MIN_CONFIDENCE, DEFAULT_STEPS, MAX_OPTIONS
-from .decide import Decision, decide, offscreen_records
+from .decide import TARGETS, Decision, decide, offscreen_records
 from .decider import Decider
 from .events import Acted, Decided, HandedOff, Stopped, Subscriber, ignore
 from .models import Abort, Guidance, Item, Screen, Signature, same_screen, signature
@@ -350,6 +350,11 @@ def run_step(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
         log(f"  app ({decision.app.confidence:.2f}):")
         for key, p in top(decision.app, 3):
             log(f"  {p:5.2f}  {dict(windows).get(key, key)}")
+    target = decision.target
+    if target is not None and decision.kind.choice in {t.kind for t in TARGETS.values()}:
+        log(f"  target ({target.confidence:.2f}):")
+        for key, p in top(target, 3):
+            log(f"  {p:5.2f}  {key}")
 
     log.event(Decided(step, decision.kind.choice, decision.confidence, str(decision.chosen)))
     keep_going = resolve(cfg, ctx, state, screen, items, decision, timing, log, step)
@@ -470,6 +475,10 @@ def answers(
         "offscreen_controls": offscreen_records(screen.offscreen),
         "app_choice": decision.app.choice if decision.app else None,
         "app_probabilities": decision.app.probabilities if decision.app else None,
+        "key": decision.key.choice if decision.key else None,
+        "menu": decision.menu.choice if decision.menu else None,
+        "window": decision.window.choice if decision.window else None,
+        "app_to_open": decision.app_to_open.choice if decision.app_to_open else None,
         "chosen": decision.chosen,
         "confidence": decision.confidence,
         "already_tried_on_this_screen": tried,

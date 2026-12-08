@@ -855,7 +855,13 @@ def test_l30_focus_stolen_by_another_app_is_taken_back_with_use_browser(monkeypa
     world = World(
         [
             Page(name="tickets", items=["Buy", "Terms"], url="https://example.com/tickets", on={"click:Buy": "finder"}),
-            Page(name="finder", items=["Downloads", "receipt.pdf"], url=None, app="Finder", on={"activate": "checkout"}),
+            Page(
+                name="finder",
+                items=["Downloads", "receipt.pdf"],
+                url=None,
+                app="Finder",
+                on={"activate:Google Chrome": "checkout"},
+            ),
             Page(name="checkout", items=["Order summary", "Pay now"], url="https://example.com/checkout"),
         ]
     )
@@ -866,7 +872,7 @@ def test_l30_focus_stolen_by_another_app_is_taken_back_with_use_browser(monkeypa
     assert state.outcome == "done"
     assert state.history == ["clicked 'Buy'", "activated Google Chrome"]
     assert world.page.name == "checkout"
-    assert world.log == ["click:Buy", "activate"]
+    assert world.log == ["click:Buy", "activate:Google Chrome"]
 
 
 def test_l31_an_unusable_writer_url_is_refused_and_the_catalog_is_used_instead(monkeypatch, tmp_path):
@@ -1156,7 +1162,9 @@ def long_run_world() -> World:
                 loads_in=3,
                 on={"wait": "finder2"},  # the page finishes by itself, into a window that steals the front
             ),
-            Page(name="finder2", items=["Downloads", "receipt.pdf"], url=None, app="Finder", on={"activate": "wiz1"}),
+            Page(
+                name="finder2", items=["Downloads", "receipt.pdf"], url=None, app="Finder", on={"activate:Google Chrome": "wiz1"}
+            ),
             Page(name="wiz1", items=["Step 1 of 3", "Next"], url=f"{shows}/signup", on={"click:Next": "wiz2"}),
             Page(name="wiz2", items=["Step 2 of 3", "Next"], url=f"{shows}/signup", on={"click:Next": "wiz3"}),
             Page(name="wiz3", items=["Step 3 of 3", "Next"], url=f"{shows}/signup", on={"click:Next": "checkout"}),
@@ -1529,7 +1537,10 @@ def test_l44_the_writer_asks_the_user_and_the_reply_steers_the_rest_of_the_run(m
     assert state.outcome == "done"
     assert world.asked == ["13 or 15 inch?"]
     assert world.page.name == "large"
-    assert world.log == ["activate", "click:15 inch"]  # the reply was typed in the terminal, so the work is brought back first
+    assert world.log == [
+        "activate:Google Chrome",
+        "click:15 inch",
+    ]  # the reply was typed in the terminal, so the work is brought back first
     assert writer.packets[0]["user_can_be_asked"] and "user_said" not in writer.packets[0]
     assert writer.packets[1]["user_said"] == [{"asked": "13 or 15 inch?", "replied": "15"}]
     assert [h.focus for h in state.handoffs] == ["Click '15 inch'"]
@@ -1847,3 +1858,174 @@ def test_l57_an_item_under_a_popup_is_reached_by_closing_the_popup_in_the_same_s
     assert organise["under"] == "'Restore pages?'"
     assert "under 'Restore pages?'" in world.fake.asked[0]["item"].criteria[str(organise["i"])]
     assert state.calls.count["classifier"] == 2  # one decision to open the menu, one to stop
+
+
+# ----- reaching past a click: apps, menus, windows, named keys, double and right clicks -----
+
+PLAIN = "Format ▸ Make Plain Text"
+
+
+def test_l58_an_app_that_is_not_on_screen_is_opened_by_its_name(monkeypatch, tmp_path):
+    world = World(
+        [
+            Page(name="web", items=["Inbox", "Compose"], url="https://mail.example/", on={"activate:Notes": "notes"}),
+            Page(name="notes", items=["All iCloud", "Shopping list"], url=None, app="Notes"),
+        ],
+        apps={"Google Chrome": True, "Notes": False, "Calculator": False},
+    )
+
+    state = drive(
+        world, scripted(("open_app", "Notes"), ("done", None)), goal="open my notes", monkeypatch=monkeypatch, tmp_path=tmp_path
+    )
+
+    assert state.outcome == "done" and world.page.name == "notes"
+    assert state.history == ["opened Notes"]
+    assert world.log == ["activate:Notes"]
+    offered = world.fake.asked[0]["app_to_open"].criteria
+    assert offered == {"Notes": "not running: starts it", "Calculator": "not running: starts it"}
+
+
+def test_l59_nothing_that_needs_a_target_is_offered_on_a_screen_without_one(monkeypatch, tmp_path):
+    world = World([Page(name="blank", items=[], url=None, app="Preview")], apps={"Preview": True, "Google Chrome": True})
+
+    state = drive(world, scripted(("none", None)), goal="open the report", monkeypatch=monkeypatch, tmp_path=tmp_path)
+
+    assert state.outcome == "nothing helps" and world.log == []
+    asked = world.fake.asked[0]
+    assert not {"open_app", "press_menu", "focus_window", "double_click_item", "right_click_item"} & set(asked["kind"].criteria)
+    assert set(asked) == {"kind", "site", "key"}
+    assert "backspace" not in asked["key"].criteria
+
+
+def test_l60_a_menu_command_runs_without_opening_the_menu_and_the_unsafe_ones_are_withheld(monkeypatch, tmp_path):
+    menu = (
+        "Apple ▸ Shut Down…",
+        "Finder ▸ Empty Trash…",
+        ("Edit ▸ Undo", ("z", True, False)),
+        "Edit ▸ AutoFill ▸ Passwords…",
+        PLAIN,
+    )
+    world = World(
+        [
+            Page(
+                name="rich",
+                items=["Report.rtf", "Quarterly numbers"],
+                url=None,
+                app="TextEdit",
+                menu=menu,
+                on={f"menu:{PLAIN}": "plain"},
+            ),
+            Page(name="plain", items=["Report.txt", "Quarterly numbers"], url=None, app="TextEdit"),
+        ]
+    )
+
+    state = drive(
+        world,
+        scripted(("press_menu", PLAIN), ("done", None)),
+        goal="make it plain text",
+        monkeypatch=monkeypatch,
+        tmp_path=tmp_path,
+    )
+
+    assert state.outcome == "done" and world.page.name == "plain"
+    assert state.history == [f"ran the menu command {PLAIN!r}"]
+    assert world.log == [f"menu:{PLAIN}"]
+    assert list(world.fake.asked[0]["menu"].criteria.values()) == [PLAIN]
+    assert world.mouse == []
+
+
+def test_l61_another_window_of_the_app_comes_forward_and_a_single_window_offers_none(monkeypatch, tmp_path):
+    world = World(
+        [
+            Page(
+                name="report",
+                items=["Report.txt"],
+                url=None,
+                app="TextEdit",
+                windows=("Draft.txt",),
+                on={"window:Draft.txt": "draft"},
+            ),
+            Page(name="draft", items=["Draft.txt", "Dear team"], url=None, app="TextEdit"),
+        ]
+    )
+
+    state = drive(
+        world,
+        scripted(("focus_window", "Draft.txt"), ("done", None)),
+        goal="go to the draft",
+        monkeypatch=monkeypatch,
+        tmp_path=tmp_path,
+    )
+
+    assert state.outcome == "done" and world.page.name == "draft"
+    assert state.history == ["brought the 'Draft.txt' window to the front"]
+    assert world.log == ["window:Draft.txt"]
+    first, second = world.fake.asked
+    assert first["window"].criteria == {"0": "the 'Draft.txt' window"}
+    assert world.fake.states[0]["other_windows_of_this_app"] == ["Draft.txt"]
+    assert "window" not in second and "focus_window" not in second["kind"].criteria
+
+
+def test_l62_a_named_key_saves_then_undoes_and_redoes(monkeypatch, tmp_path):
+    world = World(
+        [
+            Page(name="edited", items=["Notes", "Draft"], url=None, app="TextEdit", field="Notes", on={"cmd+s": "saved"}),
+            Page(name="saved", items=["Notes", "Saved"], url=None, app="TextEdit", field="Notes", on={"cmd+z": "undone"}),
+            Page(name="undone", items=["Notes", "Undone"], url=None, app="TextEdit", field="Notes", on={"cmd+shift+z": "saved"}),
+        ]
+    )
+
+    state = drive(
+        world,
+        scripted(("press_key", "save"), ("press_key", "undo"), ("press_key", "redo"), ("done", None)),
+        goal="save the note",
+        monkeypatch=monkeypatch,
+        tmp_path=tmp_path,
+    )
+
+    assert state.outcome == "done" and world.page.name == "saved"
+    assert state.history == ["pressed save", "pressed undo", "pressed redo"]
+    assert world.log == ["cmd+s", "cmd+z", "cmd+shift+z"]
+    assert {"paste", "backspace"} <= set(world.fake.asked[0]["key"].criteria)
+
+
+def test_l63_a_file_opens_on_a_double_click_and_a_right_click_shows_its_menu(monkeypatch, tmp_path):
+    world = World(
+        [
+            Page(
+                name="folder",
+                items=["Downloads", ("Report.pdf", "cell")],
+                url=None,
+                app="Finder",
+                on={"double:Report.pdf": "preview", "click:Report.pdf": "selected"},
+            ),
+            Page(name="preview", items=["Report.pdf", "Page 1"], url=None, app="Preview", on={"right:Page 1": "context"}),
+            Page(name="context", items=["Copy", "Rotate Left"], url=None, app="Preview"),
+            Page(name="selected", items=["Downloads", "Report.pdf"], url=None, app="Finder"),
+        ]
+    )
+
+    state = drive(
+        world,
+        scripted(("double_click_item", "Report.pdf"), ("right_click_item", "Page 1"), ("done", None)),
+        goal="rotate the report",
+        monkeypatch=monkeypatch,
+        tmp_path=tmp_path,
+    )
+
+    assert state.outcome == "done" and world.page.name == "context"
+    assert state.history == ["double-clicked 'Report.pdf'", "right-clicked 'Page 1'"]
+    assert world.log == ["double:Report.pdf", "right:Page 1"]
+    assert world.mouse == [SECOND_ROW, SECOND_ROW]
+
+
+def test_l64_nothing_that_could_put_text_into_a_password_field_is_offered(monkeypatch, tmp_path):
+    menu = (("Edit ▸ Paste and Match Style", ("v", True, True)), "Edit ▸ AutoFill ▸ Passwords…", PLAIN)
+    world = World([Page(name="login", items=["Sign in", "Password"], url=None, app="TextEdit", field="Password", menu=menu)])
+
+    state = drive(world, scripted(("none", None)), goal="sign in", monkeypatch=monkeypatch, tmp_path=tmp_path)
+
+    assert state.outcome == "nothing helps" and world.log == []
+    asked = world.fake.asked[0]
+    assert not {"paste", "backspace"} & set(asked["key"].criteria)
+    assert list(asked["menu"].criteria.values()) == [PLAIN]

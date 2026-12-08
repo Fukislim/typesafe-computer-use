@@ -8,8 +8,9 @@ from typesafe_computer_use.actions import click_item, fill_field, press_offscree
 from typesafe_computer_use.config import WriterSettings
 from typesafe_computer_use.decide import Decision
 from typesafe_computer_use.decider import ChoiceAnswer
-from typesafe_computer_use.models import AxNode, Field, Item, Missed, Popup
+from typesafe_computer_use.models import AxNode, Field, Item, MenuItem, Missed, Popup, WindowRef
 from typesafe_computer_use.platform_adapter import desktop
+from typesafe_computer_use.policy import Policy
 from typesafe_computer_use.writer import Fill, make_writer
 
 
@@ -479,3 +480,106 @@ def test_switch_app_reports_a_window_that_did_not_come_forward(screen, monkeypat
     assert actions.perform(switching("launch:Calculator"), screen, [], context()) == (
         "switch_app failed: launch:Calculator did not come to the front"
     )
+
+
+def targeted(kind: str, **targets: str) -> Decision:
+    return Decision(answer(kind), None, answer("none"), **{name: answer(choice) for name, choice in targets.items()})
+
+
+def test_a_double_or_right_click_goes_to_the_pixel_even_for_a_control(screen, monkeypatch):
+    clicks = []
+    monkeypatch.setattr(desktop, "click_at", lambda point, **how: clicks.append((point, how)))
+    monkeypatch.setattr(desktop, "ax_press", lambda ref: pytest.fail("neither gesture is one accessibility press"))
+    item = Item(3, "Report.pdf", 1.0, 100.0, 100.0, 300.0, 140.0, role="cell", source="ax")
+    live = replace(screen, ax_refs={3: object()})
+    assert actions.perform(decided("double_click_item", item="3"), live, [item], context()) == "double-clicked 'Report.pdf'"
+    assert actions.perform(decided("right_click_item", item="3"), live, [item], context()) == "right-clicked 'Report.pdf'"
+    assert clicks == [((100.0, 60.0), {"clicks": 2, "right": False}), ((100.0, 60.0), {"clicks": 1, "right": True})]
+
+
+def test_a_named_key_sends_its_chord(screen, monkeypatch):
+    pressed = []
+    monkeypatch.setattr(desktop, "press", lambda key, command=False, shift=False: pressed.append((key, command, shift)))
+    assert actions.perform(targeted("press_key", key="redo"), screen, [], context()) == "pressed redo"
+    assert pressed == [("z", True, True)]
+
+
+@pytest.mark.parametrize(("key", "focused"), [("paste", field(subrole="AXSecureTextField")), ("backspace", None), ("back", None)])
+def test_a_key_that_was_not_on_offer_is_refused(key, focused, screen, monkeypatch):
+    monkeypatch.setattr(desktop, "press", lambda *a, **k: pytest.fail("must not press"))
+    result = actions.perform(targeted("press_key", key=key), replace(screen, field=focused), [], context())
+    assert result == f"press_key refused: {key!r} is not a key on offer here"
+
+
+def test_a_menu_command_is_pressed_through_accessibility_and_a_withheld_one_never(screen, monkeypatch):
+    plain, shutdown = object(), object()
+    pressed = []
+    monkeypatch.setattr(desktop, "ax_press", lambda ref: pressed.append(ref) or True)
+    live = replace(
+        screen,
+        menu=[MenuItem("Apple \u25b8 Shut Down\u2026", ref=shutdown), MenuItem("Format \u25b8 Make Plain Text", ref=plain)],
+    )
+    assert actions.perform(targeted("press_menu", menu="1"), live, [], context()) == (
+        "ran the menu command 'Format \u25b8 Make Plain Text'"
+    )
+    assert actions.perform(targeted("press_menu", menu="0"), live, [], context()) == (
+        "press_menu refused: that menu command is not on offer here"
+    )
+    assert pressed == [plain]
+
+
+def test_focus_window_raises_the_window_it_named(screen, monkeypatch):
+    draft = object()
+    raised = []
+    monkeypatch.setattr(desktop, "raise_window", lambda ref: raised.append(ref) or True)
+    live = replace(screen, windows=[WindowRef("Draft.txt", ref=draft)])
+    assert actions.perform(targeted("focus_window", window="0"), live, [], context()) == (
+        "brought the 'Draft.txt' window to the front"
+    )
+    assert actions.perform(targeted("focus_window", window="1"), live, [], context()) == (
+        "focus_window refused: that window is not on offer here"
+    )
+    monkeypatch.setattr(desktop, "raise_window", lambda ref: False)
+    assert actions.perform(targeted("focus_window", window="0"), live, [], context()) == (
+        "focus_window failed: the 'Draft.txt' window did not come to the front"
+    )
+    assert raised == [draft]
+
+
+def test_open_app_brings_up_an_offered_app_and_never_the_browser(screen, monkeypatch):
+    opened = []
+    monkeypatch.setattr(desktop, "activate", lambda app: opened.append(app) or True)
+    live = replace(screen, app="Finder", apps=[("Google Chrome", True), ("Notes", False)])
+    assert actions.perform(targeted("open_app", app_to_open="Notes"), live, [], context()) == "opened Notes"
+    assert actions.perform(targeted("open_app", app_to_open="Google Chrome"), live, [], context()) == (
+        "open_app refused: 'Google Chrome' is not an app on offer"
+    )
+    assert opened == ["Notes"]
+
+
+def test_open_app_is_judged_by_the_app_it_opens(screen, monkeypatch):
+    monkeypatch.setattr(desktop, "activate", lambda app: True)
+    asked = []
+    ctx = replace(
+        context(), policy=Policy.allowing(apps=["Notes"], domains=None, confirm=lambda what: asked.append(what) and False)
+    )
+    live = replace(screen, apps=[("Notes", False), ("Terminal", True)])
+    assert actions.perform(targeted("open_app", app_to_open="Notes"), live, [], ctx) == "opened Notes"
+    assert actions.perform(targeted("open_app", app_to_open="Terminal"), live, [], ctx) == (
+        "open_app refused by the policy: the app 'Terminal' is outside the policy"
+    )
+    assert asked == ["open_app 'Terminal': the app 'Terminal' is outside the policy"]
+
+
+def test_the_policy_names_the_menu_command_and_window_it_is_asked_about(screen, monkeypatch):
+    asked = []
+    ctx = replace(context(), policy=Policy.allowing(apps=[], domains=None, confirm=lambda what: asked.append(what) and False))
+    live = replace(screen, menu=[MenuItem("Format \u25b8 Make Plain Text")], windows=[WindowRef("Draft.txt")])
+    actions.perform(targeted("press_menu", menu="0"), live, [], ctx)
+    actions.perform(targeted("focus_window", window="0"), live, [], ctx)
+    actions.perform(targeted("press_key", key="save"), live, [], ctx)
+    assert asked == [
+        "press_menu 'Format \u25b8 Make Plain Text': the app 'Google Chrome' is outside the policy",
+        "focus_window 'Draft.txt': the app 'Google Chrome' is outside the policy",
+        "press_key 'save': the app 'Google Chrome' is outside the policy",
+    ]

@@ -113,7 +113,8 @@ and the writer then reads the screen and prints the answer. Every run writes
    reads with RapidOCR instead, the same on every OS (`uv sync --extra rapidocr`).
 2. Code adds the facts: the date on any block and how far off it is, the row of a repeated
    label, the focused field, the app and URL, and the actions already tried on this screen.
-3. One TypeSafe request answers three `Choice`s: which kind of action, which item, which site.
+3. One TypeSafe request answers a `Choice` per question: which kind of action, which item, which
+   site, which named key, and which menu command, window or app when the screen offers one.
 4. The action runs deterministically, the loop waits, and the next capture is the only witness
    of what it did.
 5. When the classifier stops, the writer reads the screen and answers, or hands the run back

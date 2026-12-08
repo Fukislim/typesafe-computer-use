@@ -33,6 +33,7 @@ def test_web_app_reports_display_name_and_activation_succeeds(monkeypatch):
         return ""
 
     monkeypatch.setattr(macos, "osascript", fake_script)
+    monkeypatch.setattr(macos, "_launch", lambda app: True)
     monkeypatch.setattr(macos, "check_abort", lambda: None)
     monkeypatch.setattr(macos.time, "monotonic", iter([0.0, 0.1]).__next__)
     assert macos.frontmost_app_and_pid() == ("YouTube", 84)
@@ -55,6 +56,7 @@ def test_failed_web_app_lookup_and_activation_do_not_claim_success(monkeypatch):
         return ""
 
     monkeypatch.setattr(macos, "osascript", fake_script)
+    monkeypatch.setattr(macos, "_launch", lambda app: True)
     monkeypatch.setattr(macos, "check_abort", lambda: None)
     monkeypatch.setattr(macos.time, "monotonic", iter([0.0, 0.1, 0.2]).__next__)
     monkeypatch.setattr(macos.time, "sleep", lambda _: None)

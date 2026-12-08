@@ -6,7 +6,7 @@ from conftest import busy_page
 from PIL import Image, ImageDraw
 
 from typesafe_computer_use import perception
-from typesafe_computer_use.models import AxNode, Field, Item, Popup, Screen
+from typesafe_computer_use.models import AxNode, Field, Item, MenuItem, Popup, Screen, WindowRef
 from typesafe_computer_use.perception import (
     drawn,
     goal_echoes,
@@ -264,3 +264,32 @@ def test_the_text_in_the_focused_field_is_the_field_and_not_an_item_of_its_own(m
 )
 def test_the_same_text_stays_when_that_field_is_not_a_focused_one_line_field(monkeypatch, field):
     assert "O、 Do Not Track" in settings_search(monkeypatch, field)
+
+
+def test_a_capture_reads_the_menu_the_other_windows_and_the_apps_and_a_replay_none_of_them(monkeypatch, tmp_path):
+    asked = []
+    monkeypatch.setattr(desktop, "screenshot", lambda: Image.new("RGB", (200, 100)))
+    monkeypatch.setattr(desktop, "display_scale", lambda image: 2.0)
+    monkeypatch.setattr(desktop, "frontmost_app_and_pid", lambda: ("TextEdit", 7))
+    monkeypatch.setattr(desktop, "frontmost_window_bounds", lambda pid: None)
+    monkeypatch.setattr(desktop, "focused_field", lambda: None)
+    monkeypatch.setattr(desktop, "browser_url", lambda browser: None)
+    monkeypatch.setattr(
+        desktop, "menu_items", lambda pid: asked.append(("menu", pid)) or [MenuItem("Format \u25b8 Make Plain Text")]
+    )
+    monkeypatch.setattr(desktop, "app_windows", lambda pid: asked.append(("windows", pid)) or [WindowRef("Draft.txt")])
+    monkeypatch.setattr(desktop, "installed_apps", lambda: asked.append(("apps",)) or [("Notes", False)])
+    timing: dict[str, float] = {}
+
+    screen = perception.capture(browser="Google Chrome", timing=timing)
+
+    assert [m.path for m in screen.menu] == ["Format \u25b8 Make Plain Text"]
+    assert [w.title for w in screen.windows] == ["Draft.txt"] and screen.apps == [("Notes", False)]
+    assert asked == [("menu", 7), ("windows", 7), ("apps",)]
+    assert {"menu", "windows", "apps"} <= set(timing)
+
+    saved = tmp_path / "step.png"
+    Image.new("RGB", (200, 100)).save(saved)
+    replay = perception.capture(saved, app="TextEdit", url="", browser="Google Chrome")
+    assert (replay.menu, replay.windows, replay.apps) == ([], [], [])
+    assert len(asked) == 3

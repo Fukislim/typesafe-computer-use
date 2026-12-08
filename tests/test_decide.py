@@ -5,16 +5,19 @@ from typesafe_computer_use import decide as decide_module
 from typesafe_computer_use.config import SITES
 from typesafe_computer_use.decide import (
     Decision,
+    apps_offered,
     base_state,
     decide,
     item_criteria,
+    key_criteria,
     kind_criteria,
+    menu_offered,
     offscreen_criteria,
     row_mates,
     site_criteria,
 )
 from typesafe_computer_use.decider import ChoiceAnswer
-from typesafe_computer_use.models import AxNode, Guidance
+from typesafe_computer_use.models import AxNode, Field, Guidance, MenuItem, WindowRef, same_app
 
 
 def answer(choice, confidence, probabilities=None):
@@ -225,3 +228,119 @@ def test_switch_app_is_offered_only_with_windows_to_switch_to(screen):
 def test_decision_switch_app_takes_the_lower_of_kind_and_app():
     d = Decision(kind=answer("switch_app", 0.9), item=None, site=answer("none", 1.0), app=answer("window:7", 0.6))
     assert d.switching and d.chosen == "switch_app" and d.confidence == 0.6 and not d.stops
+
+
+def text_field(label="Notes", subrole="") -> Field:
+    return Field(role="AXTextField", label=label, placeholder="", value="", x=0, y=0, w=100, h=20, subrole=subrole)
+
+
+def test_a_double_or_right_click_is_offered_only_with_an_item_to_click(make_item):
+    assert not {"double_click_item", "right_click_item"} & set(kind_criteria("Google Chrome", None))
+    assert {"double_click_item", "right_click_item"} <= set(kind_criteria("Google Chrome", None, items=[make_item(0, "a")]))
+
+
+def test_a_target_kind_is_offered_only_when_its_question_has_options():
+    bare = kind_criteria("Google Chrome", None)
+    assert not {"press_key", "press_menu", "focus_window", "open_app"} & set(bare)
+    offered = kind_criteria("Google Chrome", None, targets=["key", "menu", "window", "app_to_open"])
+    assert {"press_key", "press_menu", "focus_window", "open_app"} <= set(offered)
+
+
+def test_paste_and_backspace_follow_the_focused_field():
+    assert {"paste", "save", "undo"} <= set(key_criteria(None)) and "backspace" not in key_criteria(None)
+    assert {"paste", "backspace"} <= set(key_criteria(text_field()))
+    for secret in (
+        text_field(subrole="AXSecureTextField"),
+        text_field(label="Password"),
+        replace(text_field(), placeholder="PIN"),
+    ):
+        assert not {"paste", "backspace"} & set(key_criteria(secret))
+
+
+def test_the_key_catalog_repeats_no_fixed_action():
+    assert not {"back", "go_back", "page_up", "page_down", "enter", "escape"} & set(key_criteria(text_field()))
+
+
+def test_the_menu_withholds_the_apple_menu_destructive_and_credential_commands_and_keyed_chords(screen):
+    menu = [
+        MenuItem("Apple \u25b8 Shut Down\u2026"),
+        MenuItem("Finder \u25b8 Empty Trash\u2026"),
+        MenuItem("Edit \u25b8 AutoFill \u25b8 Passwords\u2026"),
+        MenuItem("Edit \u25b8 Undo", ("z", True, False)),
+        MenuItem("Edit \u25b8 Redo", ("z", True, True)),
+        MenuItem("History \u25b8 Back", ("[", True, False)),
+        MenuItem("Edit \u25b8 Paste and Match Style", ("v", True, True)),
+        MenuItem("Format \u25b8 Make Plain Text", ("t", True, True)),
+    ]
+    live = replace(screen, menu=menu)
+    assert [item.path for _, item in menu_offered(live)] == [
+        "Edit \u25b8 Paste and Match Style",
+        "Format \u25b8 Make Plain Text",
+    ]
+    secret = replace(live, field=text_field(label="Password"))
+    assert [i for i, _ in menu_offered(secret)] == [7]
+
+
+def test_the_menu_withholds_services_and_what_a_british_mac_calls_its_bin(screen):
+    menu = [
+        MenuItem("Finder \u25b8 Empty Bin\u2026"),
+        MenuItem("Finder \u25b8 Empty Bin"),
+        MenuItem("File \u25b8 Move to Bin"),
+        MenuItem("Finder \u25b8 Services \u25b8 Activity Monitor"),
+        MenuItem("Go \u25b8 Select Startup Disk"),
+        MenuItem("Edit \u25b8 Erase\u2026"),
+        MenuItem("Go \u25b8 Downloads"),
+    ]
+    assert [item.path for _, item in menu_offered(replace(screen, menu=menu))] == ["Go \u25b8 Downloads"]
+
+
+def test_open_app_leaves_out_the_browser_and_the_app_in_front(screen):
+    apps = [("Google Chrome", True), ("Code", True), ("Visual Studio Code", True), ("Xcode", False), ("Notes", False)]
+    live = replace(screen, app="Code", apps=apps)
+    assert apps_offered(live, "Chrome") == [("Xcode", False), ("Notes", False)]
+
+
+def test_an_app_name_matches_its_process_by_whole_last_words():
+    assert same_app("Code", "Visual Studio Code") and same_app("Google Chrome", "chrome")
+    assert not same_app("Code", "Xcode") and not same_app("", "Notes")
+
+
+def test_each_target_question_is_asked_only_when_the_screen_has_one(screen, make_item):
+    asked = []
+
+    def system_one(state, questions):
+        asked.append((state, questions))
+        return SimpleNamespace(answers={"kind": answer("none", 0.9), "site": answer("none", 1.0)})
+
+    client = SimpleNamespace(system_one=system_one)
+    decide(client, "make it plain text", screen, [], [], "Google Chrome", None)
+    live = replace(
+        screen,
+        app="TextEdit",
+        menu=[MenuItem("Format \u25b8 Make Plain Text")],
+        windows=[WindowRef("Draft.txt")],
+        apps=[("Notes", False), ("TextEdit", True)],
+    )
+    decide(client, "make it plain text", live, [make_item(0, "Report.pdf")], [], "Google Chrome", None)
+
+    (bare_state, bare), (state, offered) = asked
+    assert set(bare) == {"kind", "site", "key"} and "other_windows_of_this_app" not in bare_state
+    assert {"press_menu", "focus_window", "open_app", "double_click_item"} <= set(offered["kind"].criteria)
+    assert offered["menu"].criteria == {"0": "Format \u25b8 Make Plain Text"}
+    assert offered["window"].criteria == {"0": "the 'Draft.txt' window"}
+    assert offered["app_to_open"].criteria == {"Notes": "not running: starts it"}
+    assert state["other_windows_of_this_app"] == ["Draft.txt"]
+
+
+def test_a_key_menu_or_window_gates_on_its_target_and_open_app_does_not():
+    for kind, target in (("press_key", "key"), ("press_menu", "menu"), ("focus_window", "window")):
+        d = Decision(kind=answer(kind, 0.9), item=None, site=answer("none", 1.0), **{target: answer("0", 0.3)})
+        assert d.chosen == kind and d.confidence == 0.3
+    opening = Decision(kind=answer("open_app", 0.9), item=None, site=answer("none", 1.0), app_to_open=answer("Notes", 0.05))
+    assert opening.confidence == 0.9
+
+
+def test_a_double_or_right_click_chooses_its_item_and_gates_on_it():
+    for kind in ("double_click_item", "right_click_item"):
+        d = Decision(kind=answer(kind, 0.9), item=answer("4", 0.5), site=answer("none", 1.0))
+        assert d.clicking and d.chosen == "4" and d.confidence == 0.5

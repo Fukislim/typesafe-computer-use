@@ -24,8 +24,9 @@ from PIL import Image
 
 from typesafe_computer_use import actions, runner
 from typesafe_computer_use.actions import Context
+from typesafe_computer_use.decide import CLICK_KINDS, TARGETS
 from typesafe_computer_use.decider import ChoiceAnswer, Decider, Noul, NoulAnswer, Profile, Question, Reply
-from typesafe_computer_use.models import AxNode, Field, Item, Popup, Screen
+from typesafe_computer_use.models import AxNode, Field, Item, MenuItem, Popup, Screen, WindowRef
 from typesafe_computer_use.platform_adapter import desktop
 from typesafe_computer_use.runner import RunConfig, RunState, run
 
@@ -102,7 +103,11 @@ class Page:
     appears more than once on the page cannot name one item, so those clicks are keyed by row
     instead: "click:Buy@1" is the Buy of the second row. An action
     with no entry leaves the page alone, which is the "nothing happened" case the runner must cope
-    with.
+    with. The other actions read "double:<text>", "right:<text>", "cmd+shift+z" for a chord,
+    "menu:<path>", "window:<title>" and "activate:<app>".
+
+    `menu` is the app's menu bar, each command a path or (path, chord); `windows` are the titles of
+    the app's windows behind this one.
     """
 
     name: str
@@ -116,6 +121,8 @@ class Page:
     covered_by: str | None = None  # an overlay eating every mouse click: the text of what is really hit
     popup: str | None = None  # a window in front of the page, by name; the row reading "Close" is its close button
     under_popup: tuple[str, ...] = ()  # the page's items under that window, which eats a mouse click on them
+    menu: tuple[str | tuple[str, tuple[str, bool, bool]], ...] = ()
+    windows: tuple[str, ...] = ()
     on: dict[str, str | Callable[[World], str | None]] = dataclasses.field(default_factory=dict)
 
 
@@ -127,10 +134,11 @@ class World:
     as "click:<text>" here, and a scenario needs to tell the two apart.
 
     `typed` is a plain dict a scenario may seed before the run, for a field that already holds
-    something when the loop first sees it.
+    something when the loop first sees it. `apps` are the machine's apps, each with whether it runs.
     """
 
-    def __init__(self, pages: list[Page], start: str | None = None):
+    def __init__(self, pages: list[Page], start: str | None = None, apps: dict[str, bool] | None = None):
+        self.apps = dict(apps or {})
         self.pages = {p.name: p for p in pages}
         self.page = self.pages[start or pages[0].name]
         self.typed: dict[str, str] = {}
@@ -220,9 +228,16 @@ class World:
             pid=1,
             window=None,
             offscreen=nodes,
+            menu=[self._menu_item(entry) for entry in self.page.menu],
+            windows=[WindowRef(title, ref=self._ref(f"window:{title}")) for title in self.page.windows],
+            apps=list(self.apps.items()),
         )
         self.ticks += 1
         return screen
+
+    def _menu_item(self, entry: str | tuple[str, tuple[str, bool, bool]]) -> MenuItem:
+        path, chord = (entry, None) if isinstance(entry, str) else entry
+        return MenuItem(path, chord, ref=self._ref(f"menu:{path}"))
 
     def perceive(self, screen: Screen) -> list[Item]:
         """The rows as items, filling `screen.ax_refs` for the ones the app declared, and
@@ -282,24 +297,27 @@ class World:
 
     # ----- the machine ---------------------------------------------------------------------
 
-    def click_at(self, point: tuple[float, float]) -> None:
-        """A synthetic click, in screen points: find the cell it lands on and press that item.
+    def click_at(self, point: tuple[float, float], clicks: int = 1, right: bool = False) -> None:
+        """A synthetic click, in screen points: find the cell it lands on and press that item. A
+        double or right click reads as "double:" or "right:" in place of "click:".
 
         A page with a `covered_by` overlay takes every mouse click itself, wherever it was aimed:
         that is a cookie banner over the content. A press through accessibility still reaches the
         element under it, which is the whole point of pressing rather than clicking.
         """
         self.mouse.append(point)
+        gesture = "right:" if right else "double:" if clicks > 1 else "click:"
         if self.page.covered_by is not None:
-            self.apply(f"click:{self.page.covered_by}")
+            self.apply(f"{gesture}{self.page.covered_by}")
             return
         px, py = point[0] * SCALE, point[1] * SCALE
         cells = self.cells()
         hit = next((c for c in cells if c.box[0] <= px <= c.box[2] and c.box[1] <= py <= c.box[3]), None)
         if hit is not None and self.page.popup is not None and hit.text in self.page.under_popup:
-            self.apply(f"click:{self.page.popup}")  # the popup is in front of it and takes the click
+            self.apply(f"{gesture}{self.page.popup}")  # the popup is in front of it and takes the click
             return
-        self.apply(self.click_action(hit, cells) if hit is not None else "click:nothing")
+        action = self.click_action(hit, cells) if hit is not None else "click:nothing"
+        self.apply(action.replace("click:", gesture, 1))
 
     def ax_press(self, ref: object) -> bool:
         if not isinstance(ref, Ref) or self._refs.get(ref.name) is not ref:
@@ -307,11 +325,15 @@ class World:
         self.apply(ref.name)
         return True
 
-    def press(self, name: str, command: bool = False) -> None:
+    def press(self, name: str, command: bool = False, shift: bool = False) -> None:
         if command and name == "[":
             self.apply("back")
             return
-        self.apply("enter" if name == "return" else name)
+        modifiers = ("cmd+" if command else "") + ("shift+" if shift else "")
+        self.apply(modifiers + ("enter" if name == "return" else name))
+
+    def raise_window(self, ref: object) -> bool:
+        return self.ax_press(ref)
 
     def scroll(self, lines: int) -> None:
         self.apply("scroll_down" if lines < 0 else "scroll_up")
@@ -334,7 +356,7 @@ class World:
         self.typed.pop(self.page.field or "", None)
 
     def activate(self, app: str) -> bool:
-        self.apply("activate")
+        self.apply(f"activate:{app}")
         return True
 
     def open_url(self, browser: str, url: str) -> bool:
@@ -360,6 +382,7 @@ class World:
         monkeypatch.setattr(desktop, "clear_field", self.clear_field)
         monkeypatch.setattr(desktop, "focused_field", self.focused_field)
         monkeypatch.setattr(desktop, "activate", self.activate)
+        monkeypatch.setattr(desktop, "raise_window", self.raise_window)
         monkeypatch.setattr(desktop, "open_url", self.open_url)
         # `wait` is the one action that touches no machine call, so the only way the world hears
         # about it is the handler itself. Without this a loading page would never finish loading.
@@ -373,8 +396,9 @@ class FakeDecider:
     """The classifier, replaced by a policy over the state the real `decide` builds.
 
     A policy returns (kind, target) and this maps the target to whatever key the question wants:
-    the item's index for click_item, the off-screen control's key for press_offscreen, the site key
-    for use_browser. So a scenario never writes an index, and renumbering the page cannot break it.
+    the item's index for a click, the off-screen control's key for press_offscreen, the site key
+    for use_browser, and the key, menu path, window title or app for the rest. So a scenario never
+    writes an index, and renumbering the page cannot break it.
 
     Every decision state lands in `states`, so a test can assert what the model was shown. The
     `verify_typed` Noul that `actions._type_text` makes is a different question about a different
@@ -409,11 +433,26 @@ class FakeDecider:
     def _answers(self, state: dict, questions: dict, kind: str, target, confidence: float) -> dict:
         answers = {"kind": _answer(kind, confidence), "site": _answer(target if kind == "use_browser" else "none", confidence)}
         if "item" in questions:
-            answers["item"] = _answer(self._item_key(state, target) if kind == "click_item" else "0", confidence)
+            answers["item"] = _answer(self._item_key(state, target) if kind in CLICK_KINDS else "0", confidence)
         if "offscreen" in questions:
             key = self._offscreen_key(state, target) if kind == "press_offscreen" else "0"
             answers["offscreen"] = _answer(key, confidence)
+        for name, offered in TARGETS.items():
+            if name in questions:
+                criteria = questions[name].criteria
+                chosen = self._target_key(criteria, target) if kind == offered.kind else next(iter(criteria))
+                answers[name] = _answer(chosen, confidence)
         return answers
+
+    @staticmethod
+    def _target_key(criteria: Mapping[str, str], target: str) -> str:
+        """A key, menu command, window or app by its name: the key itself, or the criterion that names it."""
+        if target in criteria:
+            return target
+        for key, text in criteria.items():
+            if text == target or text == f"the {target!r} window":
+                return key
+        raise AssertionError(f"{target!r} was not offered: {dict(criteria)}")
 
     @staticmethod
     def _item_key(state: dict, text: str | int) -> str:

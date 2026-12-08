@@ -7,14 +7,17 @@ walk itself lives in ax_walk.py, shared by both.
 
 from __future__ import annotations
 
+import operator
 import subprocess
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from contextlib import ExitStack
 from dataclasses import replace
-from functools import partial
+from functools import partial, reduce
 from pathlib import Path
 
+import AppKit
 import ApplicationServices as AS
 import Quartz
 from ocrmac import ocrmac
@@ -22,9 +25,13 @@ from PIL import Image
 
 from .ax_walk import AX_PRESS, AxAttrs, Frame, walk_actionable
 from .config import ABORT_CORNER_PX
-from .models import Abort, AxNode, Field
+from .models import MENU_SEPARATOR, Abort, AxNode, Field, MenuItem, WindowRef, same_app
 
-KEYCODES = {"return": 36, "tab": 48, "escape": 53, "a": 0, "delete": 51, "[": 33}
+KEYCODES = {
+    "return": 36, "tab": 48, "escape": 53, "delete": 51, "[": 33, "]": 30, "=": 24, "-": 27,
+    "a": 0, "c": 8, "f": 3, "n": 45, "r": 15, "s": 1, "t": 17, "v": 9, "w": 13, "x": 7, "z": 6,
+    "left": 123, "right": 124, "down": 125, "up": 126,
+}  # fmt: skip
 MIN_WINDOW_SIDE_PT = 50.0  # anything smaller is a palette or a shadow, not the window being worked in
 MAX_DISPLAYS = 16
 BROWSER_SECONDS = 3.0
@@ -81,47 +88,63 @@ def _down_then_up(event: Callable[[bool], object]) -> None:
         _post(event(False))
 
 
-def click_at(point: tuple[float, float]) -> None:
+def click_at(point: tuple[float, float], clicks: int = 1, right: bool = False) -> None:
+    """Click once or more with either button. Each press after the first carries its click count,
+    without which the system sees separate clicks and a list opens nothing on a double click."""
     ox, oy = _origin()
     point = (point[0] + ox, point[1] + oy)
     # Check before moving: the synthetic move would otherwise take the pointer out of the abort corner.
     check_abort()
-    _post(Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventMouseMoved, point, Quartz.kCGMouseButtonLeft))
-    check_abort()
-    kinds = {True: Quartz.kCGEventLeftMouseDown, False: Quartz.kCGEventLeftMouseUp}
-    _down_then_up(lambda down: Quartz.CGEventCreateMouseEvent(None, kinds[down], point, Quartz.kCGMouseButtonLeft))
+    button = Quartz.kCGMouseButtonRight if right else Quartz.kCGMouseButtonLeft
+    _post(Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventMouseMoved, point, button))
+    if right:
+        kinds = {True: Quartz.kCGEventRightMouseDown, False: Quartz.kCGEventRightMouseUp}
+    else:
+        kinds = {True: Quartz.kCGEventLeftMouseDown, False: Quartz.kCGEventLeftMouseUp}
+    for count in range(1, clicks + 1):
+        check_abort()
+        _down_then_up(partial(_mouse_button, kinds, point, button, count))
 
 
-COMMAND_KEYCODE = 55  # kVK_Command
+def _mouse_button(kinds: dict[bool, object], point: tuple[float, float], button: object, count: int, down: bool):
+    event = Quartz.CGEventCreateMouseEvent(None, kinds[down], point, button)
+    if count > 1:
+        Quartz.CGEventSetIntegerValueField(event, Quartz.kCGMouseEventClickState, count)
+    return event
 
 
-def _command_key(down: bool):
-    e = Quartz.CGEventCreateKeyboardEvent(None, COMMAND_KEYCODE, down)
-    Quartz.CGEventSetFlags(e, Quartz.kCGEventFlagMaskCommand if down else 0)
+MODIFIER_KEYS = {"command": (55, "kCGEventFlagMaskCommand"), "shift": (56, "kCGEventFlagMaskShift")}
+
+
+def _modifier_key(code: int, flag: object, down: bool):
+    e = Quartz.CGEventCreateKeyboardEvent(None, code, down)
+    Quartz.CGEventSetFlags(e, flag if down else 0)
     return e
 
 
-def press(key: str, command: bool = False) -> None:
+def press(key: str, command: bool = False, shift: bool = False) -> None:
+    """Press a key, holding Command and Shift when asked.
+
+    A modifier's own key carries no flag of its own; without a key-down for it, the system keeps
+    the modifier held after this press and every later key and click arrives with it. Each one
+    goes back up from a finally, so an interrupted press still lets go of it.
+    """
     check_abort()
     code = KEYCODES[key]
+    held = [MODIFIER_KEYS[name] for name, on in (("command", command), ("shift", shift)) if on]
+    flags = [getattr(Quartz, flag) for _, flag in held]
 
     def event(down: bool):
         e = Quartz.CGEventCreateKeyboardEvent(None, code, down)
-        if command:
-            Quartz.CGEventSetFlags(e, Quartz.kCGEventFlagMaskCommand)
+        if flags:
+            Quartz.CGEventSetFlags(e, reduce(operator.or_, flags))
         return e
 
-    if not command:
+    with ExitStack() as release:
+        for (modifier, _), flag in zip(held, flags, strict=True):
+            release.callback(lambda m=modifier, f=flag: _post(_modifier_key(m, f, False)))
+            _post(_modifier_key(modifier, flag, True))
         _down_then_up(event)
-        return
-    # Command's own key carries no flag of its own; without a key-down for it, the system keeps
-    # Command held after this press and every later key and click arrives as a Command one too.
-    # Posted in a finally so an interrupted press still lets go of it.
-    try:
-        _post(_command_key(True))
-        _down_then_up(event)
-    finally:
-        _post(_command_key(False))
 
 
 def _unicode_key(ch: str, down: bool):
@@ -190,24 +213,44 @@ def frontmost_pid() -> int:
     return int(osascript('tell application "System Events" to get unix id of first application process whose frontmost is true'))
 
 
+def _launch(app: str) -> bool:
+    """`open -a`: start an app, or bring it forward, by the name the Finder shows. The name is an
+    argument, never spliced into a script, since app names come off the disk."""
+    return subprocess.run(["open", "-a", app], capture_output=True, check=False).returncode == 0
+
+
+def applescript_string(value: str) -> str:
+    """One AppleScript string literal, escaped rather than trusted."""
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
 def activate(app: str, timeout: float = 3.0) -> bool:
-    """Bring an app to the front and confirm it got there."""
+    """Bring an app to the front, starting it when it is not running, and confirm it got there.
+
+    The process may go by another name than the app (Visual Studio Code runs as Code), so arrival
+    is judged by `same_app`. System Events is the last resort for an app that came up behind another.
+    """
     check_abort()
-    osascript(f'tell application "{app}" to activate')
+    if not _launch(app):
+        return False
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         check_abort()
-        if frontmost_app() == app:
+        if same_app(frontmost_app(), app):
             return True
         time.sleep(0.1)
     check_abort()
-    osascript(f'tell application "System Events" to set frontmost of process "{app}" to true')
+    try:
+        osascript(f'tell application "System Events" to set frontmost of process {applescript_string(app)} to true')
+    except subprocess.CalledProcessError:
+        return False
     time.sleep(0.3)
-    return frontmost_app() == app
+    return same_app(frontmost_app(), app)
 
 
 def windows() -> list[tuple[str, str]]:
-    """No switch_app on macOS yet: an empty list keeps the action off the menu."""
+    """No switch_app on macOS: open_app and focus_window do its work, so it stays off the menu."""
     return []
 
 
@@ -257,6 +300,82 @@ def frontmost_window_bounds(pid: int | None = None) -> tuple[float, float, float
     ox, oy = _origin()
     x, y, w, h = bounds
     return x - ox, y - oy, w, h
+
+
+APP_DIRECTORIES = (
+    "/Applications",
+    "/Applications/Utilities",
+    "/System/Applications",
+    "/System/Applications/Utilities",
+    "~/Applications",
+)
+
+
+def installed_apps() -> list[tuple[str, bool]]:
+    """Every app on this Mac by the name the Finder shows, each with whether it runs now, running ones
+    first. Read off the disk, plus whatever runs from elsewhere, such as the Finder itself."""
+    running = _running_apps()
+    return listed_apps(scan_apps(APP_DIRECTORIES) | running, running)
+
+
+def scan_apps(directories: Iterable[str]) -> set[str]:
+    """The `.app` bundles one level down each folder; a folder that is not there holds none."""
+    names: set[str] = set()
+    for directory in directories:
+        try:
+            names.update(entry.stem for entry in Path(directory).expanduser().iterdir() if entry.suffix == ".app")
+        except OSError:
+            continue
+    return names
+
+
+def listed_apps(names: Iterable[str], running: set[str]) -> list[tuple[str, bool]]:
+    return [(name, name in running) for name in sorted(names, key=lambda name: (name not in running, name.casefold()))]
+
+
+def _running_apps() -> set[str]:
+    """The apps with a Dock icon running now, by their bundle's name. Background agents are no app
+    a person switches to."""
+    running = AppKit.NSWorkspace.sharedWorkspace().runningApplications()
+    return {
+        Path(str(app.bundleURL().path())).stem
+        for app in running
+        if app.activationPolicy() == AppKit.NSApplicationActivationPolicyRegular and app.bundleURL() is not None
+    }
+
+
+MAX_WINDOWS = 20
+
+
+def app_windows(pid: int) -> list[WindowRef]:
+    """One app's titled windows other than its main one, in the order it lists them. An untitled
+    window is a panel or a sheet."""
+    app = AS.AXUIElementCreateApplication(pid)
+    AS.AXUIElementSetMessagingTimeout(app, AX_MESSAGE_TIMEOUT)
+    found = (
+        (_ax_attr(window, AS.kAXTitleAttribute), bool(_ax_attr(window, "AXMain")), window)
+        for window in list(_ax_attr(app, "AXWindows") or [])[:MAX_WINDOWS]
+    )
+    return other_windows(found)
+
+
+def other_windows(windows: Iterable[tuple[object, bool, object]]) -> list[WindowRef]:
+    """(title, main, element) as the windows a person could switch to: titled, and not the main one."""
+    return [
+        WindowRef(title.strip(), ref) for title, main, ref in windows if isinstance(title, str) and title.strip() and not main
+    ]
+
+
+def raise_window(ref) -> bool:
+    """Bring one window of the frontmost app in front of its others, out of the Dock if minimized."""
+    check_abort()
+    try:
+        AS.AXUIElementSetAttributeValue(ref, "AXMinimized", False)
+        raised = AS.AXUIElementPerformAction(ref, "AXRaise") == 0
+        AS.AXUIElementSetAttributeValue(ref, "AXMain", True)
+    except Exception:
+        return False
+    return raised
 
 
 def frontmost_window_center(pid: int | None = None) -> tuple[float, float] | None:
@@ -495,3 +614,63 @@ def _with_url(node: AxNode) -> AxNode:
     url = _ax_attr(node.ref, AS.kAXURLAttribute)
     text = url.absoluteString() if hasattr(url, "absoluteString") else url
     return replace(node, url=str(text)) if text else node
+
+
+# ------------------------------------------------------------------ the menu bar
+
+MENU_LIMIT = 100
+MENU_DEPTH = 2
+MENU_PER_TOP = 40
+MENU_SHIFT, MENU_OPTION, MENU_CONTROL, MENU_NO_COMMAND = 1, 2, 4, 8
+
+
+def menu_chord(char: object, modifiers: object) -> tuple[str, bool, bool] | None:
+    """A menu item's shortcut, from its AXMenuItemCmdChar and AXMenuItemCmdModifiers bits, as
+    (key, command, shift) when Command and Shift alone make it. A chord with Option or Control in
+    it is None: no named key sends one, so nothing can repeat it."""
+    if not isinstance(char, str) or not char.strip():
+        return None
+    mods = modifiers if isinstance(modifiers, int) else 0
+    if mods & (MENU_OPTION | MENU_CONTROL):
+        return None
+    return char.strip().lower(), not mods & MENU_NO_COMMAND, bool(mods & MENU_SHIFT)
+
+
+def menu_items(pid: int) -> list[MenuItem]:
+    """The enabled commands of one app's menu bar, as paths that are pressed without opening a menu.
+
+    The menu bar is part of the accessibility tree, so commands with no button on screen read as
+    fast as the rest. A disabled item is what the app cannot do now. History and Bookmarks run to
+    hundreds, so each menu gives its first few dozen, a submenu one level deep.
+    """
+    app = AS.AXUIElementCreateApplication(pid)
+    AS.AXUIElementSetMessagingTimeout(app, AX_MESSAGE_TIMEOUT)
+    bar = _ax_attr(app, AS.kAXMenuBarAttribute)
+    found: list[MenuItem] = []
+    for top in _ax_children(bar) if bar is not None else []:
+        title = _ax_attr(top, AS.kAXTitleAttribute)
+        if isinstance(title, str) and title:
+            found += _menu_commands(top, title, MENU_DEPTH, MENU_PER_TOP)
+        if len(found) >= MENU_LIMIT:
+            break
+    return found[:MENU_LIMIT]
+
+
+def _menu_commands(element, path: str, depth: int, budget: int) -> list[MenuItem]:
+    """Up to `budget` enabled commands under one menu title or submenu item, as paths."""
+    children = _ax_children(element)
+    menu = children[0] if children and _ax_attr(children[0], AS.kAXRoleAttribute) == "AXMenu" else None
+    found: list[MenuItem] = []
+    for item in _ax_children(menu) if menu is not None else []:
+        if len(found) >= budget:
+            break
+        title = _ax_attr(item, AS.kAXTitleAttribute)
+        if not isinstance(title, str) or not title.strip():
+            continue
+        full = f"{path}{MENU_SEPARATOR}{title.strip()}"
+        if _ax_children(item):
+            found += _menu_commands(item, full, depth - 1, budget - len(found)) if depth > 1 else []
+        elif _ax_attr(item, "AXEnabled"):
+            chord = menu_chord(_ax_attr(item, "AXMenuItemCmdChar"), _ax_attr(item, "AXMenuItemCmdModifiers"))
+            found.append(MenuItem(full, chord, ref=item))
+    return found

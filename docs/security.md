@@ -28,7 +28,9 @@ between its output and the machine:
 - The policy (below) refuses a URL whose site is outside the allowed domains, before it is
   opened, and refuses typed text that names such a site.
 - A focused password field refuses `type_text` and `type_email` under every policy. The browser
-  backend also refuses text that looks like a credential (`looks_credential`).
+  backend also refuses text that looks like a credential (`looks_credential`). Paste, as a key
+  or a menu command, is never offered into a field that is secure or labelled as a credential,
+  and no menu command for AutoFill, passwords or passkeys is ever offered.
 - Typed text that was not submitted is read back and checked; text that did not take is undone
   through the original field.
 
@@ -53,7 +55,7 @@ session = Session(decider, policy=policy)
 
 | field | effect |
 |---|---|
-| `apps` | the apps a run may act in or switch to; `None` allows all |
+| `apps` | the apps a run may act in or switch to; `open_app` is judged by the app it opens; `None` allows all |
 | `domains` | the sites a run may open or act on, subdomains included; `None` allows all |
 | `refused` | action kinds never carried out, confirmed or not |
 | `max_steps`, `max_seconds` | the run stops at whichever comes first |

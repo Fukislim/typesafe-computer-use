@@ -46,7 +46,8 @@ def capture(
     """Capture the display the frontmost window is on, or load a saved capture for replay (then app/url are taken as given).
 
     Each query below is a round trip to the window server, AX, or AppleScript. Pass `timing` to
-    record the seconds each one costs under "screenshot", "app", "window", "field", and "url".
+    record the seconds each one costs under "screenshot", "app", "window", "field", "url", "menu",
+    "windows", and "apps"; a replay reads none of the last three.
     Pass `ahead`, the run's OCR cache, to start reading the capture while those queries run (see
     `OcrCache.read_ahead`).
     """
@@ -68,7 +69,16 @@ def capture(
         field = None if replay else desktop.focused_field()
     with phase(timing, "url"):
         page_url = url if url is not None else (None if replay else desktop.browser_url(browser))
-    return Screen(image=image, scale=scale, app=frontmost, field=field, url=page_url, pid=pid, window=window)
+    screen = Screen(image=image, scale=scale, app=frontmost, field=field, url=page_url, pid=pid, window=window)
+    if pid is None:
+        return screen
+    with phase(timing, "menu"):
+        menu = desktop.menu_items(pid)
+    with phase(timing, "windows"):
+        windows = desktop.app_windows(pid)
+    with phase(timing, "apps"):
+        apps = desktop.installed_apps()
+    return replace(screen, menu=menu, windows=windows, apps=apps)
 
 
 def goal_echoes(goal: str) -> set[str]:
