@@ -30,9 +30,9 @@ import win32process
 import winocr
 from PIL import Image, ImageGrab
 
+from . import corner
 from .ax_walk import AX_PRESS, AxAttrs, Frame, walk_actionable
-from .config import ABORT_CORNER_PX
-from .models import Abort, AxNode, Field, MenuItem, Missed, WindowRef
+from .models import AxNode, Field, MenuItem, Missed, WindowRef
 
 PROCESS_PER_MONITOR_DPI_AWARE = 2
 with suppress(AttributeError, OSError):  # pre-8.1 Windows without shcore, or awareness set by the host process
@@ -250,20 +250,15 @@ def mouse_location() -> tuple[float, float]:
 
 
 def check_abort() -> None:
-    x, y = mouse_location()
-    if x <= ABORT_CORNER_PX and y <= ABORT_CORNER_PX:
-        raise Abort("mouse in top-left corner")
+    corner.check(mouse_location())
 
 
 def abort_hint() -> str:
-    return "Ctrl-C, or slam the mouse into the top-left corner"
+    return corner.HINT
 
 
 def sleep_watching(seconds: float) -> None:
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        check_abort()
-        time.sleep(0.1)
+    corner.sleep_watching(seconds, check_abort)
 
 
 def reads_in_parallel() -> bool:
