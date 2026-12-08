@@ -214,9 +214,9 @@ the best local model as proof, against the bake-off numbers.
 5. Background input: an optional desktop adapter over `cua-driver mcp` (MIT), so actions land
    without moving the pointer or taking focus. Measure it against the native adapter on the VM
    before porting any of its private SkyLight calls.
-6. Typing and cleanup: bring `macos.py`, `windows.py` and `voice_macos.py` under ty; TypedDicts
-   for the request and state; one copy of the abort helpers; split `browser/runner.run_goal`;
-   `report.render_payload` from the request that was sent; drop the explanatory comments.
+6. Typing and cleanup: TypedDicts for the request and state; one copy of the abort helpers;
+   split `browser/runner.run_goal`; `report.render_payload` from the request that was sent; drop
+   the explanatory comments.
 
 Not borrowed from cua: OmniParser perception (AGPL, and weaker than `name_icons`).
 

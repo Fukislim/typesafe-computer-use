@@ -112,7 +112,9 @@ testpaths = ["tests"]
 
 [tool.ty.src]
 include = ["typesafe_computer_use", "examples"]
-exclude = ["typesafe_computer_use/macos.py", "typesafe_computer_use/voice_macos.py", "typesafe_computer_use/windows.py"]
+
+[tool.ty.environment]
+extra-paths = ["typings"]
 
 [tool.ty.analysis]
-allowed-unresolved-imports = ["rapidocr", "gi", "gi.**"]
+allowed-unresolved-imports = ["rapidocr", "gi", "gi.**", "psutil", "uiautomation", "win32api", "win32con", "win32gui", "win32process", "winocr"]

@@ -42,7 +42,9 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
   goes through `Policy`; `open_app` is judged by the app it opens. Paste is never offered into a
   credential field, and the Apple menu, destructive, AutoFill and password commands never from a
   menu. Decision set v0 is regenerated, since every request now carries them.
-- `ty` type checking in `make check` and CI; a Makefile as the single entry point.
+- `ty` type checking in `make check` and CI, over every module including the macOS, voice and
+  Windows adapters (their frameworks through stubs in `typings/`); a Makefile as the single entry
+  point.
 - `name_icons` on `Session` and `Context`, and `clicker --name-icons`: controls with no label and
   no text are boxed on a crop of the screen and named by one writer request per layout, with a
   writer that reads images. Off by default. `Desktop.actionable_elements` takes `nameless`.
