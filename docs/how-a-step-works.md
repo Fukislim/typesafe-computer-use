@@ -87,6 +87,13 @@ The timing line says how much was read, and in how many pieces: `ocr 0.31s (22% 
 2 rects)`. A replay (`--image`) always reads the whole image and never reuses, so an offline
 repro matches the original run.
 
+On macOS the reads that do not need each other run at once: the front app is looked up while
+the screen is taken, the window, field, address, menu, windows and apps are asked together, and
+OCR reads while the accessibility tree is walked. Each phase on the timing line is still its own
+duration, so on macOS they add up to more than the step took. The step's images are written
+behind it and the run waits for the last one before it ends. Windows, Linux and OSWorld ask one
+read at a time.
+
 ## Accessibility tree
 
 OCR cannot see an icon. The accessibility tree can, so each step also walks the frontmost

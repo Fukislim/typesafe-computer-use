@@ -265,6 +265,11 @@ def sleep_watching(seconds: float) -> None:
         time.sleep(0.1)
 
 
+def reads_in_parallel() -> bool:
+    """UI Automation is bound to the thread that initialised it."""
+    return False
+
+
 def accessibility_trusted() -> bool:
     """Windows has no Accessibility permission gate; confirm UI Automation can reach the desktop instead."""
     try:

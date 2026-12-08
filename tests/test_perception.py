@@ -285,7 +285,7 @@ def test_a_capture_reads_the_menu_the_other_windows_and_the_apps_and_a_replay_no
 
     assert [m.path for m in screen.menu] == ["Format \u25b8 Make Plain Text"]
     assert [w.title for w in screen.windows] == ["Draft.txt"] and screen.apps == [("Notes", False)]
-    assert asked == [("menu", 7), ("windows", 7), ("apps",)]
+    assert sorted(asked) == [("apps",), ("menu", 7), ("windows", 7)]
     assert {"menu", "windows", "apps"} <= set(timing)
 
     saved = tmp_path / "step.png"

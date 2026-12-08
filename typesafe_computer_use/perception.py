@@ -6,8 +6,10 @@ import math
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from PIL import Image, ImageChops, ImageStat
 
@@ -55,34 +57,61 @@ def capture(
     `OcrCache.read_ahead`).
     """
     replay = image_path is not None and app is not None
+    front = None if replay else started(lambda: timed(timing, "app", desktop.frontmost_app_and_pid))
     with phase(timing, "screenshot"):
         image = Image.open(image_path).convert("RGB") if image_path else desktop.screenshot()
     scale = desktop.display_scale(image)
     if ahead is not None:
         ahead.read_ahead(image, scale)
-    with phase(timing, "app"):
-        if replay:
-            frontmost, pid = app, None
-        else:
-            frontmost, pid = desktop.frontmost_app_and_pid()
-            frontmost = app or frontmost
-    with phase(timing, "window"):
-        window = None if replay else desktop.frontmost_window_bounds(pid)
-    with phase(timing, "field"):
-        field = None if replay else desktop.focused_field()
-    with phase(timing, "url"):
-        in_browser = not replay and same_app(frontmost, browser)
-        page_url = url if url is not None else (desktop.browser_url(browser) if in_browser else None)
-    screen = Screen(image=image, scale=scale, app=frontmost, field=field, url=page_url, pid=pid, window=window)
-    if pid is None:
-        return screen
-    with phase(timing, "menu"):
-        menu = desktop.menu_items(pid)
-    with phase(timing, "windows"):
-        windows = desktop.app_windows(pid)
-    with phase(timing, "apps"):
-        apps = desktop.installed_apps()
-    return replace(screen, menu=menu, windows=windows, apps=apps)
+    frontmost, pid = ("", None) if front is None else front()
+    frontmost = app or frontmost
+    reads: dict[str, Callable[[], object]] = {}
+    if not replay:
+        reads["window"] = lambda: desktop.frontmost_window_bounds(pid)
+        reads["field"] = desktop.focused_field
+    if url is None and not replay and same_app(frontmost, browser):
+        reads["url"] = lambda: desktop.browser_url(browser)
+    if pid is not None:
+        reads["menu"] = lambda: desktop.menu_items(pid)
+        reads["windows"] = lambda: desktop.app_windows(pid)
+        reads["apps"] = desktop.installed_apps
+    got = read_all(reads, timing)
+    return Screen(
+        image=image,
+        scale=scale,
+        app=frontmost,
+        field=got.get("field"),
+        url=url if url is not None else got.get("url"),
+        pid=pid,
+        window=got.get("window"),
+        menu=got.get("menu", []),
+        windows=got.get("windows", []),
+        apps=got.get("apps", []),
+    )
+
+
+def timed[T](timing: dict[str, float] | None, name: str, call: Callable[[], T]) -> T:
+    with phase(timing, name):
+        return call()
+
+
+def started[T](call: Callable[[], T]) -> Callable[[], T]:
+    """`call` already running on a thread of its own where the desktop allows it, else run when its
+    result is asked for. Either way the returned function gives that result, or raises what it raised."""
+    if not desktop.reads_in_parallel():
+        return call
+    pool = ThreadPoolExecutor(1, thread_name_prefix="capture")
+    future = pool.submit(call)
+    pool.shutdown(wait=False)
+    return future.result
+
+
+def read_all(reads: dict[str, Callable[[], object]], timing: dict[str, float] | None) -> dict[str, Any]:
+    """Each read's result under its name, timed under that name; at once where the desktop allows it."""
+    if len(reads) < 2 or not desktop.reads_in_parallel():
+        return {name: timed(timing, name, read) for name, read in reads.items()}
+    with ThreadPoolExecutor(len(reads), thread_name_prefix="capture") as pool:
+        return dict(zip(reads, pool.map(lambda name: timed(timing, name, reads[name]), reads), strict=True))
 
 
 def goal_echoes(goal: str) -> set[str]:
@@ -121,15 +150,16 @@ def perceive(
     them, and the ones it names join the rest as ordinary controls. Without one they are never
     looked for.
     """
-    with phase(timing, "ocr"):
-        blocks = ocr(screen, budget, goal, cache, timing)
-    with phase(timing, "ax"):
+
+    def walk() -> tuple[list[AxNode], list[AxNode], list[AxNode], Image.Image]:
         nodes, hidden, nameless = ax_nodes(screen, budget, nameless=namer is not None, timing=timing)
         gray = screen.image.convert("L")
         blank = [node for node in nodes if not drawn(gray, node, screen.scale)]
-        nodes = [node for node in nodes if node not in blank]
-        hidden = hidden + blank
-        unread = [n for n in nameless if drawn(gray, n, screen.scale) and not reads_text(n, blocks, screen.scale)]
+        return [node for node in nodes if node not in blank], hidden + blank, nameless, gray
+
+    got = read_all({"ocr": lambda: ocr(screen, budget, goal, cache, timing), "ax": walk}, timing)
+    blocks, (nodes, hidden, nameless, gray) = got["ocr"], got["ax"]
+    unread = [n for n in nameless if drawn(gray, n, screen.scale) and not reads_text(n, blocks, screen.scale)]
     if namer is not None and unread:
         with phase(timing, "icons"):
             nodes = nodes + namer(screen, unread)[: max(0, budget - len(nodes))]

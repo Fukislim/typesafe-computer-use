@@ -61,6 +61,10 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 - On macOS an app is brought forward with `open -a`, its name an argument rather than part of an
   AppleScript string.
 - The browser loop's `verbose` flag is replaced by `on_event`.
+- A macOS step reads the screen about a quarter faster (0.74 s to 0.54 s for capture and
+  perception, measured on one app): independent reads run at once, OCR runs beside the
+  accessibility walk, the capture is an uncompressed TIFF, and step images are written in the
+  background. Every adapter states `reads_in_parallel()`; only macOS says yes.
 - The repository is an independent fork of awlevin/typesafe-computer-use.
 
 ### Fixed

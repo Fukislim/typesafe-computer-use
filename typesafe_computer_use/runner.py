@@ -18,7 +18,7 @@ from .labels import IconNames
 from .models import Abort, Guidance, Item, Screen, Signature, same_screen, signature
 from .perception import Namer, OcrCache, capture, perceive
 from .platform_adapter import desktop
-from .report import Log, annotate, ax_count, render_payload, top
+from .report import Log, Saver, annotate, ax_count, render_payload, top
 from .timing import format_timing, phase, summarize
 from .writer import Answer, WriterError, compose_answer, settings_of
 
@@ -97,6 +97,7 @@ class RunState:
     handoffs: list[Handoff] = field(default_factory=list)
     calls: Calls = field(default_factory=Calls)  # requests to each model, over the whole run
     icons: IconNames = field(default_factory=IconNames)  # the names given to unlabelled icons, per layout
+    images: Saver = field(default_factory=Saver)  # step images, written while the run goes on
 
 
 def run(
@@ -139,6 +140,8 @@ def run(
         state.outcome = f"aborted ({e or 'Ctrl-C'})"
         log(f"\n{state.outcome} after {len(state.history)} actions")
     finally:
+        for error in state.images.close():
+            log(f"a step image was not saved: {error}")
         summary = {
             "goal": cfg.goal,
             "act": cfg.act,
@@ -331,7 +334,7 @@ def run_step(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
     if not screen_moved(state, screen, items, log):
         return False
     tried = tried_here(state)
-    screen.image.save(prefix.with_name(prefix.name + "-raw.png"))
+    state.images.save(screen.image.save, prefix.with_name(prefix.name + "-raw.png"))
     prefix.with_name(prefix.name + "-payload.txt").write_text(
         render_payload(cfg.goal, screen, items, state.history, ctx.browser, ctx.email, tried, ctx.guidance), encoding="utf-8"
     )
@@ -343,7 +346,7 @@ def run_step(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
         )
     prefix.with_name(prefix.name + "-request.json").write_text(json.dumps(decision.request, indent=1), encoding="utf-8")
     by_index = {str(it.index): it for it in items}
-    annotate(screen, items, decision.chosen, prefix.with_suffix(".png"))
+    state.images.save(annotate, screen, items, decision.chosen, prefix.with_suffix(".png"))
 
     field_desc = f" field={screen.field.role}:{screen.field.label!r}" if screen.field else ""
     log(
