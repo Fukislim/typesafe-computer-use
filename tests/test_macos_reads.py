@@ -89,6 +89,15 @@ def test_a_long_menu_gives_its_first_few_dozen_and_the_bar_stops_at_the_limit(mo
     assert found[macos.MENU_PER_TOP].path == f"History{SEP}Page 0"
 
 
+def test_the_apple_menu_and_services_are_skipped_before_the_limit_is_counted(monkeypatch):
+    apple = element("Apple", role="AXMenuBarItem", children=[menu(*(element(f"Recent {n}") for n in range(60)))])
+    services = element("Services", children=[menu(*(element(f"Service {n}") for n in range(60)))])
+    finder = element("Finder", role="AXMenuBarItem", children=[menu(services, element("Hide Finder"))])
+    help_menu = element("Help", role="AXMenuBarItem", children=[menu(element("Mac User Guide"))])
+    fake_tree(monkeypatch, {"AXMenuBar": element(role="AXMenuBar", children=[apple, finder, help_menu])})
+    assert [item.path for item in macos.menu_items(42)] == [f"Finder{SEP}Hide Finder", f"Help{SEP}Mac User Guide"]
+
+
 def test_an_app_without_a_menu_bar_has_no_commands(monkeypatch):
     fake_tree(monkeypatch, {"AXMenuBar": None})
     assert macos.menu_items(42) == []

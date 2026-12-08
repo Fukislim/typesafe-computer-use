@@ -65,3 +65,9 @@ def test_summarize_averages_a_phase_over_the_steps_that_recorded_it():
 
 def test_summarize_of_no_steps():
     assert summarize([]) == {"steps_timed": 0, "mean": {}, "max": {}}
+
+
+def test_a_capped_or_failed_accessibility_walk_says_so_on_its_phase():
+    assert format_timing({"ax": 0.61, "ax_capped": 1.0}) == "  timing: ax 0.61s (capped)"
+    assert format_timing({"ax": 0.01, "ax_failed": 1.0}) == "  timing: ax 0.01s (failed)"
+    assert format_timing({"ax": 0.2}) == "  timing: ax 0.20s"

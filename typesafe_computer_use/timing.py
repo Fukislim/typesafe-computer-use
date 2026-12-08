@@ -27,7 +27,9 @@ PHASE_ORDER = (
 OCR_REGION_PCT = "ocr_region_pct"  # share of the capture handed to Vision
 OCR_RECTS = "ocr_rects"  # how many rectangles it took, 0 for a full read or for nothing to read
 OCR_AHEAD = "ocr_ahead"  # seconds the read took on a thread of its own, when it was read ahead of the step
-EXTRAS = (OCR_REGION_PCT, OCR_RECTS, OCR_AHEAD)
+AX_CAPPED = "ax_capped"  # 1 when the walk stopped at its node or time limit
+AX_FAILED = "ax_failed"  # 1 when the app or the bridge refused the walk
+EXTRAS = (OCR_REGION_PCT, OCR_RECTS, OCR_AHEAD, AX_CAPPED, AX_FAILED)
 
 
 @contextmanager
@@ -54,7 +56,8 @@ def format_timing(timing: dict[str, float]) -> str:
     count is left off a full read and a step with nothing to re-read, where it says nothing.
     """
     shown = [(name, s) for name, s in ordered(timing) if name not in EXTRAS and not (name == "act" and s == 0)]
-    parts = [f"{name} {seconds:.2f}s" + (ocr_note(timing) if name == "ocr" else "") for name, seconds in shown]
+    notes = {"ocr": ocr_note(timing), "ax": ax_note(timing)}
+    parts = [f"{name} {seconds:.2f}s" + notes.get(name, "") for name, seconds in shown]
     return "  timing: " + "  ".join(parts)
 
 
@@ -72,6 +75,12 @@ def ocr_note(timing: dict[str, float]) -> str:
     if ahead is not None:
         notes.append(f"read ahead in {ahead:.2f}s")
     return f" ({', '.join(notes)})"
+
+
+def ax_note(timing: dict[str, float]) -> str:
+    if timing.get(AX_FAILED):
+        return " (failed)"
+    return " (capped)" if timing.get(AX_CAPPED) else ""
 
 
 def summarize(timings: list[dict[str, float]]) -> dict:

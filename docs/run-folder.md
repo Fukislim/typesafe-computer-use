@@ -20,7 +20,10 @@ Each step also logs what it cost, so a slow phase is obvious:
   timing: capture 0.31s  screenshot 0.28s  app 0.01s  window 0.02s  field 0.01s  url 0.01s  ocr 0.31s (22% of screen)  ax 0.06s  decide 0.21s  act 0.05s  total 0.95s
 ```
 
-`capture` covers the four round trips under it; `act` is left out when the step did not act.
+`capture` covers the round trips under it; `url` is read only while the browser is in front.
+`ax` says `(capped)` when the accessibility walk stopped at its node or time limit and `(failed)`
+when the app refused it. `act` is left out when the step did not act. Two runs started in the same
+second get `<ts>` and `<ts>-2`.
 
 Replay a saved capture as if it were live, without touching the screen:
 

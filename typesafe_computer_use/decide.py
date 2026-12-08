@@ -11,7 +11,7 @@ from typing import NamedTuple
 from .config import SHORTCUTS, SITES
 from .dates import date_hints, now_context
 from .decider import Choice, ChoiceAnswer, Decider, Noul, choice, maybe_choice, noul, question_to_wire
-from .models import MENU_SEPARATOR, AxNode, Field, Guidance, Item, MenuItem, Screen, same_app
+from .models import APPLE_MENU, MENU_SEPARATOR, SERVICES_MENU, AxNode, Field, Guidance, Item, MenuItem, Screen, same_app
 from .writer import looks_credential
 
 STOP_KINDS = ("done", "none")
@@ -70,8 +70,6 @@ TARGETS = {
     ),
 }
 TAKEN_CHORDS = {(s.key, s.command, s.shift) for s in SHORTCUTS.values() if len(s.key) == 1} | {("[", True, False)}
-APPLE_MENU = "Apple"
-SERVICES = "Services"
 NEVER_FROM_MENU = (
     "autofill", "password", "passkey", "erase", "empty trash", "empty bin", "move to trash", "move to bin", "startup disk",
 )  # fmt: skip
@@ -170,7 +168,7 @@ def menu_offered(screen: Screen) -> list[tuple[int, MenuItem]]:
     out = []
     for i, item in enumerate(screen.menu):
         title, path = item.path.casefold(), item.path.split(MENU_SEPARATOR)
-        if path[0] == APPLE_MENU or SERVICES in path[1:-1] or any(word in title for word in NEVER_FROM_MENU):
+        if path[0] == APPLE_MENU or SERVICES_MENU in path[1:-1] or any(word in title for word in NEVER_FROM_MENU):
             continue
         if item.chord in TAKEN_CHORDS or (credential and "paste" in title):
             continue
