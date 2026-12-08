@@ -19,7 +19,7 @@ DEFAULT_WRITER_MODEL = "claude-haiku-4-5"
 DEFAULT_ANSWER_MODEL = "claude-sonnet-5"  # runs only when the classifier stops, on a screenshot: worth a stronger reader
 DEFAULT_BROWSER = "Google Chrome"
 ANTHROPIC_HOST = "api.anthropic.com"
-WRITER_APIS = ("anthropic", "openai")
+WRITER_APIS = ("anthropic", "openai", "claude-code")
 
 # Sites the classifier can pick by name. Anything else goes through the writer.
 SITES: dict[str, str] = {
@@ -76,7 +76,7 @@ class WriterSettings:
             raise ValueError(f"the writer API must be one of {', '.join(WRITER_APIS)}, not {self.api!r}")
         base_url = _endpoint(self.base_url, self.api)
         object.__setattr__(self, "base_url", base_url)
-        if self.api == "openai" or (base_url and urlparse(base_url).hostname != ANTHROPIC_HOST):
+        if self.api == "openai" or (self.api == "anthropic" and base_url and urlparse(base_url).hostname != ANTHROPIC_HOST):
             object.__setattr__(self, "custom", True)
 
     @classmethod
