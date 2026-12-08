@@ -2,7 +2,8 @@
 
 The writer types text, proposes URLs, and reads the screen whenever the classifier stops. By
 default it is Claude on `api.anthropic.com`. These variables change the model or send it to
-another endpoint.
+another endpoint. They are read by the commands; a host passes the same settings as a
+`WriterSettings` ([library](library.md#plug-in-a-writer)).
 
 | variable | required | purpose |
 |---|---|---|

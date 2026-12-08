@@ -80,7 +80,7 @@ def test_the_command_line_names_the_policy_and_starts_on_stdio(monkeypatch, tmp_
     started: list = []
     monkeypatch.setattr(mcp_server.config, "load_dotenv", lambda path: None)
     monkeypatch.setattr(mcp_server.deciders, "from_env", lambda: FakeDecider(scripted()))
-    monkeypatch.setattr(mcp_server, "make_writer", lambda: None)
+    monkeypatch.setattr(mcp_server, "writer_from_env", lambda: None)
     monkeypatch.setattr(
         mcp_server, "build", lambda c: started.append(c) or type("S", (), {"run": lambda self, t: started.append(t)})()
     )

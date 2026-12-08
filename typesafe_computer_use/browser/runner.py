@@ -29,7 +29,7 @@ from ..decider import Decider
 from ..events import Message, Subscriber, ignore
 from ..models import Guidance
 from ..policy import Policy
-from ..writer import Writer, compose_browser_answer, compose_browser_text, compose_url, looks_credential, writer_vision
+from ..writer import Writer, compose_browser_answer, compose_browser_text, compose_url, looks_credential, settings_of
 from . import act
 from .decide import Decision, available_actions, decide, field_context, verify_typed
 from .perceive import Element, Page, perceive
@@ -364,7 +364,7 @@ def run_goal(
                     try:
                         # A password, one-time code, or card field is scrubbed from the DOM read; a
                         # screenshot would carry it past that, so a page with one is read as text only.
-                        if writer_vision() and not any(e.secret for e in final.items):
+                        if settings_of(writer).vision and not any(e.secret for e in final.items):
                             shot = session.call("Page.captureScreenshot", {"format": "png"})
                             image = Image.open(io.BytesIO(base64.b64decode(shot["data"]))).convert("RGB")
                         answer = compose_browser_answer(

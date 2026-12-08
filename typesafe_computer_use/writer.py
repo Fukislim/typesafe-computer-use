@@ -14,23 +14,14 @@ from urllib.parse import urlparse
 
 from PIL import Image
 
-from .config import (
-    answer_model,
-    answer_reasoning,
-    custom_writer_endpoint,
-    writer_api,
-    writer_base_url,
-    writer_model,
-    writer_reasoning,
-    writer_vision,
-)
+from .config import WriterSettings
 from .dates import now_context
 from .extras import require
 from .models import Guidance, Item, Screen
 from .openai_writer import OpenAIWriter
 
 if TYPE_CHECKING:
-    import anthropic
+    pass
 
 ANSWER_IMAGE_EDGE = 1568  # the longest edge a vision model reads without shrinking the image itself
 PLACEHOLDER_KEY = "not-needed"  # an endpoint you host yourself does not check a key
@@ -53,39 +44,76 @@ class WriterError(Exception):
     """The writer could not be reached, or answered with nothing usable. The step it served is refused."""
 
 
-def make_writer() -> anthropic.Anthropic | OpenAIWriter | None:
-    """A client, or None when there is nothing to write with.
+@dataclass(frozen=True)
+class ConfiguredWriter:
+    """A client together with the settings its requests are built with."""
 
-    A key only ever goes to the endpoint it belongs to. CLICKER_WRITER_BASE_URL (see
-    config.writer_base_url) is paired with CLICKER_WRITER_API_KEY, or with a placeholder when that
-    is unset, since an endpoint you host yourself checks no key. Otherwise the SDK reads the
-    ANTHROPIC_* key, token, and base URL as it always does. An endpoint that speaks OpenAI's API
-    (CLICKER_WRITER_API=openai) has no default to fall back on, so it must be named.
+    client: Writer
+    settings: WriterSettings
+
+    @property
+    def messages(self) -> Messages:
+        return self.client.messages
+
+    @property
+    def base_url(self) -> Any:
+        return getattr(self.client, "base_url", None)
+
+
+def settings_of(writer: Writer) -> WriterSettings:
+    """The settings a writer carries; a bare client gets the defaults: Anthropic's API and models."""
+    return getattr(writer, "settings", None) or WriterSettings()
+
+
+def make_writer(settings: WriterSettings | None = None, api_key: str | None = None) -> ConfiguredWriter | None:
+    """A writer for `settings`, or None when there is nothing to write with.
+
+    An endpoint of your own (`settings.base_url`) gets `api_key`, or a placeholder, since one you
+    host yourself checks no key. Anthropic's own API needs `api_key`. Nothing is read from the
+    environment; the command line uses `writer_from_env`.
     """
-    base_url = writer_base_url()
-    key = os.environ.get("CLICKER_WRITER_API_KEY") or PLACEHOLDER_KEY
-    if writer_api() == "openai":
-        if not base_url:
+    settings = settings or WriterSettings()
+    key = api_key or PLACEHOLDER_KEY
+    if settings.api == "openai":
+        if not settings.base_url:
+            raise ValueError("the OpenAI API needs a base_url, such as http://localhost:1234/v1")
+        return ConfiguredWriter(OpenAIWriter(settings.base_url, key), settings)
+    if settings.base_url:
+        # Proxies differ in which header they read, so the key goes in both.
+        client = require("anthropic").Anthropic(base_url=settings.base_url, api_key=key, auth_token=key)
+        return ConfiguredWriter(client, settings)
+    if not api_key:
+        return None
+    return ConfiguredWriter(require("anthropic").Anthropic(api_key=api_key), settings)
+
+
+def writer_from_env() -> ConfiguredWriter | None:
+    """The command line's writer, from the CLICKER_WRITER_* variables.
+
+    A key only ever goes to the endpoint it belongs to. CLICKER_WRITER_BASE_URL is paired with
+    CLICKER_WRITER_API_KEY, or with a placeholder when that is unset. Otherwise the SDK reads the
+    ANTHROPIC_* key, token, and base URL as it always does.
+    """
+    settings = WriterSettings.from_env()
+    if settings.api == "openai" or settings.base_url:
+        if settings.api == "openai" and not settings.base_url:
             raise ValueError("CLICKER_WRITER_API=openai needs CLICKER_WRITER_BASE_URL, such as http://localhost:1234/v1")
-        return OpenAIWriter(base_url, key)
-    if base_url:
-        # Proxies differ in which header they read, so the key goes in both. Passing any key at all
-        # also keeps the SDK from adding ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN on its own.
-        return require("anthropic").Anthropic(base_url=base_url, api_key=key, auth_token=key)
+        return make_writer(settings, os.environ.get("CLICKER_WRITER_API_KEY"))
     if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
         return None
     client = require("anthropic").Anthropic()
     if client.api_key or client.auth_token:
-        return client
+        return ConfiguredWriter(client, settings)
     return None
 
 
-def provider(writer: anthropic.Anthropic | OpenAIWriter) -> str:
+def provider(writer: ConfiguredWriter) -> str:
     """Where the writer sends its requests, for logging. Credentials and query in the URL are left out."""
+    settings = writer.settings
     url = writer.base_url
     port = f":{url.port}" if url.port else ""
     where = f"{url.scheme}://{url.host}{port}{url.path.rstrip('/')}"
-    return f"{where} ({writer_api()} API)  models: {writer_model()} (writing), {answer_model()} (answering)"
+    return f"{where} ({settings.api} API)  models: {settings.model} (writing), {settings.answer_model} (answering)"
 
 
 def _structured(
@@ -98,26 +126,27 @@ def _structured(
     image: Image.Image | None = None,
 ) -> dict:
     """One JSON reply from the writer's model, or from the answer model when `answering`."""
+    settings = settings_of(writer)
     schema = {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
     content: list[dict] = [{"type": "text", "text": json.dumps(packet)}]
     if image is not None:
         content.insert(0, _image_block(image))
     extra: dict = {}
-    if custom_writer_endpoint():
+    if settings.custom:
         # Anthropic enforces output_config. Another endpoint may ignore it without a word, so the
         # schema is spelled out in the prompt as well.
         system = f"{system}\n\nAnswer with a single JSON object and nothing else, matching this schema:\n{json.dumps(schema)}"
         # Another endpoint may think by default, out of the same max_tokens: a 200-token call then
         # comes back with no text at all. Anthropic thinks only when asked.
         extra["thinking"] = {"type": "disabled"}
-    if writer_api() == "openai":
+    if settings.api == "openai":
         # An OpenAI model reasons by default, out of max_tokens too; the effort is its own setting.
-        effort = answer_reasoning() if answering else writer_reasoning()
+        effort = settings.answer_reasoning if answering else settings.reasoning
         if effort:
             extra["reasoning"] = effort
     try:
         response = writer.messages.create(
-            model=answer_model() if answering else writer_model(),
+            model=settings.answer_model if answering else settings.model,
             max_tokens=max_tokens,
             system=system,
             messages=[{"role": "user", "content": content}],
@@ -442,7 +471,7 @@ def compose_answer(
         },
         max_tokens=1024,
         answering=True,
-        image=screen.image if writer_vision() else None,
+        image=screen.image if settings_of(writer).vision else None,
     )
     return Answer(
         text=data["answer"].strip(), achieved=data["achieved"], focus=data["focus"].strip(), question=data["question"].strip()
@@ -492,7 +521,7 @@ def compose_browser_answer(
         },
         max_tokens=1024,
         answering=True,
-        image=image if writer_vision() else None,
+        image=image if settings_of(writer).vision else None,
     )
     return Answer(
         text=data["answer"].strip(),

@@ -37,7 +37,7 @@ from ..decider import Decider, choice, choice_answer, maybe_choice
 from ..models import Abort
 from ..platform_adapter import using
 from ..runner import RunConfig
-from ..writer import Writer, make_writer
+from ..writer import Writer, writer_from_env
 from . import ocr as ocr_backends
 from . import tree
 from .desktop import OSWorldDesktop
@@ -92,8 +92,7 @@ class JevAgent:
         self.out_root = Path(out_root)
         self.provider = provider
         if isinstance(writer, _FromEnv):
-            writer = make_writer()
-            config.writer_vision()  # a bad value stops here, not at the run's first stop
+            writer = writer_from_env()
         self.writer = writer
         self.decider = deciders.from_env() if isinstance(decider, _FromEnv) else decider
         self.email = config.email()

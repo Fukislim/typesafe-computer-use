@@ -15,7 +15,7 @@ from .platform_adapter import desktop
 from .report import annotate, ax_count, render_payload
 from .runner import RunConfig, run
 from .timing import format_timing
-from .writer import make_writer, provider
+from .writer import provider, writer_from_env
 
 DOTENV = Path.cwd() / ".env"
 
@@ -71,8 +71,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.act and not desktop.accessibility_trusted():
         sys.exit("this terminal lacks Accessibility permission; grant it in System Settings > Privacy & Security")
     try:
-        writer = make_writer()
-        config.writer_vision()  # a bad value stops the run here, not at its first stop
+        writer = writer_from_env()
     except ValueError as e:
         sys.exit(str(e))
     if writer is None:

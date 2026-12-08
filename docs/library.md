@@ -45,7 +45,7 @@ reported, and nothing is touched. Every capture, request and answer lands in `re
 | field | default | meaning |
 |---|---|---|
 | `decider` | required | the decision model, see below |
-| `writer` | `None` | free text and the final answer; without one, typing and answers are off |
+| `writer` | `None` | free text and the final answer, see below; without one, typing and answers are off |
 | `browser` | `"Google Chrome"` | the browser `use_browser` opens |
 | `email` | `None` | what the `type_email` action types |
 | `ask` | `None` | puts the writer's question to a person; `None` when nobody is there |
@@ -96,6 +96,24 @@ Fit it on the [decision evals](evals.md) before trusting it.
 `SystemOne` speaks the System One wire format over HTTP, and `Letters` turns an open LLM
 served by llama.cpp into a decision model. `Knockout(decider)` lets a model that takes few
 options answer a question with many, in rounds; see [decision models](decision-models.md).
+
+## Plug in a writer
+
+The writer composes the text to type, a URL to open, and the final answer. `make_writer` builds
+one from `WriterSettings`; nothing comes from the environment:
+
+```python
+from typesafe_computer_use import WriterSettings, make_writer
+
+hosted = make_writer(api_key=my_anthropic_key)
+local = make_writer(WriterSettings(base_url="http://localhost:11434", model="gemma3:4b", answer_model="gemma3:4b"))
+lm_studio = make_writer(WriterSettings(api="openai", base_url="http://localhost:1234/v1", model="qwen3-4b", vision=False))
+```
+
+`WriterSettings` holds the API (`anthropic` or `openai`), the endpoint, the writing and answering
+models, whether the answer model sees the screenshot, and the reasoning effort for an OpenAI-API
+model. Any client with `messages.create` the Anthropic way is a `Writer` too; a bare one runs with
+the default settings. See [writer endpoints](writer-endpoints.md) for which servers work.
 
 ## A browser without a screen
 
@@ -148,6 +166,5 @@ The names exported from `typesafe_computer_use`, `typesafe_computer_use.browser`
 change in any release. Before 1.0 a minor release may break the public API; the changelog says
 how to move.
 
-Two settings still come from the environment: the writer's model names and endpoint options
-(`CLICKER_WRITER_*`, `CLICKER_ANSWER_*`, see [writer endpoints](writer-endpoints.md)). They
-move onto the writer object in a later release.
+The library reads no environment. Only the commands do: `CLICKER_WRITER_*` and
+`CLICKER_ANSWER_*` ([writer endpoints](writer-endpoints.md)) become a `WriterSettings` there.

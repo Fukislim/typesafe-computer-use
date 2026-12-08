@@ -117,6 +117,7 @@ class MeteredWriter:
         self._client = client
         self._calls = calls
         self.messages = self
+        self.settings = getattr(client, "settings", None)
 
     def create(self, **request):
         with self._calls.record(WRITER):

@@ -19,6 +19,7 @@ from typesafe_computer_use.browser.decide import base_state, decide, element_cri
 from typesafe_computer_use.browser.perceive import INTERACTIVE_JS, perceive, to_json
 from typesafe_computer_use.browser.report import RunFolder, load_step
 from typesafe_computer_use.browser.runner import run_goal, typing_target
+from typesafe_computer_use.config import WriterSettings
 from typesafe_computer_use.decider import Choice, ChoiceAnswer, Noul, NoulAnswer, Profile
 from typesafe_computer_use.writer import ANSWER_SYSTEM
 
@@ -180,7 +181,10 @@ class FakeDecider:
 
 
 class FakeWriter:
-    """The Anthropic client, stubbed where `_structured` calls it. Records every request."""
+    """The Anthropic client, stubbed where `_structured` calls it. Records every request. Text only,
+    unless a test turns vision on."""
+
+    settings = WriterSettings(vision=False)
 
     def __init__(self, reply: dict):
         self.reply = reply
@@ -477,8 +481,7 @@ def test_the_page_script_never_collects_what_was_typed_or_drafted():
 ANSWER_REPLY = {"achieved": True, "answer": "The Echo Parade plays Sep 19.", "focus": "", "question": ""}
 
 
-def test_done_hands_plain_page_text_to_writer_and_saves_answer(tmp_path, monkeypatch):
-    monkeypatch.setenv("CLICKER_WRITER_VISION", "false")
+def test_done_hands_plain_page_text_to_writer_and_saves_answer(tmp_path):
     writer = FakeWriter(ANSWER_REPLY)
     browser = FakeBrowser(listing_page())
     result, folder = run(browser, FakeDecider(("done", None)), tmp_path, writer=writer, steps=1)
@@ -494,8 +497,7 @@ def test_done_hands_plain_page_text_to_writer_and_saves_answer(tmp_path, monkeyp
     assert len(json.loads((folder.root / "step-01-review.json").read_text())) == 1
 
 
-def test_focus_returns_to_classifier_and_is_bounded(tmp_path, monkeypatch):
-    monkeypatch.setenv("CLICKER_WRITER_VISION", "false")
+def test_focus_returns_to_classifier_and_is_bounded(tmp_path):
 
     class ScriptedWriter(FakeWriter):
         def __init__(self):
@@ -526,8 +528,7 @@ def test_focus_returns_to_classifier_and_is_bounded(tmp_path, monkeypatch):
     assert json.loads((folder.root / "step-01-review.json").read_text())[0]["handed_back"]
 
 
-def test_question_goes_to_user_then_writer_gets_reply(tmp_path, monkeypatch):
-    monkeypatch.setenv("CLICKER_WRITER_VISION", "false")
+def test_question_goes_to_user_then_writer_gets_reply(tmp_path):
 
     class ScriptedWriter(FakeWriter):
         def __init__(self):
@@ -559,8 +560,7 @@ def test_question_goes_to_user_then_writer_gets_reply(tmp_path, monkeypatch):
     assert result.answer == ANSWER_REPLY["answer"]
 
 
-def test_disabled_or_failed_writer_has_no_answer_and_no_crash(tmp_path, monkeypatch):
-    monkeypatch.setenv("CLICKER_WRITER_VISION", "false")
+def test_disabled_or_failed_writer_has_no_answer_and_no_crash(tmp_path):
     result, _ = run(FakeBrowser(listing_page()), FakeDecider(("done", None)), tmp_path, steps=1)
     assert result.answer == "no answer: the writer is disabled"
     writer = FakeWriter({"bad": "reply"})
@@ -570,7 +570,7 @@ def test_disabled_or_failed_writer_has_no_answer_and_no_crash(tmp_path, monkeypa
     assert "error" in json.loads((folder.root / "step-01-review.json").read_text())[0]
 
 
-def test_writer_vision_capture_is_sent_only_when_enabled(tmp_path, monkeypatch):
+def test_writer_vision_capture_is_sent_only_when_enabled(tmp_path):
     import base64
     import io
 
@@ -588,8 +588,8 @@ def test_writer_vision_capture_is_sent_only_when_enabled(tmp_path, monkeypatch):
                 return {"data": encoded}
             return super().call(method, params)
 
-    monkeypatch.setenv("CLICKER_WRITER_VISION", "true")
     writer = FakeWriter(ANSWER_REPLY)
+    writer.settings = WriterSettings()
     browser = Browser(listing_page())
     result, _ = run(browser, FakeDecider(("done", None)), tmp_path, writer=writer, steps=1)
     assert result.achieved and any(method == "Page.captureScreenshot" for method, _ in browser.inputs)
@@ -597,7 +597,7 @@ def test_writer_vision_capture_is_sent_only_when_enabled(tmp_path, monkeypatch):
     assert content[0]["type"] == "image" and content[1]["type"] == "text"
 
 
-def test_a_page_with_a_secret_field_is_answered_from_text_alone(tmp_path, monkeypatch):
+def test_a_page_with_a_secret_field_is_answered_from_text_alone(tmp_path):
     """The DOM read scrubs password, one-time-code and card fields; a screenshot would carry what
     they show past that, so a page with one gets no capture even with vision on."""
 
@@ -607,8 +607,8 @@ def test_a_page_with_a_secret_field_is_answered_from_text_alone(tmp_path, monkey
                 raise AssertionError("no screenshot of a page with a secret field")
             return super().call(method, params)
 
-    monkeypatch.setenv("CLICKER_WRITER_VISION", "true")
     writer = FakeWriter(ANSWER_REPLY)
+    writer.settings = WriterSettings()
     result, _ = run(Browser(login_page()), FakeDecider(("done", None)), tmp_path, writer=writer, steps=1)
     assert result.achieved
     content = writer.requests[0]["messages"][0]["content"]

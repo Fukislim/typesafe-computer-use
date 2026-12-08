@@ -5,6 +5,7 @@ import pytest
 
 from typesafe_computer_use import actions
 from typesafe_computer_use.actions import click_item, fill_field, press_offscreen
+from typesafe_computer_use.config import WriterSettings
 from typesafe_computer_use.decide import Decision
 from typesafe_computer_use.decider import ChoiceAnswer
 from typesafe_computer_use.models import AxNode, Field, Item, Missed, Popup
@@ -236,9 +237,8 @@ def test_use_browser_refuses_when_the_writer_proposes_nothing(screen, browser, m
 @pytest.fixture
 def broken_writer(clean_env, endpoint):
     """A real writer whose endpoint refuses every request."""
-    clean_env.setenv("CLICKER_WRITER_BASE_URL", endpoint.url)
     endpoint.state["reject"] = lambda body: "model 'nope' not found"
-    return make_writer()
+    return make_writer(WriterSettings(base_url=endpoint.url))
 
 
 def test_a_writer_that_fails_refuses_the_url_instead_of_ending_the_run(screen, browser, broken_writer):

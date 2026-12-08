@@ -47,7 +47,7 @@ def test_clicker_exits_with_the_install_hint_when_rapidocr_cannot_load(monkeypat
 def test_clicker_runs_with_the_chosen_reader(monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "test")
     monkeypatch.setattr(ocr, "portable", lambda: fake_reader)
-    monkeypatch.setattr(cli, "make_writer", lambda: None)
+    monkeypatch.setattr(cli, "writer_from_env", lambda: None)
     seen = []
     monkeypatch.setattr(
         cli,
