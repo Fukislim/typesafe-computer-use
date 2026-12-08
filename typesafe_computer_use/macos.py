@@ -1,8 +1,8 @@
 """macOS adapter: synthetic input, app control, screen capture, and the focused accessibility element.
 
-This is the only module that touches Quartz, ApplicationServices, AppleScript, or Vision OCR.
-windows.py provides the same functions for Windows; platform_adapter.py picks one. The bounded tree
-walk itself lives in ax_walk.py, shared by both.
+The desktop loop reaches Quartz, ApplicationServices, AppleScript, and Vision OCR only through this
+module. windows.py and linux.py provide the same functions; platform_adapter.py picks one. The
+bounded tree walk lives in ax_walk.py, shared by all three.
 
 `ax_press`, `ax_focus`, and `ax_set_value` act on an element directly, so a press lands on the control
 the app declared, whatever pixel sits at its center. Each is best effort: the element may be dead,

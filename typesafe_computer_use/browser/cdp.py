@@ -1,13 +1,11 @@
 """Minimal Chrome DevTools Protocol client.
 
-This is the *only* module in the browser backend that talks to the browser.
-Everything above it deals in plain dicts, so the backend can be swapped the way
-`macos.py` is swapped for a Linux port in the original.
+This is the only module in the browser backend that talks to the browser. Everything above it
+sends CDP calls through a `Session` and reads plain dicts back.
 
-Why CDP instead of pixels: the DOM already knows the text, the role, the label
-and the click point. Reading it is an exact answer in single-digit milliseconds.
-OCR is a lossy guess that costs hundreds of milliseconds and needs Screen
-Recording permission.
+Why CDP instead of pixels: the DOM already knows the text, the role, the label and the click
+point. Reading it is an exact answer in single-digit milliseconds. OCR is a lossy guess that costs
+hundreds of milliseconds and needs Screen Recording permission.
 """
 
 from __future__ import annotations
@@ -33,8 +31,6 @@ CHROME_CANDIDATES = (
     "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 )
-
-DEFAULT_PROFILE = ""
 
 
 class CDPError(RuntimeError):
@@ -75,9 +71,8 @@ def _get_json(url: str, timeout: float = 5.0) -> Any:
 
 
 class Chrome:
-    """A dedicated Chrome instance. Never touches the user's own profile.
-
-    Each instance gets a fresh profile unless one is passed. A shared directory keeps a
+    """A dedicated Chrome instance, on a fresh profile unless one is passed, so by default it never
+    touches the user's own. A shared directory keeps a
     SingletonLock after the first Chrome is killed, and the next launch then refuses to start,
     which is how a benchmark run silently produces no numbers.
     """

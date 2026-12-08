@@ -59,9 +59,6 @@ def eyes(of: ConfiguredWriter) -> Eyes:
     return of.client
 
 
-# ------------------------------------------------------------------ the walk
-
-
 def tree(*children):
     return {"role": "AXApplication", "label": "", "frame": (0.0, 0.0, 0.0, 0.0), "press": False, "children": list(children)}
 
@@ -104,9 +101,6 @@ def test_an_icon_image_inside_an_unlabelled_button_is_one_control():
     assert [n.role for n in walk(root, nameless=True)[0]] == ["AXButton"]
 
 
-# ------------------------------------------------------------------ the crop
-
-
 def test_the_crop_holds_the_controls_and_stays_big_enough_to_read(screen):
     left, top, right, bottom = labels.bounds(screen, [icon(8.0, 41.0), icon(54.0, 41.0)])
     assert left < 16 and top < 82 and right > 140 and bottom > 114
@@ -120,9 +114,6 @@ def test_controls_scattered_over_the_screen_are_sent_whole(screen):
 def test_each_control_is_boxed_in_red_on_the_image_that_is_sent(screen):
     drawn = labels.draw(screen, [icon(8.0, 41.0), icon(54.0, 41.0)])
     assert any(r > 200 and g < 80 and b < 80 for _, (r, g, b) in drawn.getcolors(maxcolors=1 << 20) or [])
-
-
-# ------------------------------------------------------------------ what the writer may say
 
 
 def names(reply: object, boxes: int = 2) -> dict[int, str]:
@@ -166,9 +157,6 @@ def test_a_reply_of_the_wrong_shape_names_nothing(reply):
     assert names(reply) == {}
 
 
-# ------------------------------------------------------------------ once per layout
-
-
 def test_a_named_control_comes_back_carrying_its_name():
     w = writer({"names": [{"box": 0, "name": "settings"}]})
     named = IconNames().name(w, page(), [icon(8.0, 41.0), icon(54.0, 41.0)])
@@ -205,9 +193,6 @@ def test_one_request_names_at_most_so_many_boxes():
     assert len(eyes(w).packet()["boxes"]) == labels.MAX_ICONS
 
 
-# ------------------------------------------------------------------ in perception
-
-
 def walked(monkeypatch, nodes: list[AxNode], blocks: list[Item] | None = None) -> list[dict]:
     calls: list[dict] = []
 
@@ -235,6 +220,7 @@ def test_without_a_namer_no_unlabelled_control_is_even_looked_for(monkeypatch):
 
 
 def test_a_control_ocr_read_a_word_on_is_not_sent_but_one_with_only_a_symbol_is(monkeypatch):
+    """Once named, the second control takes the star OCR read on it as its icon, so the star is no item."""
     sent: list[list[AxNode]] = []
     blocks = [Item(0, "Save", 0.9, 200, 41, 230, 57), Item(1, "☆", 0.9, 8, 41, 24, 57)]
     walked(monkeypatch, [icon(200.0, 41.0, w=30.0), icon(8.0, 41.0)], blocks)
@@ -245,10 +231,7 @@ def test_a_control_ocr_read_a_word_on_is_not_sent_but_one_with_only_a_symbol_is(
 
     items = perception.perceive(page(), 255, "bookmark this", namer=namer)
     assert [n.x for n in sent[0]] == [8.0]
-    assert sorted(it.text for it in items) == ["Save", "bookmark"]  # the star went with the control it is the icon of
-
-
-# ------------------------------------------------------------------ in the run
+    assert sorted(it.text for it in items) == ["Save", "bookmark"]
 
 
 def test_naming_is_on_only_when_the_host_asks_and_the_writer_reads_images():

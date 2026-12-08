@@ -1,4 +1,4 @@
-"""OSWorld's Ubuntu accessibility tree, read offline from a hand-written fixture in its format."""
+"""OSWorld's Ubuntu accessibility tree, read offline from hand-written and captured fixtures in its format."""
 
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -19,7 +19,7 @@ def tree():
 
 
 def with_focus_on(tree, tag):
-    """The fixture with the focus moved from the address bar to the first `tag`."""
+    """The tree with the focus moved to its first `tag`."""
     focused = f"{{{a11y.NS_STATE}}}focused"
     for element in tree.iter():
         element.attrib.pop(focused, None)
@@ -141,8 +141,6 @@ def test_the_walk_of_an_empty_app_is_empty():
     assert a11y.walk(app, *DISPLAY) == ([], [], False)
 
 
-# ----- a real tree, captured from OSWorld's VM -------------------------------------------------
-
 CAPTURED = Path(__file__).parent / "fixtures" / "osworld" / "ubuntu-chrome-captured.xml"
 
 
@@ -168,8 +166,8 @@ def test_the_captured_focus_is_the_new_tab_page_not_a_text_field(captured):
 
 def test_the_captured_address_bar_is_chromes_omnibox_and_empty_on_a_new_tab(captured):
     (omnibox,) = [e for e in captured.iter("entry") if a11y.name(e) == a11y.ADDRESS_BAR]
-    assert a11y.placeholder(omnibox) == "Search Google or type a URL"  # Chromium's attribute is `placeholder`
-    assert a11y.browser_url(captured) is None  # the New Tab page shows no URL
+    assert a11y.placeholder(omnibox) == "Search Google or type a URL"
+    assert a11y.browser_url(captured) is None
     omnibox.text = "bing.com"
     assert a11y.browser_url(captured, "Google Chrome") == "bing.com"
 
@@ -182,22 +180,23 @@ def test_the_captured_omnibox_reads_as_a_text_field_with_its_placeholder_when_fo
 
 
 def test_the_captured_walk_goes_through_chromes_nested_panels(captured):
-    """AT-SPI nests nameless panels of one frame; the walk once stopped at the first repeat."""
+    """AT-SPI nests nameless panels of one frame; the walk once stopped at the first repeat. Chrome lists
+    the Restore pages? bubble inside the browser window and beside it, and the walk keeps no control twice."""
     found, offscreen, capped = a11y.walk(a11y.active_app(captured), *DISPLAY)
     labels = [(n.role, n.label) for n in found]
     for control in [
         ("AXButton", "Back"),
         ("AXButton", "Reload"),
         ("AXTextField", "Address and search bar"),
-        ("AXButton", "Chrome"),  # the menu that leads to Settings
+        ("AXButton", "Chrome"),
         ("AXTab", "New Tab - Memory usage - 56.2 MB"),
         ("AXComboBox", "Search Google or type a URL"),
         ("AXLink", "Gmail"),
-        ("AXButton", "Restore"),  # the Restore pages? bubble, a second top-level window
-        ("AXCheckBox", "Customise Chrome"),  # a toggle button
+        ("AXButton", "Restore"),
+        ("AXCheckBox", "Customise Chrome"),
     ]:
         assert control in labels
-    assert len(labels) == len(set((n.role, n.label, n.x, n.y) for n in found))  # no control twice
+    assert len(labels) == len(set((n.role, n.label, n.x, n.y) for n in found))
     chrome = next(n for n in found if n.label == "Chrome")
     assert (chrome.x, chrome.y, chrome.w, chrome.h) == (1881.0, 73.0, 39.0, 34.0)
     assert all(n.ref is None and not n.pressable for n in found)
@@ -225,7 +224,7 @@ def test_the_captured_settings_page_has_its_url_and_focus(settings):
 
 
 def test_the_settings_sidebar_entries_are_controls_each_with_its_own_frame(settings):
-    """They are `menu-item`s whose one action is `select`, no control role on a Mac."""
+    """They are `menu-item`s that offer `select` and `showContextMenu`, which a Mac walk would not count as controls."""
     found = {n.label: n for n in a11y.walk(a11y.active_app(settings), *DISPLAY)[0]}
     for entry in ("Appearance", "Search engine", "Default browser", "On start-up"):
         assert found[entry].role == "AXMenuItem"

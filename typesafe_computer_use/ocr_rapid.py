@@ -1,10 +1,8 @@
 """RapidOCR on ONNX Runtime: OCR that runs anywhere, for machines without macOS Vision.
 
 It needs the `rapidocr` extra (`uv sync --extra rapidocr`). The OSWorld benchmark runs on Linux,
-so it reads the VM's screen with this backend (`--ocr rapidocr`). `recognize_text` returns what
-`Desktop.recognize_text` returns: text, confidence, and a box in the image's own pixels, top to
-bottom and left to right. The engine loads its models once, on the first call, since that load is
-the slow part; importing this module loads nothing.
+so it reads the VM's screen with this backend (`--ocr rapidocr`). The engine loads its models once,
+on the first call, since that load is the slow part; importing this module loads nothing.
 
 Each box is shrunk to the ink inside it. RapidOCR's detector pads every line by about half its
 height, while macOS Vision's boxes hug the glyphs, and jev's geometry (which lines join into a
@@ -98,7 +96,8 @@ def hug_ink(gray: Image.Image, box: Box) -> Box:
 
 
 def recognize_text(image: Image.Image) -> list[OcrLine]:
-    """RapidOCR lines as text, confidence, and a box around their ink in the image's own pixels."""
+    """What `Desktop.recognize_text` returns: each line's text, confidence, and a box around its ink
+    in the image's own pixels, in reading order."""
     rgb = image.convert("RGB")
     gray = rgb.convert("L")
     return reading_order([(text, score, hug_ink(gray, box)) for text, score, box in lines_of(_engine()(rgb))])

@@ -73,12 +73,13 @@ def ax_item(index, text, x1, y1, x2, y2, role="button"):
 
 
 def test_merge_folds_an_overlapping_control_onto_the_ocr_block_that_names_it():
+    """The merged item takes the longer of the two labels and the OCR block's box."""
     block = ocr_item(0, "Register Now", 100, 100, 300, 130)
     control = ax_item(0, "Register Now for Disrupt", 110, 102, 290, 128, role="link")
     (merged,) = merge_sources([block], [control])
     assert merged.source == "ax+ocr" and merged.role == "link"
-    assert merged.text == "Register Now for Disrupt"  # the longer of the two labels
-    assert (merged.x1, merged.y1, merged.x2, merged.y2) == (100.0, 100.0, 300.0, 130.0)  # the OCR box
+    assert merged.text == "Register Now for Disrupt"
+    assert (merged.x1, merged.y1, merged.x2, merged.y2) == (100.0, 100.0, 300.0, 130.0)
 
 
 def test_merge_matches_on_shared_words_not_only_containment():
@@ -113,12 +114,14 @@ def test_merge_lets_a_button_or_link_stand_for_the_symbol_read_off_its_icon():
 
 
 def test_merge_keeps_a_symbol_on_a_tab_or_a_row_and_any_read_with_a_letter_or_digit():
+    """A tab's close box and a row's "+" are targets of their own, "C" on Reload and "25" in a field
+    are text, and the star sits on no control, so every block stays."""
     blocks = [
-        ocr_item(0, "\u00d7", 300, 40, 310, 50),  # a tab's close box: a target of its own
-        ocr_item(1, "+", 100, 240, 110, 250),  # on a row, which holds more than one target
-        ocr_item(2, "C", 164, 84, 170, 96),  # a letter is text, even when it is an icon misread
-        ocr_item(3, "25", 1300, 500, 1320, 520),  # the value a field shows
-        ocr_item(4, "☆", 900, 900, 910, 910),  # on no control at all
+        ocr_item(0, "\u00d7", 300, 40, 310, 50),
+        ocr_item(1, "+", 100, 240, 110, 250),
+        ocr_item(2, "C", 164, 84, 170, 96),
+        ocr_item(3, "25", 1300, 500, 1320, 520),
+        ocr_item(4, "☆", 900, 900, 910, 910),
     ]
     controls = [
         ax_item(0, "Settings", 130, 30, 320, 60, role="tab"),
@@ -151,8 +154,6 @@ def test_order_items_renumbers_rows_then_columns():
     items = [ocr_item(7, "right", 800, 100, 900, 130), ocr_item(2, "left", 100, 105, 200, 135)]
     assert [(it.index, it.text) for it in order_items(items)] == [(0, "left"), (1, "right")]
 
-
-# ----- a control the capture does not show ---------------------------------------------------
 
 FIXTURES = Path(__file__).parent / "fixtures" / "osworld"
 
@@ -223,19 +224,16 @@ def test_perceive_says_which_items_are_under_a_popup_by_their_final_index(monkey
     monkeypatch.setattr(perception, "ocr", lambda *args: [])
     screen = Screen(image=busy_page((400, 200)), scale=1.0, app="Google Chrome", field=None, url=None, pid=7)
     items = perception.perceive(screen, 255, "goal")
-    assert [it.text for it in items] == ["Title", "Organise"]  # renumbered in reading order
+    assert [it.text for it in items] == ["Title", "Organise"]
     assert screen.covered == {1: bubble}
 
 
-# ----- the focused field's own text ----------------------------------------------------------
-
-# chrome/030eeff7 step 4, just after typing 'Do Not Track' into Chrome's settings search, with the
-# boxes and frames that step recorded. OCR read the box's text, and the magnifier beside it, as one
-# block, and the item question put 0.66 on it.
 SEARCH = Field(role="AXTextField", label="Search settings", placeholder="", value="Do Not Track", x=683, y=167, w=624, h=24)
 
 
 def settings_search(monkeypatch, field: Field | None) -> list[str]:
+    """OSWorld chrome/030eeff7 step 4, just after typing 'Do Not Track' into Chrome's settings search,
+    with the boxes and frames that step recorded: OCR read the field's text and its magnifier as one block."""
     blocks = [
         ocr_item(0, "Settings", 138, 170, 221, 192, conf=1.0),
         ocr_item(1, "O、 Do Not Track", 654, 163, 753, 186, conf=0.91),
@@ -253,7 +251,7 @@ def settings_search(monkeypatch, field: Field | None) -> list[str]:
 
 
 def test_the_text_in_the_focused_field_is_the_field_and_not_an_item_of_its_own(monkeypatch):
-    # '+' goes too, as the icon OCR read off the 'Clear search' button, which stands for it.
+    """The "+" goes too: it is the icon OCR read off the Clear search button, which stands for it."""
     assert sorted(settings_search(monkeypatch, SEARCH)) == ["Clear search", "Restore pages?", "Search settings", "Settings"]
 
 

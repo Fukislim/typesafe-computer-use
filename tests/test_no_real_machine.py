@@ -1,4 +1,4 @@
-"""The guard in conftest.py: a test that forgets to patch the machine fails instead of driving it."""
+"""The guard conftest.py installs: a test that forgets to patch the machine fails instead of driving it."""
 
 import os
 import socket
@@ -33,7 +33,7 @@ from typesafe_computer_use.browser.cdp import Chrome, Session
     ],
 )
 def test_an_unpatched_call_refuses_instead_of_reaching_the_machine(touch):
-    # Off macOS the stand-in Quartz refuses first, before the guard is reached.
+    """Off macOS a stand-in module may refuse before the guard is reached."""
     with pytest.raises(RuntimeError, match=r"real machine|unavailable on this OS"):
         touch()
 
@@ -65,7 +65,7 @@ def test_the_pointer_reads_as_mid_screen_so_no_test_aborts_by_chance():
     ],
 )
 def test_an_unpatched_windows_call_refuses_instead_of_reaching_the_machine(touch):
-    # Off Windows a stand-in module may refuse first, before the guard is reached.
+    """Off Windows a stand-in module may refuse before the guard is reached."""
     with pytest.raises(RuntimeError, match=r"real machine|unavailable on this OS"):
         touch()
 
@@ -89,7 +89,6 @@ def test_the_windows_pointer_reads_as_mid_screen_too():
     windows.check_abort()
 
 
-# ------------------------------------------------------------- the browser backend
 @pytest.mark.parametrize(
     "touch",
     [

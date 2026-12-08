@@ -25,7 +25,7 @@ SCHEMA = 1
 def rows(root: Path, model: str, tasks: list[str], settings: dict) -> list[dict]:
     """A row per task, from its result folder under `root`; a task with no folder still gets one, scoreless.
 
-    The fields mean what they mean on `results.TaskResult` and `results.JevRun`."""
+    The fields mean what they mean on `results.TaskResult` and `results.Jev`."""
     found = {(r.domain, r.task_id): r for r in results.read(root) if r.model == model}
     out = []
     for task in tasks:

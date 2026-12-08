@@ -1,5 +1,5 @@
 """jev behind OSWorld's agent interface, offline: the real `runner.run` on a worker thread, a scripted
-classifier, fake OCR, and the hand-written Ubuntu tree as the observation.
+classifier, fake OCR, and the hand-written Ubuntu tree, or a captured one, as the observation.
 
 Every wait on the worker is bounded (`STEP_SECONDS`), and the `jev` fixture resets every agent it
 made, so no test leaves a worker behind or the adapter swapped.
@@ -33,7 +33,7 @@ RESTORE_BUBBLE = Path(__file__).parent / "fixtures" / "osworld" / "ubuntu-chrome
 DISPLAY = (1920, 1080)
 GOAL = "open Gmail"
 STEP_SECONDS = 10.0
-CLICK_GMAIL = "pyautogui.click(1660, 146)"  # the center of the Gmail link's frame, (1640, 134, 40, 24)
+CLICK_GMAIL = "pyautogui.click(1660, 146)"
 CLEAR = "pyautogui.hotkey('ctrl', 'a'); pyautogui.press('delete')"
 
 
@@ -44,7 +44,7 @@ def typed(text: str) -> str:
 
 def png(size: tuple[int, int] = DISPLAY) -> bytes:
     out = BytesIO()
-    busy_page(size).save(out, format="PNG")  # drawn under every control, so the tree's controls all count
+    busy_page(size).save(out, format="PNG")
     return out.getvalue()
 
 
@@ -95,9 +95,6 @@ def finish(agent: JevAgent) -> None:
     """Wait for the worker to exit once it has handed over its last list."""
     agent.worker.join(STEP_SECONDS)
     assert not agent.worker.is_alive()
-
-
-# ----- predict: what jev's loop becomes, step by step ----------------------------------------
 
 
 def test_a_click_decision_becomes_one_pyautogui_click(jev, tmp_path):
@@ -157,13 +154,13 @@ def test_a_missing_tree_saves_nothing_but_still_counts(tmp_path):
 
 
 def test_typing_is_one_action_and_its_check_reads_the_step_after_it(jev, tmp_path):
+    """The check after typing reads the second observation, and so does the next step's capture."""
     agent = jev(scripted(("type_text", None)), writer=FakeWriter(text="hello world"))
 
     response, actions = agent.predict(GOAL, obs())
     assert actions == [typed("hello world")], "emptying the field and typing are one OSWorld step"
     assert response == "type_text (0.90)"
 
-    # The check after typing reads this observation, and so does the next step's capture.
     response, actions = agent.predict(GOAL, obs(with_address("hello world")))
     assert actions == ["DONE"]
     assert response.startswith("jev ended: done")
@@ -271,9 +268,6 @@ def test_with_no_tree_ocr_alone_carries_the_decision(jev, tmp_path):
     assert [it["text"] for it in first["items"]] == ["Sign in"]
 
 
-# ----- the tree jev fetches itself -------------------------------------------------------------
-
-
 class VM:
     """OSWorld's controller of a VM whose tree is `xml`: the light walk prints it, unless `broken`."""
 
@@ -376,18 +370,17 @@ def test_a_check_run_is_labelled_as_one_and_records_what_it_found(jev, tmp_path,
     assert osworld["tree_check"]["compared"] == osworld["tree_check"]["matched"] == 1
 
 
-# ----- the step budget and reset --------------------------------------------------------------
-
-
 @pytest.mark.parametrize(
     ("writer", "outcome"),
     [
-        (None, "step limit"),  # jev's own budget, the same number, ends the loop first
-        (FakeWriter(), "aborted (OSWorld step limit)"),  # the answer's capture would need one more step
+        (None, "step limit"),
+        (FakeWriter(), "aborted (OSWorld step limit)"),
     ],
     ids=["no-writer", "writer"],
 )
 def test_the_step_budget_hands_out_max_steps_lists_and_ends_in_done(jev, tmp_path, writer, outcome):
+    """Without a writer, jev's own budget of the same number ends the loop first. With one, the
+    answer's capture would need one more step, so OSWorld's limit ends it."""
     agent = jev(always("click_item", "Gmail"), max_steps=2, writer=writer)
 
     assert agent.predict(GOAL, obs()) == ("click_item 'Gmail' (0.90)", [CLICK_GMAIL])
@@ -417,9 +410,6 @@ def test_reset_stops_a_waiting_worker_and_the_next_task_starts_clean(jev, tmp_pa
     assert agent.predict("the next task", obs())[1] == [CLICK_GMAIL]
     assert agent.worker is not worker
     assert (tmp_path / "task-2" / "jev" / "run.log").exists()
-
-
-# ----- construction and OCR backends ----------------------------------------------------------
 
 
 def test_jev_agent_needs_a_known_ocr_backend_before_any_run(tmp_path):
@@ -466,9 +456,6 @@ def test_describe_names_the_target_of_each_kind_of_decision():
     )
     assert describe(Decision(answer("use_browser"), None, answer("google")), state) == "use_browser google (0.80)"
     assert describe(Decision(answer("go_back", 0.7), None, answer("none")), state) == "go_back (0.70)"
-
-
-# ----- the adapter on its own -----------------------------------------------------------------
 
 
 def over(observation: dict, handed: list | None = None, then: dict | None = None) -> OSWorldDesktop:
@@ -546,7 +533,7 @@ def test_the_vm_offers_no_app_window_or_menu_command():
     assert desktop.installed_apps() == [] and desktop.app_windows(APP_PID) == [] and desktop.menu_items(APP_PID) == []
 
 
-PREFIX = "import pyautogui; import time; import platform; "  # how OSWorld's prefix starts every action
+OSWORLD_ACTION_PREFIX = "import pyautogui; import time; import platform; "
 
 
 def in_fake_vm(code: str, window: bool) -> list[tuple]:
@@ -568,7 +555,7 @@ def in_fake_vm(code: str, window: bool) -> list[tuple]:
             Popen=lambda args, **kwargs: calls.append(("Popen", args, kwargs)),
         ),
     }
-    exec(PREFIX + code, {"__builtins__": {"__import__": lambda name, *rest: modules[name]}})
+    exec(OSWORLD_ACTION_PREFIX + code, {"__builtins__": {"__import__": lambda name, *rest: modules[name]}})
     return calls
 
 
@@ -583,7 +570,7 @@ def test_text_goes_in_only_as_a_string_literal():
 
     allowed = {"pyautogui.write", "pyautogui.press", "pyautogui.hotkey", "subprocess.run", "subprocess.Popen", "time.sleep"}
     (code,) = desktop.actions
-    calls = [node for node in ast.walk(ast.parse(PREFIX + code)) if isinstance(node, ast.Call)]
+    calls = [node for node in ast.walk(ast.parse(OSWORLD_ACTION_PREFIX + code)) if isinstance(node, ast.Call)]
     assert {ast.unparse(call.func) for call in calls} <= allowed
     written = [call.args[0].value for call in calls if ast.unparse(call.func) == "pyautogui.write"]
     assert written == [hostile, hostile]
@@ -618,6 +605,9 @@ def test_activate_raises_the_browser_or_starts_it_and_no_other_app():
 
 
 def test_the_other_inputs_and_waits():
+    """A wait with no input before it is a `WAIT` action of its own, and the input after it starts a
+    new action. A pause between two inputs goes into their code, so they stay one action. A scroll
+    lands over the active window's center."""
     desktop = over(obs())
     desktop.sleep_watching(3.0)
     desktop.click_at((12.4, 99.6))
@@ -628,23 +618,22 @@ def test_the_other_inputs_and_waits():
     desktop.press("return")
 
     assert desktop.actions == [
-        "WAIT",  # with no input before it, an action of its own: OSWorld knows it only that way
+        "WAIT",
         "\n".join(
             [
-                "pyautogui.click(12, 100)",  # input after a wait is not folded into it
+                "pyautogui.click(12, 100)",
                 CLEAR,
-                "pyautogui.scroll(-10, x=995, y=554)",  # over the active window's center
-                "time.sleep(0.5)",  # a pause between two inputs is in their code, so they stay one action
+                "pyautogui.scroll(-10, x=995, y=554)",
+                "time.sleep(0.5)",
                 "pyautogui.press('enter')",
             ]
         ),
     ]
-    ast.parse(PREFIX + desktop.actions[1])
+    ast.parse(OSWORLD_ACTION_PREFIX + desktop.actions[1])
 
 
 def test_input_after_the_browsers_code_runs_whichever_way_it_branched():
-    """The browser's code ends in an `else:` block, so what follows it in the step starts a line of
-    its own rather than joining the block's last line."""
+    """The browser's code ends in an `else:` block, so what follows it in the step starts on a line of its own."""
     desktop = over(obs())
     desktop.activate("Google Chrome")
     desktop.press("escape")

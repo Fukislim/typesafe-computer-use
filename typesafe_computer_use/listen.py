@@ -21,8 +21,8 @@ DEFAULT_STEPS = 20
 
 
 class Listener:
-    """Idle until the key goes down, recording while it is held, then running the goal; the key
-    pressed during a run stops it. `hear` returns what was said while `released` was not set."""
+    """Idle until the key goes down, recording while it is held, then running the goal. `hear`
+    returns what was said until `released` is set."""
 
     def __init__(
         self,

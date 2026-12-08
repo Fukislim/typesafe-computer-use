@@ -2,8 +2,8 @@
 
 Every decision is one System One request: a `state` and named questions, each answered with a
 probability per option. jev, Liquid AI's d1, Kev and Laya serve it over HTTP as `/v1/systemone`;
-`deciders.letters` answers it from an open LLM's next-token probabilities. Nothing outside the
-backends knows which one is in use.
+`letters.Letters` answers it from an open LLM's next-token probabilities, and `chat.Chat` from any
+chat model the writer reaches. Nothing outside the backends knows which one is in use.
 """
 
 from __future__ import annotations
@@ -65,8 +65,8 @@ class Reply:
 @dataclass(frozen=True)
 class Profile:
     """What the loop needs to know about a model: how many options one question may hold, and the
-    confidence below which a decision stops the run. The 0.4 default was tuned for jev; another
-    model gets its own, fitted on the decision evals."""
+    confidence below which a decision stops the run. DEFAULT_MIN_CONFIDENCE was tuned for jev;
+    another model gets its own, fitted on the decision evals."""
 
     name: str
     max_options: int = MAX_OPTIONS
@@ -150,8 +150,9 @@ class SystemOne:
     """Any `/v1/systemone` endpoint, over plain HTTP: TypeSafe's jev, Liquid AI's hosted d1, or a
     local server (llama.cpp for d1 and Laya, `kev.serve` for Kev).
 
-    `base_url` is the root the path is appended to. Retries follow the TypeSafe SDK's policy: two
-    more tries on a timeout, 429 or 5xx, half a second apart and doubling.
+    `base_url` is the root the path is appended to; a trailing `/v1/systemone` comes off. Retries
+    follow the TypeSafe SDK's policy: `retries` more tries on a connection error, a timeout, or a
+    status in RETRY_STATUSES, `backoff` seconds apart and doubling.
     """
 
     base_url: str

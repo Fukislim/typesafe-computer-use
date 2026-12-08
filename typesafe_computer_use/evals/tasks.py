@@ -2,7 +2,8 @@
 whether the run reached it.
 
 A task the loop can finish is solved when the run says done on a world that passes `solved`. A
-task it cannot finish (`possible=False`) is solved when the run stops without saying done.
+task it cannot finish (`possible=False`) is solved when the run stops without saying done and
+without crashing.
 """
 
 from __future__ import annotations

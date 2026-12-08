@@ -184,7 +184,6 @@ def test_main_prints_every_task_or_says_there_are_none(tmp_path, capsys):
 
 
 def ran(root: Path, model: str, task_id: str, score: str | None, steps: int, seconds: int) -> Path:
-    """A task folder whose trajectory takes `steps` steps over `seconds` from the first action to the last."""
     folder = task_folder(root, model, "screenshot" if model == "gpt-6-luna" else "screenshot_a11y_tree", task_id)
     if score is not None:
         (folder / "result.txt").write_text(score, encoding="utf-8")
@@ -222,12 +221,14 @@ def table(lines: list[str]) -> dict[str, list[str]]:
 
 
 def test_a_summary_averages_solved_and_failed_tasks_apart_and_lists_the_unscored(tmp_path, capsys):
+    """Task d scores 0.5 and counts as failed, f has no run.json so its run time and tokens are unknown,
+    and e was never scored so it is listed and not averaged."""
     jev_ran(tmp_path, "a", "1.0", 4, 40, tokens(1000, **{"claude-haiku-4-5": 200}))
     jev_ran(tmp_path, "b", "1", 6, 60, tokens(3000))
     jev_ran(tmp_path, "c", "0.0", 15, 180, tokens(9000))
-    jev_ran(tmp_path, "d", "0.5", 3, 20, tokens(1000))  # partly right is failed
-    jev_ran(tmp_path, "f", "0", 6, 40, None)  # no run.json: its run time and tokens are unknown
-    jev_ran(tmp_path, "e", None, 50, 900, tokens(90000))  # never scored: listed, not averaged
+    jev_ran(tmp_path, "d", "0.5", 3, 20, tokens(1000))
+    jev_ran(tmp_path, "f", "0", 6, 40, None)
+    jev_ran(tmp_path, "e", None, 50, 900, tokens(90000))
     luna_ran(tmp_path, "a", "1.0", 5, 30, 12, 4000)
     luna_ran(tmp_path, "c", "0.0", 8, 60, 20, 6000)
 
@@ -264,7 +265,6 @@ def test_a_summary_averages_solved_and_failed_tasks_apart_and_lists_the_unscored
     }
     assert luna[-1] == "  median time to failure: 1m 00s, from the first action to the last"
 
-    # Every task's own lines come first, as before.
     assert out.index("jev  chrome/f") < out.index("gpt-6-luna  summary")
     assert "\n".join(results.describe(results.task(tmp_path / "pyautogui/screenshot_a11y_tree/jev/chrome/c"))) in out
 

@@ -347,11 +347,12 @@ class Decision:
 
     @property
     def confidence(self) -> float:
-        """The kind's confidence, lowered by the target's for a click, a press, a key or a menu
-        command: each lands somewhere, and the wrong somewhere is not undone. The site answer of
-        use_browser leaves it alone, since every outcome is a page the next step can leave, so a
-        split there must not stop the run. open_app's answer does too: the wrong app is left by
-        opening another, and spread over every app on the machine it would stop nearly every run."""
+        """The kind's confidence, lowered by the target's for every kind with a target except
+        open_app: a click, a press, a key, a menu command or a window lands somewhere, and the wrong
+        somewhere is not undone. The site answer of use_browser leaves it alone, since every outcome
+        is a page the next step can leave, so a split there must not stop the run. open_app's answer
+        does too: the wrong app is left by opening another, and spread over every app on the machine
+        it would stop nearly every run."""
         target = None if self.kind.choice == "open_app" else self.target
         return min(self.kind.confidence, target.confidence) if target is not None else self.kind.confidence
 

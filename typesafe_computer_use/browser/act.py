@@ -1,8 +1,8 @@
-"""Execute a decision through CDP. Each handler returns a history line.
+"""Execute a decision through CDP. Each action handler returns a history line.
 
-Every action is a real input event (`Input.dispatchMouseEvent` /
-`Input.insertText`), not a JS `.click()`, so frameworks that listen for genuine
-pointer events behave exactly as they would for a human.
+Clicks, keys, scrolls and typing are real input events (`Input.dispatchMouseEvent`,
+`Input.dispatchKeyEvent`, `Input.insertText`), so frameworks that listen for genuine pointer
+events behave as they would for a human. Only `navigate` and `go_back` skip them.
 """
 
 from __future__ import annotations
@@ -40,7 +40,8 @@ def is_gone(session: Session, index: int) -> bool:
 
 
 def click(session: Session, index: int, element: Element, page: Page) -> str:
-    """Real mouse press/release at the element's centre."""
+    """A real mouse move, press and release at the element's centre, at most 700 px in from its left
+    edge and clamped to the viewport. An element out of view is scrolled into it first."""
     if not element.in_view:
         session.evaluate(
             f"""(() => {{
@@ -143,7 +144,8 @@ def navigate(session: Session, url: str, *, timeout_ms: int = 15000) -> str:
 
 
 def wait_for_load(session: Session, *, timeout_ms: int = 15000, settle_ms: int = 120) -> float:
-    """Fixed-sleep variant, kept for callers that want deterministic pacing."""
+    """Wait until `document.readyState` is complete or `timeout_ms` passes, then `settle_ms` more;
+    returns the milliseconds spent. The fixed-pacing alternative to `observe_until_changed`."""
     start = time.perf_counter()
     deadline = start + timeout_ms / 1000
     while time.perf_counter() < deadline:
@@ -174,15 +176,12 @@ def observe_until_changed(
     poll_ms: int = 8,
     budget: int = 120,
 ) -> tuple[Page, float, bool]:
-    """Perceive until the page differs from `before`. Returns the post-action page.
+    """Perceive until the page differs from `before` or `timeout_ms` passes. Returns the page, the
+    milliseconds spent, and whether it changed (always True without `before`).
 
-    This replaces the settle sleep entirely. The observation we need for the
-    *next* decision doubles as the wait for *this* action, so waiting costs no
-    extra round trips: in the common case the change lands within ~20-40ms and
-    we detect it on the first or second poll.
-
-    The timeout is deliberately short. A page that has not changed in 300ms is
-    better handled by the loop's own `wait` action than by stalling here.
+    This replaces a settle sleep: the observation the next decision needs doubles as the wait for
+    this action, so waiting costs no extra round trips. The timeout is short on purpose: a page that
+    has not changed by then is better handled by the loop's own `wait` action than by stalling here.
     """
     start = time.perf_counter()
     if before is None:

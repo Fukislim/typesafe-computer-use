@@ -1,17 +1,16 @@
 """Windows adapter: synthetic input, app control, screen capture, OCR, and the focused UI Automation element.
 
 Experimental. This is the only module that touches pywin32, UI Automation, Win32 SendInput, or
-Windows.Media.Ocr; macos.py provides the same functions for macOS, and platform_adapter.py picks one.
-The bounded tree walk itself lives in ax_walk.py, shared by both.
+Windows.Media.Ocr; macos.py and linux.py provide the same functions, and platform_adapter.py picks
+one. The bounded tree walk itself lives in ax_walk.py.
 
-Once the process is per-monitor DPI aware (set below, unless pre-8.1 Windows lacks shcore or the
-host process already set it), Windows has no Retina-style point and pixel split, so a screen point
-here already is a capture pixel. The pure rules (the role names, what counts
+The process makes itself per-monitor DPI aware at import, unless pre-8.1 Windows lacks shcore or
+the host process already set it (see `display_scale`). The pure rules (the role names, what counts
 as pressable, which window belongs to an app, the input events) are plain functions, tested off Windows.
 
 The `ax_*` functions act on an element directly, so a press lands on the control the app declared
 even when another pixel sits at its center. Each is best effort: a dead element or a refusing app
-returns False, and the caller falls back to synthetic input.
+returns False (None from `ax_value`), and the caller falls back to synthetic input.
 """
 
 from __future__ import annotations
@@ -102,7 +101,7 @@ MOUSEEVENTF_WHEEL = 0x0800
 
 def role_for(control_type_name: str) -> str:
     """The AX role a UI Automation control type stands for, or "" for one the walk ignores. Speaking the
-    AX vocabulary lets ax_walk.py and models share one logic with macOS, with no Windows branch."""
+    AX vocabulary lets ax_walk.py and models serve every platform with no Windows branch."""
     return CONTROL_TYPE_TO_ROLE.get(control_type_name, "")
 
 
@@ -488,13 +487,13 @@ def switch_to(key: str, timeout: float = 3.0) -> bool:
 
 
 def installed_apps() -> list[tuple[str, bool]]:
-    """None: switch_app already starts the apps Windows can start and reaches every open window, so
+    """Empty: switch_app already starts the apps Windows can start and reaches every open window, so
     open_app would offer the same moves twice."""
     return []
 
 
 def app_windows(pid: int) -> list[WindowRef]:
-    """None: switch_app already lists every window behind the front one, this app's own among them."""
+    """Empty: switch_app already lists every window behind the front one, this app's own among them."""
     return []
 
 
@@ -504,7 +503,7 @@ def raise_window(ref) -> bool:
 
 
 def menu_items(pid: int) -> list[MenuItem]:
-    """None: UI Automation lists a menu's commands only once it is open on screen."""
+    """Empty: UI Automation lists a menu's commands only once it is open on screen."""
     return []
 
 
@@ -540,8 +539,8 @@ def open_path(path: Path, as_text: bool = False) -> None:
 
 
 def frontmost_window_bounds(pid: int | None = None) -> tuple[float, float, float, float] | None:
-    """The foreground window's bounds as x, y, w, h in screen pixels, or None for a window under
-    MIN_WINDOW_SIDE_PT on a side, which is a palette or a shadow.
+    """The foreground window's bounds as x, y, w, h in screen pixels, or None for a window of
+    MIN_WINDOW_SIDE_PT or less on a side, which is a palette or a shadow.
 
     Pass the pid when the caller already has it, to confirm the foreground window still belongs
     to that process rather than one that grabbed focus since.
@@ -572,7 +571,7 @@ def screenshot() -> Image.Image:
 
 def display_scale(image: Image.Image) -> float:
     """Per-monitor DPI awareness keeps every coordinate in physical pixels, so a screen point
-    already is a capture pixel; unlike macOS, there is no separate points-vs-pixels scale."""
+    already is a capture pixel; unlike macOS, there is no points-vs-pixels scale."""
     return 1.0
 
 
@@ -666,7 +665,7 @@ def ax_focus(ref) -> bool:
 
 
 def ax_set_value(ref, text: str) -> bool:
-    """Write an element's value. A read-only or unwilling element reports an error."""
+    """Write an element's value; False for a read-only or unwilling element."""
     pattern = _pattern(ref, auto.PatternId.ValuePattern)
     try:
         return pattern is not None and bool(pattern.SetValue(text))

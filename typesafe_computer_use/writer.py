@@ -1,4 +1,5 @@
-"""The writer model: the only place free text is generated, when the classifier asks for it and whenever the classifier stops.
+"""The writer model: the only place free text is generated, when the classifier asks for it, to name
+unlabelled icons, and whenever the classifier stops.
 
 Per CONTRIBUTING this holds for the browser backend too: its replies are structured, and a code-side
 guard (`looks_credential`) runs before anything is typed.
@@ -14,7 +15,7 @@ import re
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import Any, Protocol
 from urllib.parse import urlparse
 
 from PIL import Image
@@ -24,9 +25,6 @@ from .dates import now_context
 from .extras import require
 from .models import Guidance, Item, Screen
 from .openai_writer import OpenAIWriter
-
-if TYPE_CHECKING:
-    pass
 
 ANSWER_IMAGE_EDGE = 1568
 PLACEHOLDER_KEY = "not-needed"
@@ -46,7 +44,7 @@ class Writer(Protocol):
 
 
 class WriterError(Exception):
-    """The writer could not be reached, or answered with nothing usable. The step it served is refused."""
+    """The writer could not be reached, or answered with nothing usable."""
 
 
 @dataclass(frozen=True)
@@ -76,8 +74,8 @@ def make_writer(settings: WriterSettings | None = None, api_key: str | None = No
     An endpoint of your own (`settings.base_url`) gets `api_key`, or a placeholder, since one you
     host yourself checks no key. Anthropic's own API needs `api_key`. `claude-code` runs the
     signed-in `claude` command with every tool off and needs no key. Nothing is read from the
-    environment; the command line uses `writer_from_env`. A key for an endpoint of your own goes in
-    both the API key and the auth token header, since proxies differ in which one they read.
+    environment; the command line uses `writer_from_env`. An Anthropic-style endpoint of your own
+    gets the key as both the API key and the auth token, since proxies differ in which one they read.
     """
     settings = settings or WriterSettings()
     key = api_key or PLACEHOLDER_KEY
@@ -98,11 +96,12 @@ def make_writer(settings: WriterSettings | None = None, api_key: str | None = No
 
 
 def writer_from_env(env: Mapping[str, str] | None = None) -> ConfiguredWriter | None:
-    """The command line's writer, from the CLICKER_WRITER_* variables (`env`, or the process's).
+    """The command line's writer, from `env` or the process's environment.
 
     A key only ever goes to the endpoint it belongs to. CLICKER_WRITER_BASE_URL is paired with
-    CLICKER_WRITER_API_KEY, or with a placeholder when that is unset. Otherwise the SDK reads the
-    ANTHROPIC_* key, token, and base URL as it always does.
+    CLICKER_WRITER_API_KEY, or with a placeholder when that is unset. Otherwise the Anthropic
+    client gets the ANTHROPIC_* key, token, and base URL together, and None comes back when neither
+    a key nor a token is set.
     """
     env = os.environ if env is None else env
     settings = WriterSettings.from_env(env)
@@ -332,7 +331,7 @@ def compose_icon_names(writer: Writer, app: str, roles: list[str], image: Image.
     A name is read off screen pixels, so it is as untrusted as any other screen text: only the
     numbers that were drawn come back, each name in one line of printable characters and
     `ICON_NAME_CHARS` at most (two or three words; anything longer is no name for an icon), and a
-    box left empty or named twice keeps only its first name.
+    box named more than once keeps its first non-empty name.
     """
     settings = settings_of(writer)
     entry = {
@@ -482,10 +481,10 @@ def compose_url(writer: Writer, goal: str, history: list[str], guidance: Guidanc
 class Answer:
     """What the writer made of a stop: the words for the user, and how the run goes on when it can.
 
-    At most one of `focus` and `question` is acted on. A focus sends the classifier back to work,
-    a question goes to the user first, and neither means the run is over. `achieved` says whether
-    the screen itself shows the goal reached, in the writer's judgement. `focus` is the next sub-goal
-    for the classifier in terms of the screen, and `question` asks what only the user can say.
+    `achieved` says whether the screen itself shows the goal reached, in the writer's judgement.
+    `focus` is the next sub-goal for the classifier in terms of the screen, and `question` asks what
+    only the user can say. At most one of them is acted on, the question first; with neither, the
+    run is over.
     """
 
     text: str
@@ -549,8 +548,9 @@ def compose_answer(
 ) -> Answer:
     """What to tell the user now that the classifier has stopped, and how the run could go on.
 
-    The classifier can stop on the right page but cannot say what the page says. The writer reads the
-    capture itself as well as its text, since OCR misreads a letter here and there and drops layout.
+    The classifier can stop on the right page but cannot say what the page says. With `vision` on,
+    the writer reads the capture itself as well as its text, since OCR misreads a letter here and
+    there and drops layout.
     `earlier` is the text of the screens before this one, for a goal whose answer was on the way.
     `earlier_stops` are the times the classifier stopped before, each with the focus it was sent
     back with, so a focus that led nowhere is not given twice.

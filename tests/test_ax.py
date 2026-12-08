@@ -211,10 +211,10 @@ def test_row_recovers_its_label_from_a_shallow_static_text():
     assert labels(app(child_text, grandchild_text))[0] == ["Projects", "Downloads"]
 
 
-def test_node_cap_stops_the_walk_and_is_reported():
+def test_node_cap_counts_the_application_element_stops_the_walk_and_is_reported():
     wide = app(*[node("AXButton", f"b{i}", frame=(10.0 * i, 10.0, 8.0, 20.0)) for i in range(20)])
     found, _offscreen, capped = walk(wide, node_cap=5)
-    assert capped is True and len(found) == 4  # the application element itself costs one visit
+    assert capped is True and len(found) == 4
 
 
 def test_time_cap_stops_the_walk_and_is_reported():
@@ -261,14 +261,9 @@ def test_ax_refs_follow_items_through_the_merge_and_the_renumbering(screen, monk
         AxNode(role="AXLink", label="Left", x=50.0, y=52.0, w=60.0, h=20.0, pressable=True, ref=left),
     ]
     monkeypatch.setattr(desktop, "actionable_elements", lambda pid, w, h: (nodes, [], False))
-    monkeypatch.setattr(
-        perception,
-        "ocr",
-        lambda screen, budget, goal, *_: [
-            Item(0, "Left", 0.9, 100.0, 104.0, 220.0, 140.0),  # names the control, so the two merge
-            Item(1, "Unrelated text", 0.9, 100.0, 400.0, 300.0, 430.0),
-        ],
-    )
+    ocr_of_the_left_link = Item(0, "Left", 0.9, 100.0, 104.0, 220.0, 140.0)
+    unrelated = Item(1, "Unrelated text", 0.9, 100.0, 400.0, 300.0, 430.0)
+    monkeypatch.setattr(perception, "ocr", lambda screen, budget, goal, *_: [ocr_of_the_left_link, unrelated])
     live = replace(screen, pid=123, image=busy_page(screen.image.size))
     items = perception.perceive(live, 255, "goal")
     assert [(it.index, it.text, it.source) for it in items] == [
@@ -533,9 +528,6 @@ def test_a_link_still_merges_with_its_own_ocr_text(screen, monkeypatch):
     live = replace(screen, pid=123, image=busy_page(screen.image.size))
     items = perception.perceive(live, 255, "goal")
     assert [(it.text, it.source) for it in items] == [("iMac Pro", "ax+ocr")]
-
-
-# ------------------------------------------------------------------ links to one place
 
 
 def links_to(*pairs):

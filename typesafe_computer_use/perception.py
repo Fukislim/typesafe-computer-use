@@ -53,13 +53,13 @@ def capture(
     timing: dict[str, float] | None = None,
     ahead: OcrCache | None = None,
 ) -> Screen:
-    """Capture the display the frontmost window is on, or load a saved capture for replay (then app/url are taken as given).
+    """Capture the screen through the adapter, or load a saved capture for replay: with `app` given
+    too, nothing else is queried and `app` and `url` are taken as given.
 
-    Each query below is a round trip to the window server, AX, or AppleScript. Pass `timing` to
-    record the seconds each one costs under "screenshot", "app", "window", "field", "url", "menu",
-    "windows", and "apps"; a replay reads none of the last three.
-    Pass `ahead`, the run's OCR cache, to start reading the capture while those queries run (see
-    `OcrCache.read_ahead`).
+    Each query is a round trip to the window server, AX, or AppleScript. `timing` gets the seconds
+    each one costs under its name: "screenshot", "app", "window", "field", "prompt", "url", "menu",
+    "windows", and "apps". Pass `ahead`, the run's OCR cache, to start reading the capture while
+    those queries run (see `OcrCache.read_ahead`).
     """
     replay = image_path is not None and app is not None
     front = None if replay else started(lambda: timed(timing, "app", desktop.frontmost_app_and_pid))
@@ -147,8 +147,9 @@ def perceive(
     final indices rather than a handle on the item itself, which has to stay printable.
     `screen.covered` is a side table the same way: the items under a popup, and which popup.
 
-    Fills `screen.offscreen` too: labelled controls the app exposes but does not show. They are
-    offered on their own, never as items, because nothing on the capture points at them.
+    Fills `screen.offscreen` too: labelled controls the app exposes but does not show, including
+    ones it places on screen where the capture shows nothing (see `drawn`). They are offered on
+    their own, never as items, because nothing on the capture points at them.
 
     A `cache` carries the previous capture's OCR, so only the tiles that changed are read again.
     Pass None to read the whole region every time, which is what a replay and an inspection do.
@@ -204,7 +205,7 @@ def ocr(
     The filter runs over the raw lines every step, including the reused ones, so a cached line is
     treated exactly as a freshly read one. A read the cache made ahead of the step counts as its
     own when it read this screen (see `OcrCache.read_ahead`), and the seconds it took go under
-    "ocr_ahead".
+    `OCR_AHEAD`.
     """
     ahead = cache.take_ahead(screen) if cache is not None else None
     lines, read_pct, rects = (ahead.lines if ahead is not None else None) or ocr_lines(screen, cache)
@@ -329,9 +330,9 @@ def ocr_lines(screen: Screen, cache: OcrCache | None = None) -> tuple[list[Line]
     """Raw OCR lines for this capture in full-capture pixels, the share of it read, and how many crops.
 
     Without a cache this reads each of `ocr_reads` once. With one it reads only the rectangles
-    covering the tiles that changed, one Vision call each, unless too much of the screen moved, in
+    covering the tiles that changed, one OCR call each, unless too much of the screen moved, in
     which case reading everything is cheaper than stitching. A line a re-read rectangle touches is
-    dropped and read again whole, because Vision segments a crop slightly differently from the full
+    dropped and read again whole, because OCR segments a crop slightly differently from the full
     image.
     """
     region = ocr_region(screen)
@@ -463,7 +464,7 @@ def tile_changed(
     peak: float = TILE_PEAK_DIFF,
 ) -> bool:
     """True when the tile's mean absolute pixel difference clears the threshold, or one thumbnail
-    pixel moved past `peak`. A new digit on a display is a handful of pixels out of a 256 px tile:
+    pixel moved past `peak`. A new digit on a display is a handful of pixels out of a tile:
     averaged over the whole tile its mean stays under `threshold`, but the pixels it did move are far
     brighter or darker than the noise `threshold` is tuned for, so a single sharp pixel still counts.
     A tile whose patch cannot be compared counts as changed, so a doubt is always paid for with a
@@ -523,7 +524,7 @@ def reocr_rects(
     limit: int = MAX_REOCR_RECTS,
     tile: float = TILE_PX,
 ) -> list[Box]:
-    """The rectangles to read again, one Vision call each. Empty when nothing changed.
+    """The rectangles to read again, one OCR call each. Empty when nothing changed.
 
     One rectangle per blob of changed tiles, each grown until it cuts no known line, the ones that
     end up touching merged, and the count brought down to `limit` by merging the closest pairs.
@@ -605,7 +606,7 @@ def area_of(box: Box) -> float:
 def grown_for_lines(rect: Box, lines: list[Line], region: Box) -> Box:
     """The rectangle grown until no known line straddles its edge, clamped to the region.
 
-    A crop cuts a line in half, and Vision reads the visible half as its own line, so a rectangle
+    A crop cuts a line in half, and OCR reads the visible half as its own line, so a rectangle
     that ends mid-line would trade a whole headline for a fragment. Reading a larger rectangle is
     the cheaper mistake.
     """
@@ -778,12 +779,13 @@ def merge_with_origins(
     The pairing survives the budget cut and the renumbering, which is the only way back from a
     final item to the accessibility element behind it.
 
-    `clicked` holds the positions of controls without AXPress, which are clicked where they are
-    drawn. Such a control merges only with its own text, never with a line that merely contains
-    its label: the merged item takes the line's box, so the click would aim at the line's centre.
+    `clicked` holds the positions of controls that cannot be pressed through accessibility, which
+    are clicked where they are drawn. Such a control merges only with its own text, never with a
+    line that merely contains its label: the merged item takes the line's box, so the click would
+    aim at the line's centre.
 
     `places` holds where each control goes, when it is a link. Two links to one page are one option,
-    the first, with the text each of them read: offered as two, they split the vote between them.
+    the first: offered as two, they split the vote between them.
     """
     taken: set[int] = set()
     merged: list[tuple[Item, int | None]] = []
@@ -881,7 +883,7 @@ def to_items(lines: list[Line], budget: int) -> list[Item]:
 
 
 def order_items(items: list[Item]) -> list[Item]:
-    """Number items in reading order: rows by the median item height, then left to right."""
+    """Number items in reading order (see `reading_order`)."""
     return [replace(items[j], index=i) for i, j in enumerate(reading_order(items))]
 
 

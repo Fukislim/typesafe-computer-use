@@ -1,13 +1,9 @@
-"""Perception from the DOM instead of from pixels.
+"""Perception from the DOM instead of from pixels: one Runtime.evaluate returns the element list,
+already in reading order.
 
-Replaces: screencapture -> Apple Vision OCR -> merge blocks -> reading order.
-With:      one Runtime.evaluate that returns the element list already ordered.
-
-The trade is explicit. OCR sees anything painted, including canvases and text
-baked into images. The DOM sees only real elements — but it sees them *exactly*:
-correct text, correct role, correct label, and a click point in viewport
-coordinates, which is what CDP Input wants. The original had to convert Retina
-capture pixels back into screen points.
+OCR sees anything painted, including canvases and text baked into images. The DOM sees only real
+elements, but exactly: their text, role and label, and a click point in viewport coordinates,
+which is what CDP Input takes.
 
 Each collected element is stamped with `data-tscu="<index>"` so later steps have
 a stable handle to click, focus and scroll. Stamps from the previous snapshot are
@@ -20,7 +16,7 @@ only value used is a button input's, which is the button's own label. Fields
 that ask for a credential are marked `secret`, and nothing is typed into them.
 
 The same script collects the page's visible text, the prices, dates and error
-messages that are not controls, as `page_text` blocks kept apart from the element
+messages that are not controls, as `Page.text` blocks kept apart from the element
 list, so a block is never a click target. The rule above holds there too: text in
 a text control or an editable region, such as an unsent `contenteditable` draft,
 is not collected.
@@ -256,8 +252,8 @@ def _evaluate_settled(session: Any, tries: int = 5) -> dict:
 
 
 def perceive(session: Any, *, budget: int = 120, text_budget: int = 120) -> Page:
-    """One CDP round trip -> an ordered, labelled element list, plus the page's visible
-    text as evidence blocks. No pixels."""
+    """The page in one CDP round trip, retried while a navigation replaces the document. `budget`
+    and `text_budget` cap the elements and text blocks kept."""
     start = time.perf_counter()
     data = _evaluate_settled(session)
     elapsed = (time.perf_counter() - start) * 1000

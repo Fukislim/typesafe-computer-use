@@ -8,8 +8,9 @@ in `src/accessibility.py` of xlang-ai/osworld-server at a3cc3f0c64e463f020d1a447
 the `desktop_env/server` submodule of xlang-ai/OSWorld-V2 at 3d778a3c9a34a079316f70df023b166700445792.
 
 The tree is often missing: `obs["accessibility_tree"]` is None when the VM's fetch timed out, and
-Chrome's tree can be shallow. So every helper takes None and returns its "nothing known" value,
-never raising. Nothing here reaches a platform adapter, so it imports on any OS.
+Chrome's tree can be shallow. So every reader that may be handed a missing tree or element takes
+None and returns its "nothing known" value, never raising. Nothing here reaches a platform
+adapter, so it imports on any OS.
 """
 
 from __future__ import annotations

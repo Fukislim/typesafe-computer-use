@@ -40,7 +40,7 @@ ROLE_WORDS = {
 
 
 class Abort(Exception):
-    """Raised when the user triggers an escape hatch."""
+    """Stops a run early: the corner escape hatch, the host, a time or step limit, or an expired policy."""
 
 
 class Missed(Exception):
@@ -61,8 +61,8 @@ class Guidance:
 
     The goal is one sentence and never changes. `focus` is the sub-goal the writer sent the
     classifier back to work on the last time the classifier stopped, and `exchanges` are the
-    questions the user answered on the way. Every model call reads both, so the classifier
-    steers by them and the writer types by them.
+    questions the user answered on the way. The classifier's requests and most of the writer's
+    carry both, so the classifier steers by them and the writer types by them.
     """
 
     focus: str | None = None
@@ -111,12 +111,12 @@ def signature(screen: Screen, items: list[Item]) -> Signature:
 def same_screen(a: Signature, b: Signature) -> bool:
     """Whether two captures show the same screen, allowing for a clock, a ticker, or an OCR slip.
 
-    One line may differ, and only when it is one in ten or less. On a dense page a two-line modal
-    is a change; on a five-line page any change is one. Measured as lines that appeared or
-    vanished, whichever is more, so a page that gained a section counts as changed and one that
-    lost a line under the bar counts as the same. A line changed in place is a change too, unless
-    it changed the way noise does: a calculator display that gains a digit is real, but a clock or
-    a ticker is not, however many other lines sit around it.
+    At most MAX_DIFFERING_LINES lines may differ, and at most one per LINES_PER_DIFFERENCE lines.
+    On a dense page a two-line modal is a change; on a five-line page any change is one, noise
+    included. Measured as lines that appeared or vanished, whichever is more, so a page that gained
+    a section counts as changed and one that lost a line under the bar counts as the same. A line
+    changed in place is a change unless `looks_like_noise` says otherwise: a calculator display
+    that gains a digit is real, a clock or a ticker is not.
     """
     if a[:3] != b[:3]:
         return False
@@ -276,7 +276,8 @@ class Field:
     def is_secure(self) -> bool:
         """A password field: never typed into. A real macOS password field reports role
         AXTextField with subrole AXSecureTextField, which `is_text` alone cannot see. The OSWorld
-        simulation reports the role AXSecureTextField directly, with no subrole."""
+        tree reader (`osworld.a11y`) gives a password field the role AXSecureTextField, with no
+        subrole."""
         return self.role == "AXSecureTextField" or self.subrole == "AXSecureTextField"
 
     def same_element(self, other: Field | None) -> bool:

@@ -26,15 +26,13 @@ from typesafe_computer_use.windows import (
     wheel_delta,
 )
 
-# ------------------------------------------------------------------ roles
-
 
 def test_control_types_map_onto_the_roles_the_shared_code_knows():
     assert role_for("ButtonControl") == "AXButton"
     assert role_for("HyperlinkControl") == "AXLink"
-    assert role_for("EditControl") in TEXT_ROLES  # a focused edit box is a text field
+    assert role_for("EditControl") in TEXT_ROLES
     assert role_for("ComboBoxControl") in TEXT_ROLES
-    assert role_for("TextControl") == "AXStaticText"  # where a list row's label is recovered from
+    assert role_for("TextControl") == "AXStaticText"
 
 
 def test_an_unknown_control_type_has_no_role():
@@ -45,9 +43,6 @@ def test_an_unknown_control_type_has_no_role():
 def test_every_mapped_control_role_has_a_word_or_is_structural():
     structural = {"AXGroup", "AXStaticText", "AXIncrementor"}
     assert {role for role in windows.CONTROL_TYPE_TO_ROLE.values()} - set(ROLE_WORDS) <= structural
-
-
-# ------------------------------------------------------------------ what is pressable
 
 
 def test_an_invoke_pattern_is_pressable():
@@ -63,9 +58,6 @@ def test_the_legacy_pattern_alone_is_not_pressable():
     """Almost every element carries LegacyIAccessible; without a named action it is not a control."""
     assert not pressable(False, "")
     assert not pressable(False, "   ")
-
-
-# ------------------------------------------------------------------ which window is the app
 
 
 def test_an_app_matches_its_own_process_exactly():
@@ -90,14 +82,11 @@ def test_a_chrome_tab_named_after_an_app_is_not_that_app():
     assert not app_matches("Outlook", "chrome.exe")
 
 
-def test_a_browser_is_reported_by_its_product_name():
+def test_a_browser_is_reported_by_its_product_name_which_matches_its_process():
     assert display_name("chrome.exe") == "Google Chrome"
     assert display_name("msedge.exe") == "Microsoft Edge"
     assert display_name("notepad.exe") == "notepad.exe"
-    assert app_matches(display_name("chrome.exe"), "chrome.exe")  # what is reported can be activated
-
-
-# ------------------------------------------------------------------ input events
+    assert app_matches(display_name("chrome.exe"), "chrome.exe")
 
 
 def test_a_plain_key_is_down_then_up():
@@ -156,9 +145,9 @@ def test_a_character_outside_the_bmp_is_a_surrogate_pair():
     assert units == [0xD83D, 0xDE00]
 
 
-def test_the_scroll_the_actions_ask_for_is_whole_notches_in_the_macos_direction():
-    assert wheel_delta(10) > 0 and wheel_delta(-10) < 0  # positive scrolls up on both
-    assert wheel_delta(-10) == -400  # ten lines at three a notch
+def test_scroll_lines_become_wheel_delta_at_three_lines_a_notch_in_the_macos_direction():
+    assert wheel_delta(10) > 0 and wheel_delta(-10) < 0
+    assert wheel_delta(-10) == -400
     assert wheel_delta(3) == windows.WHEEL_DELTA
 
 
@@ -168,13 +157,11 @@ def test_the_input_record_has_the_size_windows_expects():
     assert ctypes.sizeof(windows._Input) == (40 if pointer == 8 else 28)
 
 
-# ------------------------------------------------------------------ a click that reads back
-
-
 def test_a_click_lands_only_where_the_cursor_went():
+    """A cursor read back far from the target, as when another desktop has the input, is a miss."""
     assert landed((100, 200), (100.0, 200.0))
     assert landed((100, 200), (101.0, 199.0))
-    assert not landed((100, 200), (0.0, 0.0))  # another desktop has the input
+    assert not landed((100, 200), (0.0, 0.0))
     assert not landed((100, 200), (100.0, 260.0))
 
 
@@ -197,10 +184,8 @@ def test_a_click_that_landed_presses_and_releases(monkeypatch):
     assert [event.u.mi.dwFlags for event in sent] == [windows.MOUSEEVENTF_LEFTDOWN, windows.MOUSEEVENTF_LEFTUP]
 
 
-# ------------------------------------------------------------------ OCR
-
-
 def test_ocr_lines_box_the_words_and_report_full_confidence():
+    """Windows.Media.Ocr reports no confidence, so every line gets OCR_CONFIDENCE."""
     result = {
         "text": "Sign in",
         "lines": [
@@ -215,4 +200,4 @@ def test_ocr_lines_box_the_words_and_report_full_confidence():
         ],
     }
     assert ocr_lines(result) == [("Sign in", windows.OCR_CONFIDENCE, (10.0, 18.0, 57.0, 34.0))]
-    assert windows.OCR_CONFIDENCE == 1.0  # Windows.Media.Ocr reports none
+    assert windows.OCR_CONFIDENCE == 1.0

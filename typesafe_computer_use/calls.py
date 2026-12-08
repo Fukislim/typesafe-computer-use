@@ -111,7 +111,7 @@ class MeteredClassifier:
 
 
 class MeteredWriter:
-    """The Anthropic client, counting each request. `messages.create` is the only call the package makes."""
+    """The writer client, counting each request. `messages.create` is the only call the package makes."""
 
     def __init__(self, client, calls: Calls):
         self._client = client
@@ -133,7 +133,7 @@ class MeteredWriter:
 
 
 def _model(*names) -> str:
-    """The first name that is a model id, as a reply or a request may leave it out."""
+    """The first non-empty name, as a reply or a request may leave the model id out."""
     return next(name for name in names if isinstance(name, str) and name)
 
 

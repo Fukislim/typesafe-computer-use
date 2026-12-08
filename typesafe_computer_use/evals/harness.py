@@ -3,7 +3,8 @@
 A record is one request the loop sends (`state` and System One questions) plus the acceptable
 answers. A decision counts as right the way the loop acts on it: its action kind is acceptable,
 and when that kind acts on a target (an item, a site), the target is acceptable too. Its
-confidence is the one the loop thresholds on, the minimum of the kind and the target it acts on.
+confidence is the one the loop thresholds on: the kind's, lowered by the target's where `TARGETS`
+says the loop does so (never for a site or an app to open).
 
 Temperature and the stop threshold are fitted on the dev split and applied unchanged to test.
 """

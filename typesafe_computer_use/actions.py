@@ -1,4 +1,4 @@
-"""Execute one decided action. Every function returns a one-line description for the history."""
+"""Execute one decided action. Every action handler returns a one-line description for the history."""
 
 from __future__ import annotations
 
@@ -179,15 +179,15 @@ def press_offscreen(key: str, screen: Screen) -> str:
 
 def fill_field(field: Field, text: str) -> str:
     """Put text in the focused field, by value if the element accepts one and keystrokes otherwise.
+    Returns which path ran, for the history.
 
-    Setting the value is one message instead of one per character, and it cannot be stolen by a
-    page that moves the focus mid-word. It is also widely ignored, so the value is read back and
-    only a field that really holds the text counts. Keystrokes land after whatever the field
-    holds, including a value the element took but did not read back, so the field is always
-    emptied first - but only in the field the step captured. The decision round trip and the
-    settle delay sit between the capture and this call, long enough for a page to move the focus,
-    so the live focus is checked right before the keystroke path and the whole thing is refused,
-    untouched, when it is not that same field. Returns which path ran, for the history.
+    Setting the value is one message instead of one per character, and a page that moves the focus
+    mid-word cannot steal it. Many elements ignore it, so the value is read back and only a field
+    that really holds the text counts. Keystrokes land after whatever the field holds, including a
+    value the element took but did not read back, so the field is emptied first. The decision round
+    trip and the settle delay sit between the capture and this call, long enough for a page to move
+    the focus, so the keystroke path runs only while the live focus is still the captured field,
+    and is refused untouched otherwise.
     """
     ref = field.ref
     if ref is not None:

@@ -9,8 +9,9 @@ first two did not free it. `EARLIER_LINES` caps the text from earlier screens th
 read from, and `MAX_QUESTIONS` the questions the writer may put to the user in one run; an empty
 reply ends the asking sooner.
 
-`STOPPED` words each outcome so the writer can pass it on. A dry run took no action and an abort is
-the user's own stop, so neither has anything to report.
+`STOPPED` words each outcome the writer answers after. The others end the run without an answer: a
+dry run took no action, a security prompt is the user's to answer, and an abort is the user's own
+stop.
 """
 
 from __future__ import annotations
@@ -137,7 +138,8 @@ def run(
 ) -> RunState:
     """Drive the loop. ctx_factory(decider, history) builds the action Context; every log line
     and every decision, action, hand-off and the stop go to `on_event` (see `events`). The
-    context's policy caps the steps and seconds; `stop` returning True aborts before a step."""
+    context's policy caps the steps and seconds and may expire; `stop` returning True aborts before
+    a step."""
     cfg.out.mkdir(parents=True, exist_ok=True)
     log = Log(cfg.out / "run.log", on_event)
     log(f"run folder: {cfg.out}")
@@ -294,7 +296,7 @@ def hand_off(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
 
 
 def stuck(state: RunState, log: Log) -> None:
-    """Count a stall, and call the run stuck once it is the third with no new page between them.
+    """Count a stall, and call the run stuck at `MAX_STALLS` stalls with no new page between them.
 
     A stall hands the run to the writer like any stop, and its focus usually frees the classifier.
     When the classifier stalls again on the pages it was already on, the focus did not help, and

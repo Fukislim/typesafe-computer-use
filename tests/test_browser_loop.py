@@ -49,8 +49,7 @@ def item(index, name, tag="input", **kwargs):
 
 
 def login_page(**extra):
-    """A sign-in form. The password field carries a value, as the PR's first version of the
-    page script reported it, so a test can see whether any of it travels further."""
+    """A sign-in form whose password field carries a value, so a test can see whether any of it travels further."""
     items = [
         item(0, "Username", role="text"),
         item(1, "Password", role="password", secret=True, value=SECRET),
@@ -154,7 +153,8 @@ def choice(key: str, confidence: float = 0.9) -> ChoiceAnswer:
 
 class FakeDecider:
     """The classifier, from a script of (kind, element) or (kind, element, satisfied) steps,
-    one per step, then done. satisfied defaults to 0.0 when a step leaves it out."""
+    one per step, then done. satisfied defaults to 0.0 when a step leaves it out, and the
+    `verify_typed` question alone gets 0.95."""
 
     profile = Profile("fake")
 
@@ -164,7 +164,7 @@ class FakeDecider:
 
     def system_one(self, *, state, questions, model=None):
         self.requests.append({"state": state, "questions": questions})
-        if set(questions) == {"ok"}:  # verify_typed
+        if set(questions) == {"ok"}:
             return SimpleNamespace(answers={"ok": NoulAnswer(noul=0.95)})
         step = self.steps.pop(0) if self.steps else ("done", None)
         kind, element = step[0], step[1]
@@ -183,7 +183,7 @@ class FakeDecider:
 
 
 class FakeWriter:
-    """The Anthropic client, stubbed where `_structured` calls it. Records every request. Text only,
+    """The Anthropic client, answering every request with `reply` and recording it. Text only,
     unless a test turns vision on."""
 
     settings = WriterSettings(vision=False)
@@ -218,7 +218,6 @@ def folder_text(folder: RunFolder) -> str:
     return "\n".join(p.read_text() for p in sorted(folder.root.iterdir()))
 
 
-# ------------------------------------------------------------ password values
 def test_a_password_value_never_leaves_the_page(tmp_path):
     """Whatever the page script hands back, a field's value reaches nothing: not the element,
     its label, the classifier's state or criteria, the run folder, or the step log."""
@@ -245,17 +244,13 @@ def test_the_page_script_never_reads_what_was_typed():
 
 
 def test_the_page_script_stamps_each_element_once_and_never_finds_one_by_its_number():
-    """An element's number is its place in reading order, and reading order is not document
-    order: a sidebar's links come first in the document and are read row by row with the main
-    column. Numbering in document order and then renumbering by finding each element by its
-    old number finds whichever element holds that number by then, so the number reported for
-    one control ends up on another, and a click or typed text follows it. The script keeps
-    the elements and stamps each one once, after the sort. These tests run no browser, so
-    this reads the script itself."""
+    """An element's number is its place in reading order, which is not document order, so finding
+    an element again by an older number can land on another control. The script stamps each
+    element once, after the sort, and queries the stamp only to clear the last read's stamps. No
+    browser runs here, so this reads the script itself."""
     js = INTERACTIVE_JS
     assert js.count('setAttribute("data-tscu"') == 1
     assert js.index("out.sort(") < js.index('setAttribute("data-tscu"')
-    # The only query on the stamp is the one that clears the last read's stamps.
     assert re.findall(r"querySelector(?:All)?\([^)]*data-tscu[^)]*\)", js) == ['querySelectorAll("[data-tscu]")']
 
 
@@ -265,7 +260,6 @@ def test_a_credential_field_is_marked_in_what_the_classifier_reads():
     assert base_state("g", page, [], url_catalog=None)["elements"][1]["credential_field"] is True
 
 
-# ------------------------------------------------------------- typing guard
 def test_no_writer_offers_no_typing_and_types_nothing(tmp_path):
     browser = FakeBrowser(login_page())
     client = FakeDecider(("type_text", "0"))
@@ -284,7 +278,7 @@ def test_the_named_password_field_is_refused_before_the_writer_is_asked(tmp_path
     result, folder = run(browser, client, tmp_path, writer=writer, steps=1)
 
     assert browser.typed == []
-    assert [r["system"] for r in writer.requests] == [ANSWER_SYSTEM]  # only the final answer, never a fill
+    assert [r["system"] for r in writer.requests] == [ANSWER_SYSTEM]
     assert result.steps[0].text_source == "refused_credential"
     assert json.loads((folder.root / "run.json").read_text())["steps"][0]["text_source"] == "refused_credential"
 
@@ -336,7 +330,6 @@ def test_navigate_opens_only_the_writers_https_address(tmp_path):
     assert result.steps[0].text_source == "writer_declined"
 
 
-# ---------------------------------------------------------------- policy
 ONLY_EXAMPLE = Policy.allowing(domains=["example.test"])
 
 
@@ -383,7 +376,6 @@ def test_the_policy_budget_caps_steps_and_seconds(tmp_path):
     assert (result.steps, result.outcome) == ([], "time limit of 0 seconds")
 
 
-# ---------------------------------------------------------------- decide
 def test_decide_survives_an_answer_without_a_satisfied_noul():
     """A reply without the `satisfied` answer reads as not satisfied."""
 
@@ -396,10 +388,9 @@ def test_decide_survives_an_answer_without_a_satisfied_noul():
     assert decision.satisfied.noul == 0.0 and decision.kind.choice == "wait"
 
 
-# ------------------------------------------------------------- page text
 def test_an_answer_that_lives_only_in_plain_text_reaches_done(tmp_path):
-    """The issue's done-when: the answer is in no control's label, only in the page's
-    visible text, and the run still finishes - because the text reached the classifier."""
+    """The answer is in no control's label, only in the page's visible text, and the run still
+    finishes because that text reached the classifier and the run folder."""
     browser = FakeBrowser(listing_page())
     client = FakeDecider(("done", None))
     result, folder = run(browser, client, tmp_path, steps=1)
@@ -408,15 +399,13 @@ def test_an_answer_that_lives_only_in_plain_text_reaches_done(tmp_path):
     assert any(ANSWER in text for text in state["page_text"])
     assert ANSWER not in json.dumps(state["elements"])
     assert result.outcome == "done"
-    # The step payload and the saved state in the run folder show the new text.
     assert ANSWER in load_step(folder.root, 1)["payload"]
     saved = json.loads((folder.root / "step-01-state.json").read_text())
     assert any(ANSWER in text for text in saved["page_text"])
 
 
 def test_a_borderline_satisfied_score_does_not_override_a_confident_click(tmp_path):
-    """satisfied at 0.5 is a coin flip. It must not end the run in place of a chosen click, with
-    no second look, the way kind == done (a real stop, reviewed like any other answer) does."""
+    """The satisfied score is only recorded: at 0.5 the chosen click still runs, and only kind done ends the run."""
     browser = FakeBrowser(listing_page())
     client = FakeDecider(("click", "1", 0.5), ("done", None))
     result, _folder = run(browser, client, tmp_path, steps=3)
@@ -446,7 +435,8 @@ def test_page_text_is_evidence_separate_from_click_targets():
 def test_a_page_with_no_text_sends_no_page_text():
     """Pages without readable text keep the lean payload: no empty list in the state."""
     page = login_page()
-    del page["items"][1]  # drop the password field, keep username + button
+    username, _password, sign_in = page["items"]
+    page["items"] = [username, sign_in]
     state = base_state("g", perceive(FakeBrowser(page)), [], url_catalog=None)
     assert state["page_text"] is None
 
@@ -457,8 +447,7 @@ def test_page_text_is_capped():
 
 
 def test_a_password_value_stays_out_of_the_state_when_text_is_collected():
-    """Done-when two, with text collection on: the field's value reaches nothing, while
-    ordinary page text around the form does."""
+    """With page text collected, a field's value still reaches nothing, while the text around the form does."""
     page = perceive(FakeBrowser(login_page(text=[text_block("Sign in to continue"), text_block("Welcome back")])))
     blob = json.dumps(base_state("g", page, [], url_catalog=None))
     assert SECRET not in blob
@@ -468,18 +457,17 @@ def test_a_password_value_stays_out_of_the_state_when_text_is_collected():
 
 def test_the_page_script_never_collects_what_was_typed_or_drafted():
     """The text pass skips text controls, textbox roles and editable regions, so a field's
-    contents or an unsent contenteditable draft cannot leave the page as page text. These
-    tests run no browser, so this reads the script itself."""
+    contents or an unsent contenteditable draft cannot leave the page as page text. The script's
+    one `.value` read is a button input's own label. No browser runs here, so this reads the
+    script itself."""
     js = INTERACTIVE_JS
     skip = js.split("const SKIP = ", 1)[1].split(";", 1)[0]
     for part in ("textarea", "select", "[contenteditable]", "'textbox'", "'searchbox'", "'combobox'"):
         assert part in skip
     assert "p.isContentEditable || p.closest(SKIP)" in js
-    # Still exactly one `.value` read in the whole script: a button input's own label.
     assert re.findall(r"\.value\b", js) == [".value"]
 
 
-# ------------------------------------------------------- browser writer handoff
 ANSWER_REPLY = {"achieved": True, "answer": "The Echo Parade plays Sep 19.", "focus": "", "question": ""}
 
 
@@ -617,7 +605,6 @@ def test_a_page_with_a_secret_field_is_answered_from_text_alone(tmp_path):
     assert all(block.get("type") != "image" for block in content if isinstance(block, dict))
 
 
-# ------------------------------------------------------------ each action kind
 @pytest.mark.parametrize(
     ("kind", "detail", "events"),
     [

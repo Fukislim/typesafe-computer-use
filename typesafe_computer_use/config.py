@@ -1,9 +1,9 @@
 """Tunables, the site catalog, and environment loading.
 
 MAX_OPTIONS is the TypeSafe Choice ceiling. Each handoff is a call to the answer model, a few
-seconds and a few cents. The answer model runs only when the classifier stops, on a screenshot, so
-it is worth a stronger reader. The classifier can pick a site in SITES by name; anything else goes
-through the writer.
+seconds and a few cents. The answer model reads screenshots, at each stop and to name unlabelled
+icons, so it is worth a stronger reader. The classifier can pick a site in SITES by name; anything
+else goes through the writer.
 """
 
 from __future__ import annotations
@@ -105,7 +105,8 @@ class WriterSettings:
 
     `base_url` takes the full request URL as well as the root: `.../v1/messages` comes off for the
     Anthropic API, `.../chat/completions` for the OpenAI one, which keeps its `/v1`. `vision` sends
-    the answer model the screenshot; turn it off for a model that reads text only. The reasoning
+    the answer model images, the capture at a stop and the icons to name; turn it off for a model
+    that reads text only. The reasoning
     efforts go to an OpenAI-API model; None leaves them to the model. `custom` is any endpoint but
     Anthropic's own, which may ignore structured output, so the schema is spelled out in the prompt.
     """
@@ -129,9 +130,10 @@ class WriterSettings:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> WriterSettings:
-        """The CLICKER_WRITER_* and CLICKER_ANSWER_* variables. ANTHROPIC_BASE_URL is left to the
-        Anthropic SDK, which reads it together with the Anthropic credentials, so a key and the
-        endpoint it was meant for always travel as a pair; it only marks the endpoint as custom."""
+        """The CLICKER_WRITER_* and CLICKER_ANSWER_* variables. ANTHROPIC_BASE_URL stays out of
+        `base_url`: `writer.writer_from_env` hands it to the Anthropic client together with the
+        ANTHROPIC_* credentials, so a key and the endpoint it was meant for always travel as a pair.
+        Here it only marks the endpoint as custom."""
         env = os.environ if env is None else env
 
         def get(name: str) -> str | None:

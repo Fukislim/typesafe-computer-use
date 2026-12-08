@@ -21,7 +21,6 @@ def shape(function) -> list[tuple[str, object, object]]:
     return [(p.name, p.kind, p.default) for p in params]
 
 
-# Read at collection, before the conftest guard swaps the machine-touching functions for refusals.
 PROVIDED = {
     (adapter.__name__, name): shape(getattr(adapter, name)) if callable(getattr(adapter, name, None)) else None
     for adapter in (macos, windows, OSWorldDesktop)
@@ -32,6 +31,7 @@ PROVIDED = {
 @pytest.mark.parametrize("adapter", [macos, windows, OSWorldDesktop], ids=["macos", "windows", "osworld"])
 @pytest.mark.parametrize("name", SURFACE)
 def test_each_adapter_provides_the_desktop_surface(adapter, name):
+    """PROVIDED is read at collection, before the conftest guard swaps the machine-touching functions for refusals."""
     provided = PROVIDED[(adapter.__name__, name)]
     assert provided is not None, f"{adapter.__name__} lacks {name}"
     assert provided == shape(getattr(Desktop, name))
@@ -47,8 +47,9 @@ def test_macos_is_the_adapter_off_windows():
 
 
 def test_off_macos_a_host_without_the_mac_packages_has_no_desktop(monkeypatch):
-    monkeypatch.setitem(sys.modules, "typesafe_computer_use.macos", None)  # as on Linux, where Quartz is absent
+    monkeypatch.setitem(sys.modules, "typesafe_computer_use.macos", None)
     monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.delenv("DISPLAY", raising=False)
     picked = pick_host()
     assert isinstance(picked, NoDesktop)
     with pytest.raises(RuntimeError, match="no desktop to call click_at on: linux has no desktop adapter"):

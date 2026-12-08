@@ -8,11 +8,10 @@ accessibility tree came from, with how many of jev's own fetches fell back to OS
 writes `usage.json` there instead, with its tokens in the same shape, the seconds its model took,
 and the settings it ran with, such as the reasoning effort (see `usage.py`).
 
-`scripts/osworld results` prints this, and after it a summary per agent: its means over the tasks it
-solved and, apart, over the tasks it failed, since a run stuck until the step limit skews a mean
-over both, and how long a failed run took to end. It reads files only, so it runs anywhere, with no
-OSWorld checkout. Earlier runs that `scripts/osworld` moved aside live under `<results>/archive/` and
-are left out; point it at one of those folders to read an earlier run.
+`scripts/osworld results` prints each task, then a summary per agent (see `summarize`). It reads
+files only, so it runs anywhere, with no OSWorld checkout. Earlier runs that `scripts/osworld`
+moved aside live under `<results>/archive/` and are left out; point it at one of those folders to
+read an earlier run.
 
     python -m typesafe_computer_use.osworld.results [results folder]
 """
@@ -51,9 +50,9 @@ class Usage:
 
 @dataclass(frozen=True)
 class Jev:
-    """What jev's run.json says about the run. `tree` is "jev-light" when jev fetched its own trees
-    and "osworld" when they came with the observations; `tree_fallbacks` counts jev's own fetches
-    that OSWorld's fetch stood in for."""
+    """What jev's run.json says about the run. `tree` is one of the names in `osworld.tree`: LIGHT or
+    LIGHT_CHECKED when jev fetched its own trees, OSWORLD when they came with the observations.
+    `tree_fallbacks` counts jev's own fetches that OSWorld's fetch stood in for."""
 
     outcome: str | None
     seconds: float | None

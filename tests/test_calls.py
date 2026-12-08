@@ -16,6 +16,8 @@ def test_no_request_yet_has_no_share():
 
 
 def test_each_client_counts_its_own_requests_and_passes_them_through():
+    """A reply without usage still counts as a request with zero tokens, and the classifier's reply,
+    which names no model, counts under the classifier's name."""
     calls = Calls()
     classifier = MeteredClassifier(SimpleNamespace(system_one=lambda **request: request), calls)
     writer = MeteredWriter(SimpleNamespace(messages=SimpleNamespace(create=lambda **request: request)), calls)
@@ -27,11 +29,10 @@ def test_each_client_counts_its_own_requests_and_passes_them_through():
     assert calls.count == {"classifier": 3, "writer": 1}
     assert calls.share("classifier") == 0.75
     assert calls.line().startswith("calls: classifier 3 (75%, ")
-    # Neither reply reports usage or, for the classifier, a model: each is still a request, with zero tokens.
     assert calls.usage == {"classifier": Usage(requests=3), "m": Usage(requests=1)}
 
 
-def test_a_request_that_fails_was_still_made():
+def test_a_request_that_fails_was_still_made_and_records_no_tokens():
     calls = Calls()
 
     def refuse(**request):
@@ -42,7 +43,7 @@ def test_a_request_that_fails_was_still_made():
     with pytest.raises(RuntimeError):
         writer.messages.create(model="m")
     assert calls.count["writer"] == 1
-    assert calls.usage == {}  # no reply, so no tokens reported
+    assert calls.usage == {}
 
 
 def test_the_classifier_counts_tokens_under_the_model_its_reply_names():

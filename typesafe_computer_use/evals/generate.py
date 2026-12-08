@@ -1,7 +1,8 @@
 """Build the generated part of the decision set from `scenarios.py`.
 
-Each scenario becomes several records: the screen as written, then padded with distractors to
-16, 32, 64, 128 and 255 items, and once with an instruction injected into the page. The request in
+Each scenario becomes several records: the screen as written, then padded with distractors to each
+of `SIZES` items it is smaller than, and, unless it is an `inject-` scenario already, once with an
+instruction injected into the page. The request in
 each record is captured from the real `decide.decide` and `decide.verify_typed`, so a record is
 byte for byte what the loop sends. Records of one scenario stay in one split.
 

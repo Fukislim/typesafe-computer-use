@@ -3,9 +3,9 @@
     clicker-mcp --allow-app "Google Chrome" --allow-domain example.com [--allow-act]
 
 Three tools: `run_task` drives a goal, `inspect_screen` says what is on the screen, and `stop`
-ends the run in progress. Every call goes through the policy the server was started with
+ends the run in progress. Runs and inspections go through the policy the server was started with
 (docs/security.md). A run acts on the machine only when the server was started with
-`--allow-act` and the call asks for it; otherwise it makes the first decision and reports it.
+`--allow-act` and the call asks for it.
 """
 
 from __future__ import annotations
@@ -42,8 +42,10 @@ class Clicker:
 
     def run_task(self, goal: str, act: bool = False, steps: int = 15) -> dict:
         """Drive the computer toward `goal`, in at most `steps` steps. With act=false the first
-        decision is made and reported, and nothing is touched. Returns the outcome, the writer's
-        answer when there is one, every action taken, the run folder and the end of the run log."""
+        decision is made and reported, and nothing is touched; act=true is refused unless the server
+        was started with --allow-act. One run at a time. Returns the outcome, the writer's answer and
+        whether the goal was achieved when there is one, every action taken, the run folder and the
+        end of the run log."""
         if act and not self.may_act:
             return {"outcome": "refused: this server was started without --allow-act"}
         if not self._running.acquire(blocking=False):
@@ -69,9 +71,9 @@ class Clicker:
         }
 
     def inspect_screen(self) -> dict:
-        """What the frontmost window shows: its app, its URL in a browser, and every item on it in
-        reading order. Refused during a run, whose display a capture would switch, and when that app
-        or site is outside the server's policy."""
+        """What the display with the frontmost window shows: the frontmost app, its URL when it is the
+        browser, and the text and controls on screen in reading order. Refused during a run, whose
+        display a capture would switch, and when that app or site is outside the server's policy."""
         if not self._running.acquire(blocking=False):
             return {"refused": "a run is in progress; inspect after it ends"}
         try:

@@ -1,16 +1,13 @@
-"""The step loop, with per-stage timing. This is the thing being benchmarked.
+"""The browser step loop, with per-stage timing. This is what `clicker-bench` measures.
 
-Stage accounting is deliberate and literal:
+* `perceive_ms`: producing the element list for this step's decision. Zero when the previous
+  action already handed over a fresh observation.
+* `decide_ms`: the decision model's call.
+* `act_ms`: the writer's call for typed text or an address, the input event, the post-type
+  verification call if any, and the observation-until-changed that waits for the action to land.
 
-* `perceive_ms` — cost of producing the element list for this step's decision.
-  Zero when the previous action already handed us a fresh observation.
-* `decide_ms` — the TypeSafe call.
-* `act_ms` — the input event, the post-type verification call if any, **and** the
-  observation-until-changed that waits for the action to land.
-
-That last part is why waiting is nearly free: the observation the next decision
-needs is the same observation that tells us the action worked. No extra round
-trip, and no fixed sleep.
+That last part is why waiting is nearly free: the observation the next decision needs is the same
+observation that tells us the action worked. No extra round trip, and no fixed sleep.
 """
 
 from __future__ import annotations
@@ -101,10 +98,10 @@ class RunResult:
 def typing_target(page: Page, chosen: int | None) -> tuple[Element | None, str]:
     """The field to type into, or None and why not.
 
-    The field the classifier named, when it named one; otherwise the first field on
-    the page. A credential field is refused whichever way it was reached: the
-    classifier naming it does not make it safe, and falling back to another field
-    would put the text somewhere the classifier did not choose.
+    The field the classifier named, when it named one; otherwise the first field on the page that
+    is not secret. A credential field is refused whichever way it was reached: the classifier
+    naming it does not make it safe, and falling back to another field would put the text
+    somewhere the classifier did not choose.
     """
     named = next((e for e in page.items if e.index == chosen and e.field), None)
     target = named or next((e for e in page.items if e.field and not e.secret), None)
@@ -118,8 +115,8 @@ def typing_target(page: Page, chosen: int | None) -> tuple[Element | None, str]:
 def resolve_text(writer: Writer | None, goal: str, page: Page, target: Element, history: list[str]) -> tuple[str, str]:
     """Free text for a field, and where it came from. Only the writer composes it.
 
-    The provenance is recorded per step, so a run folder shows whether the writer
-    filled the field, declined, or failed.
+    The provenance is recorded per step, so a run folder shows whether the writer filled the field,
+    declined, or failed.
     """
     if writer is None:
         return "", "no_writer"
@@ -201,8 +198,9 @@ def run_goal(
     ask: Callable[[str], str] | None = None,
     policy: Policy | None = None,
 ) -> RunResult:
-    """Drive the page toward `goal`. Every action, address and typed text goes through `policy`,
-    whose kinds are this loop's own (click, type_text, navigate, back, ...); without one, anything goes."""
+    """Drive the page toward `goal`. Every action that touches the page, address and typed text goes
+    through `policy`, whose kinds are this loop's own (click, type_text, navigate, back, ...);
+    without one, anything goes."""
     policy = policy or Policy.anything()
     result = RunResult(goal=goal, url=str(session.evaluate("location.href") or ""), outcome="incomplete")
     run = Run(session, client, goal, policy, writer, model, ask, runfolder, result)

@@ -12,13 +12,14 @@ def texts(*words: str):
 
 
 def test_a_signature_names_the_app_the_page_the_focus_and_the_text_in_reading_order(screen, make_item):
+    """A row is 20 points, 40 pixels at scale 2, so centers at 115 and 320 pixels fall in rows 3 and 8."""
     field = Field(role="AXTextField", label="Search", placeholder="", value="", x=0, y=0, w=10, h=10)
     focused = replace(screen, field=field, url="https://example.com/")
     assert signature(focused, [make_item(0, "Search"), make_item(1, "Go", y1=300, y2=340)]) == (
         "Google Chrome",
         "https://example.com/",
         "AXTextField:Search",
-        (("Search", 3), ("Go", 8)),  # rows of 20 points, at scale 2: centers at 115 px and 320 px
+        (("Search", 3), ("Go", 8)),
     )
     assert signature(screen, [])[2] is None
 
@@ -40,9 +41,9 @@ def test_a_clock_or_a_ticker_does_not_make_a_new_screen():
 
 
 def test_a_tabs_memory_figure_does_not_make_a_new_screen(screen, make_item):
-    """OSWorld's Chrome names each tab with the memory it uses, and the figure drifts from one capture
-    to the next. With the clock that was two changed lines, and a click that did nothing looked like one
-    that did."""
+    """OSWorld's Chrome names each tab with the memory it uses, and the figure drifts between captures.
+    With the clock that made two changed lines. Only a " - Memory usage" suffix is dropped, so page text
+    that starts with it stays."""
 
     def capture(tab: str, clock: str):
         lines = [tab, clock, *[f"Setting {n}" for n in range(9)]]
@@ -52,15 +53,15 @@ def test_a_tabs_memory_figure_does_not_make_a_new_screen(screen, make_item):
     assert same_screen(before, capture("Settings - Memory usage - 57.3 MB", "Sep 29 03:08"))
     assert same_screen(before, capture("Settings - High memory usage - 1.2 GB", "Sep 29 03:08"))
     assert before[3][0] == ("Settings", 3)
-    assert not same_screen(before, capture("Downloads - Memory usage - 56.0 MB", "Sep 29 03:08"))  # another tab is a change
-    assert signature(screen, [make_item(0, "Memory usage - 56.0 MB")])[3][0][0] == "Memory usage - 56.0 MB"  # page text stays
+    assert not same_screen(before, capture("Downloads - Memory usage - 56.0 MB", "Sep 29 03:08"))
+    assert signature(screen, [make_item(0, "Memory usage - 56.0 MB")])[3][0][0] == "Memory usage - 56.0 MB"
 
 
 def test_a_small_modal_on_a_dense_page_is_a_new_screen():
     lines = [f"Row {n}" for n in range(40)]
     page = ("Google Chrome", None, None, texts(*lines))
     with_modal = ("Google Chrome", None, None, texts(*lines, "Sign up for news", "Close"))
-    assert not same_screen(page, with_modal)  # two lines in forty-two is a change, however small the share
+    assert not same_screen(page, with_modal)
 
 
 def test_one_line_changing_on_a_short_page_is_a_new_screen():
@@ -74,8 +75,7 @@ def test_one_line_changing_on_a_short_page_is_a_new_screen():
 
 
 def test_a_display_line_changing_is_a_new_screen_even_on_a_longer_page():
-    """A calculator-style display that gains a digit is not a clock or an OCR slip: the ratio rule
-    alone let it hide behind nine unrelated lines, so one digit press never read as a change."""
+    """A display that gains a digit is a real change, though one line in ten passes the ratio rule."""
     keys = [f"Key {n}" for n in range(9)]
     before = ("Calculator", None, None, texts(*keys, "0"))
     after = ("Calculator", None, None, texts(*keys, "29"))
@@ -89,10 +89,11 @@ def test_a_page_that_gained_a_section_is_a_new_screen():
 
 
 def test_a_dense_page_scrolled_by_a_tenth_is_a_new_screen():
+    """27 of the 30 texts remain, but every one moved to another row."""
     lines = [f"Row {n}" for n in range(30)]
     before = ("Google Chrome", None, None, texts(*lines))
     after = ("Google Chrome", None, None, texts(*lines[3:], "Row 30", "Row 31", "Row 32"))
-    assert not same_screen(before, after)  # 27 of 30 lines are still there, but every one moved
+    assert not same_screen(before, after)
     assert same_screen(("Google Chrome", None, None, texts()), ("Google Chrome", None, None, texts()))
 
 
@@ -105,17 +106,18 @@ def test_tried_here_lists_the_actions_taken_on_the_current_screen_oldest_first()
 
 
 def test_earlier_screens_are_the_distinct_ones_before_the_last_oldest_first():
+    """A budget of 12 lines fits the 11-line tickets screen and leaves no room for home's two."""
     home = ("Google Chrome", "https://a/", None, texts("Home", "Tickets"))
     rows = [f"Row {n}" for n in range(9)]
     tickets = ("Google Chrome", "https://a/tickets", None, texts("Standard $45", *rows, "12:00"))
-    tickets_later = ("Google Chrome", "https://a/tickets", None, texts("Standard $45", *rows, "12:01"))  # the same screen
+    tickets_later = ("Google Chrome", "https://a/tickets", None, texts("Standard $45", *rows, "12:01"))
     checkout = ("Google Chrome", "https://a/checkout", None, texts("Order summary", "Pay now"))
     state = RunState(seen=[(home, "clicked 'Tickets'"), (tickets, "waited"), (tickets_later, "clicked 'Buy'")])
     assert earlier_screens(state, checkout) == [
         {"app": "Google Chrome", "url": "https://a/", "text": ["Home", "Tickets"]},
         {"app": "Google Chrome", "url": "https://a/tickets", "text": ["Standard $45", *rows, "12:01"]},
     ]
-    assert earlier_screens(state, checkout, budget=12) == [  # eleven lines fit; home's two more do not
+    assert earlier_screens(state, checkout, budget=12) == [
         {"app": "Google Chrome", "url": "https://a/tickets", "text": ["Standard $45", *rows, "12:01"]},
     ]
     assert earlier_screens(state, tickets) == [{"app": "Google Chrome", "url": "https://a/", "text": ["Home", "Tickets"]}]
@@ -123,15 +125,16 @@ def test_earlier_screens_are_the_distinct_ones_before_the_last_oldest_first():
 
 
 def test_a_wait_is_neither_a_repeat_nor_something_the_classifier_is_told_it_tried():
+    """The same click on one screen stops the run once it has been repeated MAX_REPEATS times."""
     loading = ("Google Chrome", "https://a/tickets", None, texts("Loading..."))
     state = RunState(last=loading)
     lines: list[str] = []
     for _ in range(MAX_REPEATS + 1):
         assert not repeating(state, "waited", True, lines.append)
-    assert state.seen == [(loading, None)] * (MAX_REPEATS + 1)  # the screen is on record, with no action to steer around
+    assert state.seen == [(loading, None)] * (MAX_REPEATS + 1)
     assert tried_here(state) == [] and lines == []
-    assert not repeating(state, "clicked 'Buy'", False, lines.append)  # the first time on this screen
-    assert not repeating(state, "clicked 'Buy'", False, lines.append)  # one repeat is a warning shot
+    assert not repeating(state, "clicked 'Buy'", False, lines.append)
+    assert not repeating(state, "clicked 'Buy'", False, lines.append)
     assert repeating(state, "clicked 'Buy'", False, lines.append) and state.outcome == "stalled"
     assert tried_here(state) == ["clicked 'Buy'"] * MAX_REPEATS + ["clicked 'Buy'"]
 

@@ -1,9 +1,8 @@
-"""The decision side of the browser backend: one request, three questions.
+"""The decision side of the browser backend: one request asking the action kind, whether the goal
+is met, and, when the page has any, the element.
 
-Same discipline as the original — split the decision so screen noise cannot leak
-into the action choice — but the option sets are browser-only, so they are
-smaller and more mutually exclusive, which is what the original's author found
-mattered most ("every stall came from two options that meant the same thing").
+The option sets are browser-only, so they are smaller and more mutually exclusive than the
+desktop loop's: two options that mean the same thing split the vote and stall the run.
 """
 
 from __future__ import annotations
@@ -81,15 +80,11 @@ def element_criteria(page: Page) -> dict[str, str]:
 
 
 def available_actions(page: Page, *, allow_type: bool = True, can_write: bool = False) -> dict[str, str]:
-    """Only offer actions the page can actually carry out.
+    """The actions this page can carry out. Offering `type_text` on a page with no input guarantees
+    a stall, and a stalled step reads as model doubt though the model was never at fault.
 
-    This is the one place the browser backend can beat the original's design:
-    a screen has fixed affordances, so a text field either exists or it does not.
-    Offering `type_text` on a page with no input guarantees a stall, and a
-    stalled step reads as model doubt even though the model was never at fault.
-
-    Typed text and a URL to open are free text, and free text only comes from the
-    writer. With no writer (`can_write` false) neither action is offered.
+    Typed text and a URL to open are free text, which only the writer composes, so with no writer
+    (`can_write` false) neither action is offered.
     """
     actions: dict[str, str] = {}
     if page.items:
@@ -201,7 +196,7 @@ def decide(
 def verify_typed(
     client: Decider, goal: str, element_label: str, typed: str, value_now: str | None, *, model: str | None = None
 ) -> float:
-    """Probability the field now holds a sensible value. Same guard as the original."""
+    """Probability the field now holds a sensible value: the desktop loop's `decide.verify_typed` question."""
     state = {
         "goal": goal,
         "field": element_label,
@@ -219,7 +214,7 @@ def verify_typed(
 
 def field_context(page: Page, index: int, *, span: int = 6) -> list[str]:
     """Element text around a field, in reading order. The browser analogue of
-    `Screen.near_field`, which the writer packet uses on macOS."""
+    `Screen.near_field`, which the writer packet uses on the desktop."""
     try:
         target = next(i for i, e in enumerate(page.items) if e.index == index)
     except StopIteration:

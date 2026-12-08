@@ -1,9 +1,8 @@
 """The VM's accessibility tree, fetched by jev itself rather than handed over with each observation.
 
-OSWorld's observation can carry the tree, but its fetch walks every application on the desktop and
-takes about 2.4 s of the 4.9 s each OSWorld step takes, most of it on GNOME Shell's nodes, which jev
-never reads. So jev's
-runner asks OSWorld for the screenshot alone, and jev fetches the tree when the observation comes:
+OSWorld's observation can carry the tree, but its fetch walks every application on the desktop,
+GNOME Shell's nodes included, which jev never reads, and takes about 2.4 s a step. So jev's runner
+asks OSWorld for the screenshot alone, and jev fetches the tree when the observation comes:
 `light_walk.py` runs in the VM through OSWorld's `/run_python` endpoint and walks the application in
 front alone, asking each node only what `a11y.py` reads. It prints the XML OSWorld's own fetch
 writes, so `a11y.py` reads either one.

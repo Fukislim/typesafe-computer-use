@@ -49,7 +49,9 @@ def render_payload(
     tried: list[str] | None = None,
     guidance: Guidance | None = None,
 ) -> str:
-    """Exactly what goes to TypeSafe for this screen, plus a table of every item."""
+    """The state and the kind, item, site and offscreen criteria for this screen, plus a table of
+    every item. A readable view: the kind criteria leave out what other windows and key, menu or
+    window targets add, and the exact request is the step's `-request.json`."""
     parts = [
         RULE,
         "STATE  (sent as `state`)",

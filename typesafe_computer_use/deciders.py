@@ -1,7 +1,7 @@
 """Build the decision model a command line asked for, from the environment.
 
-Only the CLI and the benchmark entry points call this; the loop takes a `Decider` and never reads
-the environment itself. A package adds a backend by naming a factory in the `clicker.deciders`
+Only entry points call this (the CLIs, the MCP server, and the benchmarks); the loop takes a
+`Decider` and never reads the environment itself. A package adds a backend by naming a factory in the `clicker.deciders`
 entry-point group: `CLICKER_DECIDER=<its name>` then calls it with the environment.
 """
 

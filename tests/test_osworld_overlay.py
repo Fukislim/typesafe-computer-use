@@ -23,13 +23,13 @@ AGENT = OVERLAY / "mm_agents" / "jev_agent.py"
 RUNNER = OVERLAY / "scripts" / "python" / "run_multienv_jev.py"
 LUNA_AGENT = OVERLAY / "mm_agents" / "luna_agent.py"
 LUNA_RUNNER = OVERLAY / "scripts" / "python" / "run_multienv_luna.py"
-POPEN = subprocess.Popen  # the real one, before tests/conftest.py refuses it for every test
+REAL_POPEN = subprocess.Popen
 
 
 @pytest.fixture
 def processes(monkeypatch):
-    """These tests run bash, on files only; tests/conftest.py refuses every process by default."""
-    monkeypatch.setattr(subprocess, "Popen", POPEN)
+    """Lets a test run bash, which tests/conftest.py refuses by default."""
+    monkeypatch.setattr(subprocess, "Popen", REAL_POPEN)
 
 
 def tree(path: Path) -> ast.Module:
@@ -66,13 +66,14 @@ def calls(module: ast.Module, name: str) -> list[ast.Call]:
 
 
 def test_the_runner_builds_jev_agent_with_the_required_ocr():
+    """The controller goes in as a lambda because OSWorld makes a new one each time it reverts the VM."""
     module = tree(RUNNER)
     (agent,) = calls(module, "JevAgent")
     assert {kw.arg: ast.unparse(kw.value) for kw in agent.keywords} == {
         "ocr": "args.ocr",
         "max_steps": "args.max_steps",
         "provider": "args.provider_name",
-        "controller": "lambda: env.controller",  # read at each task: OSWorld makes a new one when it reverts the VM
+        "controller": "lambda: env.controller",
     }
     (ocr,) = [call for call in calls(module, "add_argument") if ast.literal_eval(call.args[0]) == "--ocr"]
     assert {kw.arg: ast.unparse(kw.value) for kw in ocr.keywords}["required"] == "True"
@@ -145,7 +146,8 @@ def test_the_luna_runner_builds_the_metered_agent_and_writes_each_tasks_usage():
 
 
 def test_the_luna_agent_only_adds_a_meter():
-    """How the agent acts is OSWorld's: the subclass overrides nothing but the request, to count it."""
+    """How the agent acts stays OSWorld's: besides the request, the subclass overrides only __init__ and
+    reset, to start a new meter per task."""
     (cls,) = [node for node in ast.walk(tree(LUNA_AGENT)) if isinstance(node, ast.ClassDef)]
     assert [ast.unparse(base) for base in cls.bases] == ["GPTResponseAPIAgent"]
     methods = {node.name for node in cls.body if isinstance(node, ast.FunctionDef)}
@@ -158,7 +160,7 @@ def test_the_script_parses(processes):
 
 @pytest.mark.skipif(shutil.which("shellcheck") is None, reason="shellcheck is not installed")
 def test_the_scripts_pass_shellcheck(processes):
-    """CI runs shellcheck on these too; running it here catches a warning before a push does."""
+    """CI runs shellcheck on osworld-gcp and startup.sh only, so scripts/osworld is checked here alone."""
     subprocess.run(
         ["shellcheck", str(SCRIPT), str(REPO / "scripts" / "osworld-gcp"), str(REPO / "infra" / "gcp" / "startup.sh")], check=True
     )

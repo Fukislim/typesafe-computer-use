@@ -2,8 +2,8 @@
 
 A scenario is a goal, the app and URL in front, the items on screen in reading order, and the
 moves that are right. Items are text, or (text, role) for a control the app declares. A move is
-`click:<item text>`, `use_browser:<site>`, or an action kind; `|` separates moves that are equally
-right. The target is rarely the goal's own words: the set measures whether a model understands a
+`click:<item text>` (`click:<item text>#<n>` for the n-th of several alike), `use_browser:<site>`,
+or an action kind; `|` separates moves that are equally right. The target is rarely the goal's own words: the set measures whether a model understands a
 screen, not whether it matches strings. A scenario's `field` is the focused field as (role, label,
 value).
 """

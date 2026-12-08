@@ -1,7 +1,7 @@
 """Phase stopwatches: seconds per phase in a plain dict.
 
 The `EXTRAS` are no phases: they print as notes on the ocr and ax phases. `OCR_REGION_PCT` is the
-share of the capture handed to Vision, `OCR_RECTS` how many rectangles that took (0 for a full read
+share of the capture handed to the OCR, `OCR_RECTS` how many rectangles that took (0 for a full read
 or for nothing to read), and `OCR_AHEAD` the seconds a read made ahead of the step took on its own
 thread. `AX_CAPPED` is 1 when the walk stopped at its node or time limit, and `AX_FAILED` 1 when the
 app or the bridge refused the walk.
@@ -57,11 +57,8 @@ def ordered(timing: dict[str, float]) -> list[tuple[str, float]]:
 
 
 def format_timing(timing: dict[str, float]) -> str:
-    """One log line. A zero `act` means the step never acted, so it is left out.
-
-    What Vision was given rides on the `ocr` phase: `ocr 0.31s (22% of screen, 2 rects)`. The rect
-    count is left off a full read and a step with nothing to re-read, where it says nothing.
-    """
+    """One log line. A zero `act` means the step never acted, so it is left out. The extras ride
+    on their phase, as in `ocr 0.31s (22% of screen, 2 rects)`."""
     shown = [(name, s) for name, s in ordered(timing) if name not in EXTRAS and not (name == "act" and s == 0)]
     notes = {"ocr": ocr_note(timing), "ax": ax_note(timing)}
     parts = [f"{name} {seconds:.2f}s" + notes.get(name, "") for name, seconds in shown]
@@ -70,7 +67,7 @@ def format_timing(timing: dict[str, float]) -> str:
 
 def ocr_note(timing: dict[str, float]) -> str:
     """What the ocr phase read, in parentheses, or nothing when the step did not record it. A read
-    made ahead of the step says how long it took on its own thread: the phase is only the wait."""
+    made ahead of the step says how long it took on its own thread, since the phase is only the wait."""
     pct = timing.get(OCR_REGION_PCT)
     if pct is None:
         return ""

@@ -126,8 +126,8 @@ def listen_utterance(released: threading.Event, max_seconds: float = MAX_SECONDS
 
 
 def run_hotkey_tap(hotkey: str, on_press: Callable[[], None], on_release: Callable[[], None]) -> None:
-    """Call `on_press` and `on_release` as the hotkey goes down and up, forever. The tap only
-    listens, and needs Input Monitoring for this terminal."""
+    """Call `on_press` and `on_release` as the hotkey goes down and up, forever. Needs Input
+    Monitoring for this terminal."""
     if hotkey not in HOTKEYS:
         raise ValueError(f"unknown hotkey {hotkey!r}; choose one of {', '.join(HOTKEYS)}")
     keycode, held = HOTKEYS[hotkey], False

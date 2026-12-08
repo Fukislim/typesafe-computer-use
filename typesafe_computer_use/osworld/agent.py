@@ -10,15 +10,15 @@ Given OSWorld's controller, jev fetches each observation's accessibility tree it
 of the application in front alone (see `tree.py`), and OSWorld's runner asks for the screenshot
 alone. Each capture's OCR then reads the screenshot while the tree comes.
 
-The worker never blocks forever. It is a daemon; once it has handed out `max_steps` action lists,
-OSWorld asks for no more, so its next wait raises `Abort("OSWorld step limit")` instead, and
+The worker never blocks forever. It is a daemon; OSWorld asks for at most `max_steps` action lists,
+so handing out the last one raises `Abort("OSWorld step limit")` instead of waiting, and
 `reset()` makes a stale worker's wait raise `Abort("reset")`. Either way `runner.run` records the
 outcome and writes jev's usual run folder, so `clicker --image` replays any step. When the loop
 ends, whatever the outcome, `predict` answers `DONE`: never `FAIL`, which OSWorld scores as a claim
 that the task is infeasible.
 
-With `SAVE_A11Y` set to "1" in the environment, each observation's raw tree is saved into the run
-folder.
+With the environment variable that `SAVE_A11Y` names set to "1", each observation's raw tree is
+saved into the run folder.
 """
 
 from __future__ import annotations

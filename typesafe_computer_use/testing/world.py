@@ -1,14 +1,13 @@
 """A deterministic simulated computer, so the real step loop can be driven end to end.
 
 The package is one loop over four seams: capture the screen, perceive items, ask the classifier,
-act on the machine. Every unit test here covers one seam; nothing covered the loop itself, where
-the stop rules live. So this module fakes the two outer seams -- the screen and the machine -- and
-leaves `runner.run`, `decide`, and `actions` exactly as they ship. A scenario then reads as a page
-graph plus a policy, and a failure means the architecture, not the harness.
+act on the machine. This module fakes the two outer seams, the screen and the machine, and leaves
+`runner.run`, `decide`, and `actions` exactly as they ship, so the stop rules run for real. A
+scenario reads as a page graph plus a policy, and a failure means the loop, not the harness.
 
 The screen is a page of rows: item N occupies the pixel box (100, 100+40N, 600, 130+40N) on a
-2000x1200 capture at scale 2.0, which is what `tests/conftest.py`'s `screen` fixture describes.
-Clicks come back as screen points, so the world halves them to find the row they hit. An off-screen
+2000x1200 capture at scale 2.0, as `tests/conftest.py`'s `screen` fixture does. Clicks come back as
+screen points, so the world multiplies them by `SCALE` to find the row they hit. An off-screen
 control is parked at OFFSCREEN_Y, far above the display, the way Chromium parks a scrolled-out link.
 """
 
@@ -55,10 +54,8 @@ def row_box(n: int) -> tuple[float, float, float, float]:
 
 
 def cell_box(n: int, k: int, columns: int) -> tuple[float, float, float, float]:
-    """The pixel box of column K of N in the Nth row: the row's width, split evenly, minus a gutter.
-
-    A row of one column keeps the whole width, so a page of plain rows lays out exactly as before.
-    """
+    """The pixel box of column `k` of `columns` in row `n`: the row's width, split evenly, minus
+    `COLUMN_GAP`. A row of one column is the whole `row_box`."""
     if columns == 1:
         return row_box(n)
     top = ROW_TOP + ROW_HEIGHT * n
@@ -95,15 +92,17 @@ class Page:
 
     `items` are rows of text, or (text, role) for a control the app declares through accessibility.
     A row that is a list holds several items side by side, laid out left to right across the row:
-    ["Bruno Mars", "Sep 25", "Buy"] is one line of a listing. A page whose rows change on their own
-    -- a clock, a ticker -- passes a callable(world) instead, which is asked again on every capture.
+    ["Bruno Mars", "Sep 25", "Buy"] is one line of a listing. A page whose rows change on their own,
+    such as a clock, passes a callable(world) instead, asked on every read of the rows; one that
+    reads `world.ticks` changes once per capture.
     `on` maps an action as the world names it ("click:Tickets", "enter", "type:hello", "open:<url>")
     to the next page's name, or to a callable(world) returning a name or None to stay. Text that
     appears more than once on the page cannot name one item, so those clicks are keyed by row
-    instead: "click:Buy@1" is the Buy of the second row. An action
-    with no entry leaves the page alone, which is the "nothing happened" case the runner must cope
-    with. The other actions read "double:<text>", "right:<text>", "cmd+shift+z" for a chord,
-    "menu:<path>", "window:<title>" and "activate:<app>".
+    instead: "click:Buy@1" is the Buy of the second row. An action with no entry leaves the page
+    alone, which is the "nothing happened" case the runner must cope with. The other actions read
+    "double:<text>", "right:<text>", "cmd+shift+z" for a chord, "back" for cmd+[, "scroll_up",
+    "scroll_down", "clear_field", "wait", "press:<label>" for an off-screen control, "menu:<path>",
+    "window:<title>" and "activate:<app>".
 
     `menu` is the app's menu bar, each command a path or (path, chord); `windows` are the titles of
     the app's windows behind this one.
@@ -188,9 +187,9 @@ class World:
     def apply(self, action: str, label: str | None = None, append: bool = False) -> None:
         """Receive one action: record it, then follow the current page's transition for it.
 
-        A page that is still loading answers nothing but `wait`: the tick is spent, the action is
-        dropped. That is what a real app does to a click on a spinner. Typed text replaces the
-        field's value, or with `append` lands after it, as keystrokes do.
+        A page that is still loading answers nothing but `wait`, which counts down its `loads_in`;
+        any other action is dropped, as a real app drops a click on a spinner. Typed text replaces
+        the field's value, or with `append` lands after it, as keystrokes do.
         """
         self.log.append(action)
         if self.loading_now:
@@ -406,8 +405,8 @@ class FakeDecider:
     the item's index for a click, the off-screen control's key for press_offscreen, the site key
     for use_browser, and the key, menu path, window title or app for the rest. So a scenario never
     writes an index, and renumbering the page cannot break it. A policy may add a confidence as a
-    third element; the default, DEFAULT_CONFIDENCE, sits well over the runner's 0.4 floor, so a
-    scenario stops for a reason of its own.
+    third element; the default, DEFAULT_CONFIDENCE, sits well over the runner's default
+    `DEFAULT_MIN_CONFIDENCE`, so a scenario stops for a reason of its own.
 
     Every decision state lands in `states`, so a test can assert what the model was shown, and its
     questions in `asked`, so a test can read the criteria offered. The `verify_typed` Noul that
@@ -503,8 +502,8 @@ def scripted(*steps: Step) -> Policy:
 class FakeWriter:
     """Stands in for the Anthropic client, answering by which properties the request asks for.
 
-    The three writer calls are told apart by their schemas, exactly as `writer.py` builds them:
-    a field fill, a proposed URL, and the answer. The answer is the text of the screen the
+    It answers three writer calls, told apart by their schemas as `writer.py` builds them: a field
+    fill, a proposed URL, and the answer; any other raises. The answer is the text of the screen the
     run stopped on, plus the text of any earlier screens the packet carries, so a scenario can
     assert through the answer both where the run ended and what it read on the way.
 

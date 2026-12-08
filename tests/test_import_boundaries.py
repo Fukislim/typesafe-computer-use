@@ -65,7 +65,7 @@ def test_never_reaches_the_desktop_adapter(start):
 
 
 def test_no_module_depends_on_a_decision_vendors_sdk():
-    """Every decision model is reached through `decider.py`; none of them ships its SDK into the package."""
+    """No module imports `typesafe_sdk`: every decision model is reached through the `decider.py` protocol."""
     offenders = [
         str(path.relative_to(PACKAGE))
         for path in PACKAGE.rglob("*.py")

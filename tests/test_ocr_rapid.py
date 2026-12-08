@@ -56,10 +56,7 @@ def result(lines):
 
 
 UPRIGHT = [[37.0, 31.0], [215.0, 31.0], [215.0, 68.0], [37.0, 68.0]]
-TILTED = [[102.4, 210.0], [300.0, 180.5], [305.5, 216.0], [107.0, 246.25]]  # rotated about 9 degrees
-
-
-# ----- the conversion -------------------------------------------------------------------------
+TILTED = [[102.4, 210.0], [300.0, 180.5], [305.5, 216.0], [107.0, 246.25]]
 
 
 def test_an_upright_line_keeps_its_corners_as_the_box(rapid):
@@ -72,8 +69,8 @@ def test_a_tilted_line_gets_the_upright_box_that_holds_every_corner(rapid):
     assert box == (102.4, 180.5, 305.5, 246.25)
 
 
-def test_the_line_is_plain_python_floats_and_str(rapid):
-    np = pytest.importorskip("numpy")  # RapidOCR's own types, which come with the extra
+def test_numpy_values_from_rapidocr_become_plain_python_floats_and_str(rapid):
+    np = pytest.importorskip("numpy")
     text, confidence, box = rapid.to_line(np.array(UPRIGHT, dtype=np.float32), np.str_("Hi"), np.float32(0.5))
     assert type(text) is str and type(confidence) is float
     assert all(type(v) is float for v in box)
@@ -88,9 +85,10 @@ def test_the_result_object_reads_as_lines_top_to_bottom_then_left_to_right(rapid
 
 
 def test_a_line_a_little_higher_on_the_right_still_reads_after_the_one_on_its_left(rapid):
+    """`below` overlaps Gmail's row, but its top is more than half its height lower, so it starts the next row."""
     search = [[894.0, 38.0], [1091.0, 38.0], [1091.0, 78.0], [894.0, 78.0]]
     gmail = [[35.0, 41.0], [214.0, 41.0], [214.0, 80.0], [35.0, 80.0]]
-    below = [[36.0, 62.0], [253.0, 62.0], [253.0, 95.0], [36.0, 95.0]]  # overlaps the row, but starts past its middle
+    below = [[36.0, 62.0], [253.0, 62.0], [253.0, 95.0], [36.0, 95.0]]
     output = result([(below, "Below", 0.9), (search, "Search Google", 0.9), (gmail, "Gmail", 0.9)])
     assert [line[0] for line in rapid.lines_of(output)] == ["Gmail", "Search Google", "Below"]
 
@@ -108,11 +106,8 @@ def test_the_older_tuple_of_lists_shape_reads_the_same(rapid):
     assert rapid.lines_of((None, [0.1])) == []
 
 
-# ----- boxes around the ink -------------------------------------------------------------------
-
-
 def page(background: str = "white", ink: str = "black", strokes=((50, 40, 120, 55),)):
-    """A grey page with dark (or light) bars standing in for lines of text."""
+    """A `background` page with `ink` bars standing in for lines of text."""
     from PIL import Image, ImageDraw
 
     image = Image.new("L", (240, 200), background)
@@ -136,7 +131,7 @@ def test_a_box_with_no_ink_or_off_the_image_stays_as_it_is(rapid):
 
 
 def test_hugged_menu_entries_stay_apart_where_padded_ones_read_as_one_paragraph(rapid):
-    """Chrome's settings sidebar at 1x: 16-pixel text every 40 pixels, which RapidOCR boxes 25 high."""
+    """Chrome's settings sidebar at 1x: entries 40 pixels apart, each 15 pixels of ink in a padded box 26 high."""
     from typesafe_computer_use.perception import merge_blocks
 
     tops = (345, 385, 425)
@@ -154,9 +149,6 @@ def test_importing_the_backend_loads_no_models(rapid):
     assert rapid._engine.cache_info().currsize == 0
 
 
-# ----- loading the backend --------------------------------------------------------------------
-
-
 def test_rapidocr_is_a_known_backend_and_an_unknown_name_still_fails():
     assert set(ocr.backends()) >= {"vision", "rapidocr"}
     with pytest.raises(ValueError, match=r"unknown OCR backend 'nope'; known backends: rapidocr, vision"):
@@ -164,7 +156,7 @@ def test_rapidocr_is_a_known_backend_and_an_unknown_name_still_fails():
 
 
 def test_without_the_extra_rapidocr_is_unavailable_and_says_how_to_install_it(monkeypatch):
-    monkeypatch.setitem(sys.modules, "rapidocr", None)  # an import of it raises ImportError
+    monkeypatch.setitem(sys.modules, "rapidocr", None)
     monkeypatch.delitem(sys.modules, MODULE, raising=False)
     monkeypatch.delattr(typesafe_computer_use, "ocr_rapid", raising=False)
     with pytest.raises(ocr.Unavailable, match="the rapidocr backend cannot load") as raised:

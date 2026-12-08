@@ -1,4 +1,4 @@
-"""Optional dependencies: the writer's SDKs and the portable OCR engine install as extras."""
+"""Optional dependencies: the writer's SDKs, the portable OCR engine and the MCP server install as extras."""
 
 from __future__ import annotations
 

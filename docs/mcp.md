@@ -15,7 +15,7 @@ writer.
 
 | tool | does | returns |
 |---|---|---|
-| `inspect_screen` | reads the frontmost window | its app, its URL in a browser, every item in reading order |
+| `inspect_screen` | reads the display the frontmost window is on | its app, its URL in a browser, every item in reading order |
 | `run_task(goal, act=false, steps=15)` | drives the computer toward the goal | outcome, the writer's answer, actions, run folder, the end of the run log |
 | `stop` | ends the run in progress before its next step | what it did |
 

@@ -1,8 +1,9 @@
 """Which OCR reads the screen: the platform's own, or RapidOCR, which runs on any OS.
 
-`native` is the adapter's own reader: Vision on macOS, Windows OCR on Windows. `rapidocr` is
-RapidOCR on ONNX Runtime, from the `rapidocr` extra: the reader an OSWorld run on Linux uses, and
-one that gives the same text on every machine. `clicker --ocr` and `clicker-inspect --ocr` choose.
+`native` is the adapter's own reader: Vision on macOS, Windows OCR on Windows, RapidOCR on Linux.
+`rapidocr` is RapidOCR on ONNX Runtime, from the `rapidocr` extra: the reader an OSWorld run on
+Linux uses, and one that gives the same text on every machine. `clicker --ocr` and
+`clicker-inspect --ocr` choose.
 """
 
 from __future__ import annotations

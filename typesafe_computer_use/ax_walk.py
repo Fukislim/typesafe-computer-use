@@ -1,11 +1,11 @@
 """The bounded accessibility-tree walk, platform-free.
 
-Takes children/attrs/actions as plain callables, so macos.py and windows.py each supply their own
-bridge to AXUIElement or UI Automation, but the pruning, de-duplication, and label-recovery rules
-live here once. Role strings follow the "AX*" vocabulary macOS's accessibility API uses; a Windows
-adapter maps its own control types onto the same names so this module needs no per-platform branch.
-An `actions` callable reports AX_PRESS for a node that accepts a press or invoke. A Frame is
-x, y, w, h in points.
+Takes children/attrs/actions as plain callables, so macos.py, windows.py, linux.py and
+osworld/a11y.py each supply their own bridge to the platform's tree, but the pruning,
+de-duplication, and label-recovery rules live here once. Role strings follow the "AX*" vocabulary
+macOS's accessibility API uses; the other bridges map their own roles onto the same names, so this
+module needs no per-platform branch. An `actions` callable reports AX_PRESS for a node that accepts
+a press or invoke. A Frame is x, y, w, h in points.
 
 An unlabelled control may be named only among AX_ICON_ROLES: a press does what its icon shows, and
 nothing is typed into it. A bare child, usually a decorative AXImage, borrows the label of a parent
@@ -173,10 +173,10 @@ def walk_actionable(
     and testable against a plain dict. The caps are the point: an unbounded walk of a note list
     or a long web page costs seconds and finds nothing on screen.
 
-    A node that misses the display, or that the app clamped to a sliver, is not on screen and is
-    not offered as one: its subtree stays pruned from `found`. But AXPress does not need a node to
-    be visible, so a labelled one that accepts the action is collected separately, down to
-    `offscreen_cap`, after which those subtrees are dropped again and the walk is the old one.
+    A node that misses the display is hidden, and so is its whole subtree. A hidden node, or one the
+    app clamped to a sliver, is never in `found`. But AXPress does not need a node to be visible, so
+    a labelled one that accepts the action goes to `offscreen`, up to `offscreen_cap`; once that is
+    full, hidden subtrees are skipped.
 
     With `nameless`, `found` also holds the visible icon controls that take a press and carry no
     label at all, each with an empty one, for a namer to look at. Without it the walk never asks

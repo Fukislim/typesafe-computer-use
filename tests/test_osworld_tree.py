@@ -1,6 +1,6 @@
 """jev's own accessibility tree of an OSWorld VM, offline.
 
-The light walk runs over fake desktops made of trees OSWorld's own fetch sent (tests/fixtures/osworld),
+The light walk runs over fake desktops made of trees in OSWorld's format (tests/fixtures/osworld),
 answering each question from the XML, and what jev reads of its tree must be what it reads of
 OSWorld's. The fetch, its fallback, and its check run over a fake controller, and the adapter's
 fetch per observation over a fake fetch. Nothing here reaches a VM or this machine.
@@ -30,16 +30,16 @@ CAPTURED = FIXTURES / "ubuntu-chrome-captured.xml"
 NO_ACTIVE_WINDOW = FIXTURES / "ubuntu-chrome-no-active-window-captured.xml"
 SELECT_OPEN = FIXTURES / "ubuntu-chrome-select-open-captured.xml"
 ST, ACT, CP = (f"{{{ns}}}" for ns in (a11y.NS_STATE, a11y.NS_ACTION, a11y.NS_COMPONENT))
-WAIT = 10.0  # every wait on a thread here is bounded
+THREAD_TIMEOUT = 10.0
 
 
 class FakeDesktop:
-    """The questions the walk asks, answered from a tree OSWorld sent, each one counted per node."""
+    """The questions the walk asks, answered from a tree in OSWorld's format, each one counted per node."""
 
-    def __init__(self, root, fail_on: set | None = None) -> None:
+    def __init__(self, root, defunct: set | None = None) -> None:
         self.root = root
-        self.asked: Counter = Counter()  # (question, node) -> times
-        self.fail_on = fail_on or set()  # nodes whose role cannot be read, as a defunct one's cannot
+        self.asked: Counter[tuple[str, object]] = Counter()
+        self.defunct = defunct or set()
 
     def apps(self) -> list:
         return list(self.root)
@@ -49,7 +49,7 @@ class FakeDesktop:
 
     def role(self, node) -> str:
         self._ask("role", node)
-        if node in self.fail_on:
+        if node in self.defunct:
             raise RuntimeError("the object is gone")
         return node.tag.replace("-", " ")
 
@@ -98,13 +98,10 @@ def load(path: Path):
     return a11y.parse(path.read_text(encoding="utf-8"))
 
 
-# ----- what jev reads of the light tree ----------------------------------------------------------
-
-
 @pytest.mark.parametrize("path", TREES, ids=lambda path: path.stem)
 def test_jev_reads_the_light_tree_as_it_reads_osworlds(path):
     """The app, its window, the focused field, the URL, and every control with its box: the same off
-    both trees, on every tree OSWorld sent that the fixtures hold."""
+    both trees, on every tree fixture."""
     full = load(path)
     light, _, _ = walked(full)
     assert tree.view(light) == tree.view(full)
@@ -169,13 +166,14 @@ def test_a_browser_behind_another_app_still_gives_its_url_and_nothing_more():
 
 
 def test_each_node_is_asked_only_what_a11y_reads():
+    """The browser and its windows are asked for their attributes too, which makes Chrome build its tree."""
     full = load(FIXTURES / "ubuntu-chrome.xml")
     _, desktop, _ = walked(full)
     chrome = [e for e in a11y.active_app(full).iter()]
     showing = {e for e in chrome if a11y.has_state(e, "visible") and a11y.has_state(e, "showing")}
     assert desktop.asked_of("extents") == showing, "extents only where OSWorld writes them"
     browser = a11y.active_app(full)
-    woken = {browser, *(w for w in browser if w.tag in a11y.WINDOW_ROLES)}  # asked, so Chrome builds its tree
+    woken = {browser, *(w for w in browser if w.tag in a11y.WINDOW_ROLES)}
     assert desktop.asked_of("attributes") == {e for e in chrome if a11y.has_state(e, "focused")} | woken
     asked_text = desktop.asked_of("text")
     assert not any(e.tag == "password-text" for e in asked_text), "a password's text never leaves the VM"
@@ -189,7 +187,7 @@ def test_a_child_that_fails_keeps_the_ones_before_it_as_osworlds_walk_does():
     full = load(FIXTURES / "ubuntu-chrome.xml")
     section = next(full.iter("section"))
     first, second = list(section)
-    light, _, _ = walked(full, fail_on={second})
+    light, _, _ = walked(full, defunct={second})
     (kept,) = [e for e in light.iter("section")]
     assert [a11y.name(e) for e in kept] == [a11y.name(first)]
 
@@ -281,12 +279,9 @@ def test_the_tree_is_printed_in_ascii_as_xml_can_hold_it():
     assert (label.get("name"), label.text) == ("Café  menu", "naïve text")
 
 
-# ----- the script the VM runs --------------------------------------------------------------------
-
-
 def test_the_script_runs_on_the_vms_python_and_calls_main_with_the_settings():
     source = tree.script()
-    module = ast.parse(source, feature_version=(3, 8))  # Ubuntu's own Python, which OSWorld's server runs
+    module = ast.parse(source, feature_version=(3, 8))
     call = module.body[-1]
     assert ast.unparse(call.value.func) == "main"
     assert ast.literal_eval(call.value.args[0]) == tree.settings()
@@ -302,8 +297,6 @@ def test_the_settings_are_a11ys_own():
     assert light_walk.NAMESPACES["st"] == a11y.NS_STATE and light_walk.NAMESPACES["cp"] == a11y.NS_COMPONENT
     assert light_walk.NAMESPACES["attr"] == a11y.NS_ATTRIBUTES and light_walk.NAMESPACES["act"] == a11y.NS_ACTION
 
-
-# ----- the fetch ---------------------------------------------------------------------------------
 
 LIGHT_XML = light_walk.render(walked(load(CAPTURED))[0])
 FULL_XML = CAPTURED.read_text(encoding="utf-8")
@@ -364,8 +357,8 @@ def test_a_failed_walk_falls_back_to_osworlds_fetch_and_says_why(reply, why, cap
 
 
 class Hung:
-    """OSWorld's controller over a VM that stops answering: a call held here returns only when the test
-    lets it go, whatever timeout it was given, as OSWorld's tree request did on chrome/2ad9387a."""
+    """OSWorld's controller over a VM that stops answering: a held call ignores its timeout and returns
+    only when the test lets it go or `THREAD_TIMEOUT` passes, as OSWorld's tree request hung on chrome/2ad9387a."""
 
     def __init__(self, light: bool, full: bool) -> None:
         self.light, self.full = light, full
@@ -373,13 +366,13 @@ class Hung:
 
     def run_python_script(self, script: str, timeout: float = 90) -> dict:
         if self.light:
-            self.release.wait(WAIT)
+            self.release.wait(THREAD_TIMEOUT)
             return {"status": "error", "output": "", "error": "too late"}
         return {"status": "error", "output": "", "error": "Traceback ...\nRuntimeError: no desktop"}
 
     def get_accessibility_tree(self) -> str:
         if self.full:
-            self.release.wait(WAIT)
+            self.release.wait(THREAD_TIMEOUT)
         return FULL_XML
 
 
@@ -463,9 +456,6 @@ def test_a_runs_record_says_what_its_trees_cost_and_how_many_fell_back():
     assert tree.summary([]) == {}
 
 
-# ----- the adapter: one fetch per observation, on a thread of its own ---------------------------
-
-
 def png() -> bytes:
     out = BytesIO()
     Image.new("RGB", (1920, 1080), "white").save(out, format="PNG")
@@ -481,7 +471,7 @@ def observation() -> dict:
 
 
 class Gated:
-    """A fetch that holds until the test lets it go, and logs when it starts and ends."""
+    """A fetch that holds until the test lets it go, and records when it starts and ends."""
 
     def __init__(self, events: list) -> None:
         self.events = events
@@ -491,7 +481,7 @@ class Gated:
     def __call__(self) -> tree.Fetched:
         self.events.append("fetch")
         self.started.set()
-        assert self.go.wait(WAIT)
+        assert self.go.wait(THREAD_TIMEOUT)
         self.events.append("fetched")
         return tree.Fetched(LIGHT_XML, a11y.parse(LIGHT_XML), 0.1, light=True)
 
@@ -499,7 +489,7 @@ class Gated:
 def test_only_a_read_of_the_tree_waits_for_the_fetch_and_the_screenshot_does_not():
     fetch = Gated([])
     desktop = OSWorldDesktop(observation(), lambda image: [], lambda actions: observation(), fetch_tree=fetch)
-    assert fetch.started.wait(WAIT), "the observation's fetch starts as it arrives"
+    assert fetch.started.wait(THREAD_TIMEOUT), "the observation's fetch starts as it arrives"
     assert desktop.screenshot().size == (1920, 1080), "the screenshot is there while the tree is not"
     found = []
     reader = threading.Thread(target=lambda: found.append(desktop.frontmost_app_and_pid()), daemon=True)
@@ -507,7 +497,7 @@ def test_only_a_read_of_the_tree_waits_for_the_fetch_and_the_screenshot_does_not
     reader.join(0.2)
     assert reader.is_alive() and not found, "a read of the tree waits for it"
     fetch.go.set()
-    reader.join(WAIT)
+    reader.join(THREAD_TIMEOUT)
     assert found == [("Google Chrome", 1)]
     assert [f.light for f in desktop.fetched] == [True]
 
@@ -527,7 +517,7 @@ def test_the_actions_go_to_osworld_only_once_the_fetch_before_them_is_over():
     stepping.join(0.2)
     assert events == ["fetch"], "the click waits for the fetch of the screen it was decided on"
     fetch.go.set()
-    stepping.join(WAIT)
+    stepping.join(THREAD_TIMEOUT)
     assert events[:3] == ["fetch", "fetched", ("step", ["pyautogui.click(10, 20)"])]
     desktop.focused_field()
     assert events[3:] == ["fetch", "fetched"], "the next fetch starts only with the observation after the step"
