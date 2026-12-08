@@ -151,11 +151,12 @@ def test_an_expired_policy_acts_no_more(monkeypatch, tmp_path):
 def test_a_window_of_a_system_security_agent_is_a_prompt_on_screen(monkeypatch, windows, asks):
     listed = [{"kCGWindowOwnerPID": pid, "kCGWindowAlpha": alpha} for pid, (_, alpha) in enumerate(windows)]
     bundles = {pid: bundle for pid, (bundle, _) in enumerate(windows)}
-    monkeypatch.setattr(macos.Quartz, "kCGWindowListOptionOnScreenOnly", 1, raising=False)
-    monkeypatch.setattr(macos.Quartz, "kCGNullWindowID", 0, raising=False)
-    monkeypatch.setattr(macos.Quartz, "CGWindowListCopyWindowInfo", lambda options, window: listed, raising=False)
+    quartz = SimpleNamespace(
+        kCGWindowListOptionOnScreenOnly=1, kCGNullWindowID=0, CGWindowListCopyWindowInfo=lambda options, window: listed
+    )
     running = SimpleNamespace(
         runningApplicationWithProcessIdentifier_=lambda pid: SimpleNamespace(bundleIdentifier=lambda: bundles[pid])
     )
-    monkeypatch.setattr(macos.AppKit, "NSRunningApplication", running, raising=False)
+    monkeypatch.setattr(macos, "Quartz", quartz)
+    monkeypatch.setattr(macos, "AppKit", SimpleNamespace(NSRunningApplication=running))
     assert macos.security_prompt() == asks
