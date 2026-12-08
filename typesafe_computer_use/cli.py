@@ -12,6 +12,7 @@ from .actions import Context
 from .decider import Decider
 from .perception import capture, perceive
 from .platform_adapter import desktop
+from .policy import Policy
 from .report import annotate, ax_count, render_payload
 from .runner import RunConfig, run
 from .timing import format_timing
@@ -26,6 +27,24 @@ def _prepare() -> Decider:
         return deciders.from_env()
     except deciders.ConfigError as e:
         sys.exit(str(e))
+
+
+def add_policy_arguments(parser: argparse.ArgumentParser, *, max_steps: int, max_seconds: float) -> None:
+    parser.add_argument("--allow-app", action="append", default=[], metavar="APP", help="an app runs may act in; repeat")
+    parser.add_argument("--allow-domain", action="append", default=[], metavar="DOMAIN", help="a site runs may open; repeat")
+    parser.add_argument("--refuse", action="append", default=[], metavar="KIND", help="an action kind never carried out")
+    parser.add_argument("--max-steps", type=int, default=max_steps)
+    parser.add_argument("--max-seconds", type=float, default=max_seconds)
+
+
+def policy_from(args: argparse.Namespace) -> Policy:
+    return Policy.allowing(
+        apps=args.allow_app,
+        domains=args.allow_domain,
+        refused=args.refuse,
+        max_steps=args.max_steps,
+        max_seconds=args.max_seconds,
+    )
 
 
 def ask_user(question: str) -> str:

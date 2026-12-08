@@ -17,11 +17,11 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import config, deciders
+from .cli import add_policy_arguments, policy_from
 from .config import MAX_OPTIONS
 from .events import Event, Message
 from .extras import require
 from .perception import capture, perceive
-from .policy import Policy
 from .session import Session
 from .writer import writer_from_env
 
@@ -96,12 +96,8 @@ def build(clicker: Clicker):
 
 def parse(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="clicker-mcp", description="The engine as an MCP server.")
-    parser.add_argument("--allow-app", action="append", default=[], metavar="APP", help="an app runs may act in; repeat")
-    parser.add_argument("--allow-domain", action="append", default=[], metavar="DOMAIN", help="a site runs may open; repeat")
-    parser.add_argument("--refuse", action="append", default=[], metavar="KIND", help="an action kind never carried out")
+    add_policy_arguments(parser, max_steps=30, max_seconds=300.0)
     parser.add_argument("--allow-act", action="store_true", help="let run_task act on the machine when a call asks")
-    parser.add_argument("--max-steps", type=int, default=30)
-    parser.add_argument("--max-seconds", type=float, default=300.0)
     parser.add_argument("--runs", type=Path, default=Path("runs"), help="where run folders go")
     return parser.parse_args(argv)
 
@@ -113,14 +109,12 @@ def main(argv: list[str] | None = None) -> None:
         decider = deciders.from_env()
     except deciders.ConfigError as e:
         sys.exit(str(e))
-    policy = Policy.allowing(
-        apps=args.allow_app,
-        domains=args.allow_domain,
-        refused=args.refuse,
-        max_steps=args.max_steps,
-        max_seconds=args.max_seconds,
-    )
     session = Session(
-        decider, writer=writer_from_env(), browser=config.browser(), email=config.email(), policy=policy, runs=args.runs
+        decider,
+        writer=writer_from_env(),
+        browser=config.browser(),
+        email=config.email(),
+        policy=policy_from(args),
+        runs=args.runs,
     )
     build(Clicker(session, may_act=args.allow_act)).run("stdio")

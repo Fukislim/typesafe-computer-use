@@ -56,6 +56,9 @@ if _absent("ocrmac"):
     _package.__path__ = []
     _package.ocrmac = _stub("ocrmac.ocrmac")
     _package.ocrmac.OCR = _OCR
+for _voice_module in ("AVFoundation", "Foundation", "Speech"):
+    if _absent(_voice_module):
+        _stub(_voice_module)
 for _windows_module in ("psutil", "uiautomation", "win32api", "win32con", "win32gui", "win32process", "winocr"):
     if _absent(_windows_module):
         _stub(_windows_module)

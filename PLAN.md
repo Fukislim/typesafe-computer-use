@@ -173,8 +173,9 @@ The Linux X11 adapter (`linux.py`, docs/linux.md) is done, and the sandbox image
     on OSWorld (see below); nothing to port.
   - `pr/63`: ported for Claude Code only (`CLICKER_WRITER_API=claude-code`, every tool and MCP
     server off). Codex and OpenCode stay out until each can run with nothing to act with.
-  - `pr/64`: build on `Session` and the event stream as a separate front door, with its
-    microphone, keyboard tap and audio added to `testing.guard` and its frameworks in an extra.
+  - `pr/64`: ported as `clicker-listen` on `Session` and the policy flags, speech on the device
+    only. Left out: the open and quit shortcuts (they bypassed the policy), OpenAI transcription
+    (audio would leave the Mac), notifications and the saved audio clip.
   - `pr/18`: split into rebased pull requests per feature; its new actions go through `Policy`.
 
 ## Open decisions
@@ -227,6 +228,9 @@ The rest need a person at this Mac and get the maintainer's approval first (AGEN
 6. The default path with only `ANTHROPIC_API_KEY`.
 7. Moving the mouse into the top-left corner mid-click and mid-typing stops the run, with no key
    or button left held.
+8. `uv run clicker-listen --allow-app TextEdit`: the Speech Recognition prompt appears once;
+   holding right Option and saying "type hello in the open document" types it, and pressing
+   right Option during a run stops it. Speech Recognition was not yet allowed on 2026-12-08.
 
 Windows (click, type non-ASCII, scroll, back, open URL; a missed cursor is refused) needs a
 Windows machine.
@@ -240,9 +244,6 @@ Kept on `origin` for reuse; each needs the change named before it can land.
 - `pr/63`: a writer through agent CLIs. A web page's text reaches the prompt and the reply is
   typed, so `opencode run` (shell tool on) and Codex `read-only` (reads local files) allow prompt
   injection. Needs every tool off for every CLI. Claude Code with `--tools ""` is fine.
-- `pr/64`: `clicker-listen` voice front door. Its keyboard tap, microphone, saved audio,
-  notifications, `afplay` and AppleScript quit are missing from the `tests/conftest.py` guard,
-  and `pyobjc-framework-Speech` and AVFoundation should be an optional extra.
 - `jev-no-wait` (#53): no wait after an action solved 3 of 12 OSWorld tasks against 6 of 6 at 2 s.
 - `jev-wait-pick` (#54): builds on `jev-no-wait`; 4, 5 and 5 of 6 against 6 of 6.
 - `jev-action-outcome` (#55): at the 2 s wait, 4, 5 and 4 of 6 against 6 of 6; task 9f935cce
