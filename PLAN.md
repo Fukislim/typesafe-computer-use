@@ -19,23 +19,27 @@ Turn this into the computer-use engine other projects build on:
 [VISION.md](VISION.md) still decides conflicts: accuracy first, structure before pixels, hand off
 to an LLM instead of guessing.
 
-## What is true today (checked 2026-12-07)
+## What is true today (checked 2026-12-08)
 
-- The repository is detached from the fork network, public, with 0 issues and 0 pull requests.
-  Actions are enabled, and no workflow has run yet.
+- The repository is detached from the fork network and public. CI runs lint, `ty` and the tests
+  on macOS and Linux for every pull request; changes reach `main` only through pull requests.
 - Every decision goes through `decider.Decider` (`docs/decision-models.md`). Backends: `SystemOne`
-  over HTTP (jev, hosted d1, any local `/v1/systemone` server) and `Letters` (llama.cpp answer-letter
-  probabilities). `typesafe-sdk` is no longer a dependency. Every step writes
-  `step-NNN-request.json`, so run folders replay against any model.
+  over HTTP (jev, hosted d1, any local `/v1/systemone` server), `Letters` (llama.cpp answer-letter
+  probabilities), `Knockout` for models with fewer options than a question, and any package on
+  the `clicker.deciders` entry point. Every step writes `step-NNN-request.json`, so run folders
+  replay against any model.
 - One request holds up to five Choice questions (kind, site, item, offscreen, app). The item
   question holds up to 255 options (`config.MAX_OPTIONS`). A run stops when confidence falls
   below 0.4 (`DEFAULT_MIN_CONFIDENCE`), a value tuned for jev.
-- `Desktop` in `platform_adapter.py` is a Protocol with `using(adapter)`. The writer has two API
-  shapes.
-- `tests/world.py` is a deterministic simulated computer that drives the real step loop offline.
-- `anthropic` and `openai` are hard dependencies.
-- This Mac: Apple M5, 32 GB, `llama-server` 1.1.1 and `ollama` installed. No `TYPESAFE_API_KEY`.
-- `typesafe-computer-use` is not on PyPI.
+- The engine is a library (`Session`, typed events, `Policy`, `WriterSettings`) that reads no
+  environment; `clicker`, `clicker-inspect` and `clicker-mcp` are its front doors. Desktop
+  adapters: macOS, Windows (experimental) and Linux on X11. The writer speaks the Anthropic and
+  OpenAI APIs, or runs through the `claude` command.
+- `typesafe_computer_use.testing` holds the simulated computer, the machine guard and the
+  conformance suite for decision models.
+- `anthropic`, `openai`, `mcp` and `rapidocr` are optional extras.
+- This Mac: Apple M5, 32 GB, `llama-server` and `ollama` installed. No `TYPESAFE_API_KEY`.
+- `typesafe-computer-use` is not on PyPI yet; the publish workflow waits for the maintainer.
 
 ## Decision models to compare
 
