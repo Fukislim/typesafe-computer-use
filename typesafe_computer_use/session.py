@@ -25,6 +25,15 @@ from .runner import RunConfig, run
 from .writer import Writer
 
 
+def new_folder(root: Path) -> Path:
+    """A run folder under `root` named for this second, numbered when a run already took the name."""
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    folder, n = root / stamp, 2
+    while folder.exists():
+        folder, n = root / f"{stamp}-{n}", n + 1
+    return folder
+
+
 @dataclass(frozen=True)
 class Result:
     """How a run ended: `outcome` is done, nothing helps, low confidence, stalled, stuck, step
@@ -74,7 +83,7 @@ class Session:
         as aborted, from any thread."""
         cfg = RunConfig(
             goal=goal,
-            out=out or self.runs / time.strftime("%Y%m%d-%H%M%S"),
+            out=out or new_folder(self.runs),
             act=act,
             steps=steps,
             min_confidence=self.decider.profile.min_confidence if min_confidence is None else min_confidence,

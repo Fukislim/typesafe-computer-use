@@ -65,6 +65,14 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Fixed
 
+- The browser's address is read only while the browser is in front: before, every step asked
+  the browser through AppleScript, which could start it, and the policy judged a click in another
+  app against the browser's page.
+- The menu read skips the Apple menu and Services before its limit, so a big app keeps View,
+  Window and Help.
+- A capped or refused accessibility walk is marked on the step's timing line.
+- `clicker-mcp`'s `inspect_screen` is refused while a run is in progress.
+- A macOS screenshot leaves no temporary file; two runs in one second get separate folders.
 - macOS opens a URL with `open -a`, the URL an argument rather than text inside AppleScript.
 - The credential guard matches its hints as whole words: "Free Shipping" no longer counts as a
   PIN field, and paste and typing are no longer withheld there.

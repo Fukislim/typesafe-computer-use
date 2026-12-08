@@ -10,6 +10,8 @@ from PIL import Image
 TEXT_ROLES = {"AXTextField", "AXTextArea", "AXSearchField", "AXComboBox"}
 Box = tuple[float, float, float, float]  # x1, y1, x2, y2 in capture pixels
 MENU_SEPARATOR = " \u25b8 "
+APPLE_MENU = "Apple"
+SERVICES_MENU = "Services"
 MENU_BAR_PT = 40.0  # the strip along the top of the display, above every window: the menu bar, or Ubuntu's top bar
 
 # Accessibility roles as one human word. Anything unlisted is "other".

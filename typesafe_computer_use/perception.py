@@ -12,9 +12,9 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
 
 from .config import MAX_OPTIONS, MIN_OCR_CONFIDENCE
-from .models import MENU_BAR_PT, AxNode, Box, Item, Screen
+from .models import MENU_BAR_PT, AxNode, Box, Item, Screen, same_app
 from .platform_adapter import desktop
-from .timing import OCR_AHEAD, OCR_RECTS, OCR_REGION_PCT, phase
+from .timing import AX_CAPPED, AX_FAILED, OCR_AHEAD, OCR_RECTS, OCR_REGION_PCT, phase
 
 Line = tuple[str, float, Box]
 ECHO_CHARS = 24
@@ -71,7 +71,8 @@ def capture(
     with phase(timing, "field"):
         field = None if replay else desktop.focused_field()
     with phase(timing, "url"):
-        page_url = url if url is not None else (None if replay else desktop.browser_url(browser))
+        in_browser = not replay and same_app(frontmost, browser)
+        page_url = url if url is not None else (desktop.browser_url(browser) if in_browser else None)
     screen = Screen(image=image, scale=scale, app=frontmost, field=field, url=page_url, pid=pid, window=window)
     if pid is None:
         return screen
@@ -123,7 +124,7 @@ def perceive(
     with phase(timing, "ocr"):
         blocks = ocr(screen, budget, goal, cache, timing)
     with phase(timing, "ax"):
-        nodes, hidden, nameless = ax_nodes(screen, budget, nameless=namer is not None)
+        nodes, hidden, nameless = ax_nodes(screen, budget, nameless=namer is not None, timing=timing)
         gray = screen.image.convert("L")
         blank = [node for node in nodes if not drawn(gray, node, screen.scale)]
         nodes = [node for node in nodes if node not in blank]
@@ -598,9 +599,12 @@ def merge_reocr(previous: list[Line], fresh: list[Line], rects: list[Box]) -> li
     return [ln for ln in previous if not any(boxes_intersect(ln[2], rect) for rect in rects)] + list(fresh)
 
 
-def ax_nodes(screen: Screen, budget: int, nameless: bool = False) -> tuple[list[AxNode], list[AxNode], list[AxNode]]:
+def ax_nodes(
+    screen: Screen, budget: int, nameless: bool = False, timing: dict[str, float] | None = None
+) -> tuple[list[AxNode], list[AxNode], list[AxNode]]:
     """The frontmost app's labelled controls, in screen points, the off-screen ones it still exposes,
-    and, with `nameless`, its visible icon controls that carry no label at all.
+    and, with `nameless`, its visible icon controls that carry no label at all. A walk cut short or
+    refused is marked in `timing`.
 
     Icon-only buttons are invisible to OCR and live only here. Accessibility is best effort:
     a missing pid, a refusing app, or a raising bridge all mean OCR carries the step alone.
@@ -609,10 +613,14 @@ def ax_nodes(screen: Screen, budget: int, nameless: bool = False) -> tuple[list[
         return [], [], []
     width_pt, height_pt = screen.size_pt
     asked = {"nameless": True} if nameless else {}  # an adapter written before the flag still serves without it
+    marks = timing if timing is not None else {}
     try:
-        nodes, hidden, _capped = desktop.actionable_elements(screen.pid, width_pt, height_pt, **asked)
+        nodes, hidden, capped = desktop.actionable_elements(screen.pid, width_pt, height_pt, **asked)
     except Exception:
+        marks[AX_FAILED] = 1.0
         return [], [], []
+    if capped:
+        marks[AX_CAPPED] = 1.0
     unlabelled = [node for node in nodes if not node.label] if nameless else []
     return [node for node in nodes if node.label][:budget], [node for node in hidden if node.label], unlabelled
 

@@ -92,3 +92,10 @@ def test_the_command_line_names_the_policy_and_starts_on_stdio(monkeypatch, tmp_
     policy = server.session.policy
     assert (policy.apps, policy.domains, policy.refused) == ({"Safari"}, {"example.com"}, {"type_text"})
     assert (policy.max_steps, policy.max_seconds) == (30, 300.0)
+
+
+def test_inspecting_waits_for_no_run_so_it_never_moves_a_run_off_its_display(world, tmp_path, monkeypatch):
+    server = clicker(scripted(("done", None)), tmp_path)
+    monkeypatch.setattr(mcp_server, "capture", lambda **k: pytest.fail("read the screen during a run"))
+    with server._running:
+        assert server.inspect_screen() == {"refused": "a run is in progress; inspect after it ends"}

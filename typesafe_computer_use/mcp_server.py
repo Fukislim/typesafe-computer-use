@@ -70,12 +70,18 @@ class Clicker:
 
     def inspect_screen(self) -> dict:
         """What the frontmost window shows: its app, its URL in a browser, and every item on it in
-        reading order. Refused when that app or site is outside the server's policy."""
-        screen = capture(browser=self.session.browser)
-        refused = self.session.policy.refusal("reading the screen", kind="inspect_screen", app=screen.app, url=screen.url)
-        if refused:
-            return {"refused": refused}
-        items = perceive(screen, MAX_OPTIONS, "")
+        reading order. Refused during a run, whose display a capture would switch, and when that app
+        or site is outside the server's policy."""
+        if not self._running.acquire(blocking=False):
+            return {"refused": "a run is in progress; inspect after it ends"}
+        try:
+            screen = capture(browser=self.session.browser)
+            refused = self.session.policy.refusal("reading the screen", kind="inspect_screen", app=screen.app, url=screen.url)
+            if refused:
+                return {"refused": refused}
+            items = perceive(screen, MAX_OPTIONS, "")
+        finally:
+            self._running.release()
         return {"app": screen.app, "url": screen.url, "items": [item.text for item in items]}
 
     def stop(self) -> str:

@@ -25,7 +25,7 @@ from PIL import Image
 
 from .ax_walk import AX_PRESS, AxAttrs, Frame, walk_actionable
 from .config import ABORT_CORNER_PX
-from .models import MENU_SEPARATOR, Abort, AxNode, Field, MenuItem, WindowRef, same_app
+from .models import APPLE_MENU, MENU_SEPARATOR, SERVICES_MENU, Abort, AxNode, Field, MenuItem, WindowRef, same_app
 
 KEYCODES = {
     "return": 36, "tab": 48, "escape": 53, "delete": 51, "[": 33, "]": 30, "=": 24, "-": 27,
@@ -421,9 +421,10 @@ def frontmost_display() -> tuple[int, Frame] | None:
 
 
 def _capture(number: int) -> Image.Image:
-    path = Path(tempfile.mkdtemp()) / "screen.png"
-    subprocess.run(["screencapture", "-x", "-D", str(number), str(path)], check=True, capture_output=True)
-    return Image.open(path).convert("RGB")
+    with tempfile.TemporaryDirectory(prefix="clicker-") as folder:
+        path = Path(folder) / "screen.png"
+        subprocess.run(["screencapture", "-x", "-D", str(number), str(path)], check=True, capture_output=True)
+        return Image.open(path).convert("RGB")
 
 
 def screenshot() -> Image.Image:
@@ -652,7 +653,7 @@ def menu_items(pid: int) -> list[MenuItem]:
     found: list[MenuItem] = []
     for top in _ax_children(bar) if bar is not None else []:
         title = _ax_attr(top, AS.kAXTitleAttribute)
-        if isinstance(title, str) and title:
+        if isinstance(title, str) and title and title != APPLE_MENU:
             found += _menu_commands(top, title, MENU_DEPTH, MENU_PER_TOP)
         if len(found) >= MENU_LIMIT:
             break
@@ -668,7 +669,7 @@ def _menu_commands(element, path: str, depth: int, budget: int) -> list[MenuItem
         if len(found) >= budget:
             break
         title = _ax_attr(item, AS.kAXTitleAttribute)
-        if not isinstance(title, str) or not title.strip():
+        if not isinstance(title, str) or not title.strip() or title.strip() == SERVICES_MENU:
             continue
         full = f"{path}{MENU_SEPARATOR}{title.strip()}"
         if _ax_children(item):
