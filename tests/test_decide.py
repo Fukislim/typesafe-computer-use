@@ -281,6 +281,19 @@ def test_the_menu_withholds_the_apple_menu_destructive_and_credential_commands_a
     assert [i for i, _ in menu_offered(secret)] == [7]
 
 
+def test_the_menu_withholds_services_and_what_a_british_mac_calls_its_bin(screen):
+    menu = [
+        MenuItem("Finder \u25b8 Empty Bin\u2026"),
+        MenuItem("Finder \u25b8 Empty Bin"),
+        MenuItem("File \u25b8 Move to Bin"),
+        MenuItem("Finder \u25b8 Services \u25b8 Activity Monitor"),
+        MenuItem("Go \u25b8 Select Startup Disk"),
+        MenuItem("Edit \u25b8 Erase\u2026"),
+        MenuItem("Go \u25b8 Downloads"),
+    ]
+    assert [item.path for _, item in menu_offered(replace(screen, menu=menu))] == ["Go \u25b8 Downloads"]
+
+
 def test_open_app_leaves_out_the_browser_and_the_app_in_front(screen):
     apps = [("Google Chrome", True), ("Code", True), ("Visual Studio Code", True), ("Xcode", False), ("Notes", False)]
     live = replace(screen, app="Code", apps=apps)

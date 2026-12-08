@@ -71,7 +71,10 @@ TARGETS = {
 }
 TAKEN_CHORDS = {(s.key, s.command, s.shift) for s in SHORTCUTS.values() if len(s.key) == 1} | {("[", True, False)}
 APPLE_MENU = "Apple"
-NEVER_FROM_MENU = ("autofill", "password", "passkey", "erase all content", "empty trash", "erase assistant")
+SERVICES = "Services"
+NEVER_FROM_MENU = (
+    "autofill", "password", "passkey", "erase", "empty trash", "empty bin", "move to trash", "move to bin", "startup disk",
+)  # fmt: skip
 
 # Said only while a focus is set, so a run the writer never steered asks the question it always asked.
 FOCUS_RULE = (
@@ -160,13 +163,14 @@ def key_criteria(field: Field | None) -> dict[str, str]:
 
 def menu_offered(screen: Screen) -> list[tuple[int, MenuItem]]:
     """The menu commands worth offering, with their place in `screen.menu`. Never the Apple menu, a
-    destructive command, or one that fills in a saved credential; not one a named key already
-    sends; and no paste into a credential field."""
+    service (it hands the selection to another app, past the policy), a destructive command, or one
+    that fills in a saved credential; not one a named key already sends; and no paste into a
+    credential field."""
     credential = credential_field(screen.field)
     out = []
     for i, item in enumerate(screen.menu):
-        title = item.path.casefold()
-        if item.path.split(MENU_SEPARATOR)[0] == APPLE_MENU or any(word in title for word in NEVER_FROM_MENU):
+        title, path = item.path.casefold(), item.path.split(MENU_SEPARATOR)
+        if path[0] == APPLE_MENU or SERVICES in path[1:-1] or any(word in title for word in NEVER_FROM_MENU):
             continue
         if item.chord in TAKEN_CHORDS or (credential and "paste" in title):
             continue
