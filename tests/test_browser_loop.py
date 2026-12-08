@@ -14,6 +14,8 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from typesafe_computer_use import Policy
 from typesafe_computer_use.browser.decide import base_state, decide, element_criteria
 from typesafe_computer_use.browser.perceive import INTERACTIVE_JS, perceive, to_json
@@ -613,3 +615,47 @@ def test_a_page_with_a_secret_field_is_answered_from_text_alone(tmp_path):
     assert result.achieved
     content = writer.requests[0]["messages"][0]["content"]
     assert all(block.get("type") != "image" for block in content if isinstance(block, dict))
+
+
+# ------------------------------------------------------------ each action kind
+@pytest.mark.parametrize(
+    ("kind", "detail", "events"),
+    [
+        ("press_enter", "press enter", ["Input.dispatchKeyEvent"] * 2),
+        ("press_escape", "press escape", ["Input.dispatchKeyEvent"] * 2),
+        ("scroll_down", "scroll down 3 lines", ["Input.dispatchMouseEvent"]),
+        ("scroll_up", "scroll up 3 lines", ["Input.dispatchMouseEvent"]),
+        ("back", "back", []),
+    ],
+)
+def test_each_plain_action_reaches_the_page_and_names_itself(tmp_path, kind, detail, events):
+    browser = FakeBrowser(listing_page(can_scroll=True, scroll_max=2000, history_len=2))
+    result, _ = run(browser, FakeDecider((kind, None), ("wait", None)), tmp_path, steps=2)
+    assert [(s.action, s.detail) for s in result.steps] == [(kind, detail), ("wait", "waited")]
+    assert [method for method, _ in browser.inputs] == events
+
+
+def test_a_click_on_a_number_the_page_does_not_have_does_nothing(tmp_path):
+    browser = FakeBrowser(listing_page())
+    result, _ = run(browser, FakeDecider(("click", "9")), tmp_path, steps=1)
+    assert result.steps[0].detail == "click 9 -> element missing" and browser.inputs == []
+
+
+def test_the_start_address_is_opened_before_the_first_step(tmp_path):
+    browser = FakeBrowser(listing_page())
+    result, _ = run(browser, FakeDecider(("done", None)), tmp_path, steps=1, start_url="https://example.test/concerts")
+    assert browser.navigations == ["https://example.test/concerts"]
+    assert (result.url, result.outcome) == ("https://example.test/concerts", "done")
+
+
+def test_text_the_field_did_not_take_is_cleared(tmp_path):
+    class Doubtful(FakeDecider):
+        def system_one(self, *, state, questions, model=None):
+            if set(questions) == {"ok"}:
+                return SimpleNamespace(answers={"ok": NoulAnswer(noul=0.1)})
+            return super().system_one(state=state, questions=questions, model=model)
+
+    browser = FakeBrowser(login_page(), values={0: "alce"})
+    writer = FakeWriter({"fill": True, "text": "alice", "reason": "the goal"})
+    result, _ = run(browser, Doubtful(("type_text", "0")), tmp_path, writer=writer, steps=1)
+    assert result.steps[0].detail == "type 'alice' -> verify 0.10, cleared"
