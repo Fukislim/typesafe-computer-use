@@ -245,18 +245,15 @@ otherwise.
    at 0.042 USD per million input tokens per OpenCode's docs, and is the gate's reference in
    evals/results. A `TYPESAFE_API_KEY` is still needed to measure `jev-latest` on TypeSafe's own
    API; a Liquid key for hosted d1.2 is optional.
-3. **Standing approval for evals.** AGENTS.md asks for a yes before every request to a local
-   model server. Recommended: one exception for `make eval-*` targets that talk only to a
-   loopback decision server and never import a platform adapter. Downloads still ask.
-4. **Gate margin.** Recommended: 2 points, as written in [Gate](#gate).
-5. **Order of embedding work.** Recommended: Python API, then MCP server, then entry points.
-6. **Default open model licence.** Recommended: Apache-2.0 or MIT weights only. d1 is documented
+3. **Gate margin.** Recommended: 2 points, as written in [Gate](#gate).
+4. **Order of embedding work.** Recommended: Python API, then MCP server, then entry points.
+5. **Default open model licence.** Recommended: Apache-2.0 or MIT weights only. d1 is documented
    as an option with its revenue limit.
-7. **Default hosted decision model.** Recommended: name Gemini Decision 1 through
+6. **Default hosted decision model.** Recommended: name Gemini Decision 1 through
    `CLICKER_DECIDER=opencode CLICKER_DECIDER_MODEL=gemini-decision-1` as the recommended hosted
    model (docs/decision-models.md, measured 2026-12-09); the default stays `typesafe` until the
    maintainer decides, since changing it changes which key a new user needs.
-8. **Distilling a hosted model into d1-2B.** System One replies carry every option's probability,
+7. **Distilling a hosted model into d1-2B.** System One replies carry every option's probability,
    which suits distillation, but Google's and OpenAI's API terms have barred using outputs to
    build competing models. Recommended: the maintainer checks the Gemini Decision and OpenCode Go
    terms first; then fix the kind question (Phase 11 step 2), and only then a pilot of about
