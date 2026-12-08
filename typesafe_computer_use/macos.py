@@ -27,9 +27,9 @@ import Quartz
 from ocrmac import ocrmac
 from PIL import Image
 
+from . import corner
 from .ax_walk import AX_PRESS, AxAttrs, Frame, walk_actionable
-from .config import ABORT_CORNER_PX
-from .models import APPLE_MENU, MENU_SEPARATOR, SERVICES_MENU, Abort, AxNode, Field, MenuItem, WindowRef, same_app
+from .models import APPLE_MENU, MENU_SEPARATOR, SERVICES_MENU, AxNode, Field, MenuItem, WindowRef, same_app
 
 KEYCODES = {
     "return": 36, "tab": 48, "escape": 53, "delete": 51, "[": 33, "]": 30, "=": 24, "-": 27,
@@ -57,20 +57,15 @@ def mouse_location() -> tuple[float, float]:
 
 
 def check_abort() -> None:
-    x, y = mouse_location()
-    if x <= ABORT_CORNER_PX and y <= ABORT_CORNER_PX:
-        raise Abort("mouse in top-left corner")
+    corner.check(mouse_location())
 
 
 def abort_hint() -> str:
-    return "Ctrl-C, or slam the mouse into the top-left corner"
+    return corner.HINT
 
 
 def sleep_watching(seconds: float) -> None:
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        check_abort()
-        time.sleep(0.1)
+    corner.sleep_watching(seconds, check_abort)
 
 
 def reads_in_parallel() -> bool:
