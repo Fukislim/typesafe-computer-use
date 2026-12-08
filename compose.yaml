@@ -15,6 +15,10 @@ services:
     tmpfs:
       - /tmp                         # browser profiles and scratch files never touch a disk
     shm_size: 2gb                    # Chromium draws through shared memory
+    healthcheck:
+      test: ["CMD-SHELL", "xdpyinfo -display :99 >/dev/null && test -S /tmp/session-bus"]
+      interval: 1s
+      retries: 30
     env_file:
       - path: .env                   # TYPESAFE_API_KEY and the writer's keys, if present
         required: false

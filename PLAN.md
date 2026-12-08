@@ -166,10 +166,9 @@ workflow are done. Left:
 
 ### Phase 10. Reach
 
-The Linux X11 adapter (`linux.py`, docs/linux.md) is done and checked in a Debian 13 container.
+The Linux X11 adapter (`linux.py`, docs/linux.md) is done, and the sandbox image reads AT-SPI with it.
 
-- Run it on a real Linux desktop session, and give the sandbox image PyGObject (a Debian 13
-  base) so the sandbox loop reads AT-SPI too.
+- Run it on a real Linux desktop session.
 - Windows: run the manual checks on a real machine and drop "experimental".
 - Unmerged branches, revisited against the new seams (2026-12-08):
   - `jev-no-wait`, `jev-wait-pick`, `jev-action-outcome`: rejected. Each lost to the 2 s wait

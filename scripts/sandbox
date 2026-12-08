@@ -19,7 +19,10 @@ usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
 case "${1:-}" in
   up)
     "${compose[@]}" up --detach --build --wait sandbox
-    "${compose[@]}" exec --user agent sandbox uv sync --frozen --quiet
+    "${compose[@]}" exec --user agent sandbox sh -c \
+      'grep -qs "include-system-site-packages = true" /opt/venv/pyvenv.cfg ||
+         { find /opt/venv -mindepth 1 -delete && uv venv --quiet --allow-existing --system-site-packages /opt/venv; } &&
+       uv sync --frozen --quiet --extra rapidocr'
     echo "sandbox up. watch it at $WATCH"
     ;;
   run)
