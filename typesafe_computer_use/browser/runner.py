@@ -270,6 +270,7 @@ def run_goal(
             result.outcome = stopped
             if writer is None:
                 result.answer = "no answer: the writer is disabled"
+                pending = None
             else:
                 final = pending or page
                 if acted.touched and pending is None:

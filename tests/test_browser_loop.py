@@ -659,3 +659,9 @@ def test_text_the_field_did_not_take_is_cleared(tmp_path):
     writer = FakeWriter({"fill": True, "text": "alice", "reason": "the goal"})
     result, _ = run(browser, Doubtful(("type_text", "0")), tmp_path, writer=writer, steps=1)
     assert result.steps[0].detail == "type 'alice' -> verify 0.10, cleared"
+
+
+def test_without_a_writer_a_stop_after_an_action_that_moved_the_page_ends_the_run(tmp_path):
+    browser = FakeBrowser(listing_page())
+    result, _ = run(browser, FakeDecider(("click", "1"), ("click", "1"), ("click", "1")), tmp_path, min_confidence=0.95)
+    assert (len(result.steps), result.outcome) == (1, "low_confidence(0.90)")
