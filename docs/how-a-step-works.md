@@ -112,6 +112,23 @@ Walks measured here: Finder 152 controls in 0.08 s, Chrome 172 in 0.59 s. The as
 handshake attributes (`AXManualAccessibility`, `AXEnhancedUserInterface`) are unsupported
 on this macOS, so nothing relies on them.
 
+### Icons with no name
+
+An icon-only control is invisible twice: OCR reads no word in it, and the tree gives it no label.
+A host can set `name_icons` (`clicker --name-icons`) to have the writer name such controls. The
+walk then also keeps the visible buttons, links, tabs and images that take a press and carry no
+label; fields are never among them. Those OCR read a word on, or that show nothing, are left out.
+The rest are boxed in red and numbered on a crop of the capture, and one request to the answer
+model names them all, in two or three words each. A named control is then an ordinary item: the
+classifier picks it like any other, and a pick presses it through the tree.
+
+The answer is kept per layout, the app and where its unlabelled controls are, so a toolbar that
+stays put costs one request for the whole run, and a failed request is not repeated. It runs only
+with a writer whose settings say it reads images (`vision`). A name comes from pixels, so it is
+screen text like any other: only the numbered boxes sent can be named, each in one line of
+printable text of at most 40 characters. The request counts as the writer's in the calls line,
+and the run folder keeps the crop and the reply (`step-NNN-icons.png`, `step-NNN-icons.json`).
+
 ### Off-screen controls
 
 `AXPress` does not need an element to be visible. Notes selects a row parked thousands of

@@ -30,6 +30,7 @@ class Context:
     ask: Callable[[str], str] | None = None  # puts the writer's question to the user; None when nobody is there to answer
     guidance: Guidance = field(default_factory=Guidance)  # the runner replaces the context when the writer or the user adds to it
     policy: Policy = field(default_factory=Policy.anything)
+    name_icons: bool = False  # one writer request per layout names the unlabelled icons, with a writer that reads images
 
 
 def perform(decision: Decision, screen: Screen, items: list[Item], ctx: Context) -> str:

@@ -34,6 +34,11 @@ between its output and the machine:
 - Typed text that was not submitted is read back and checked; text that did not take is undone
   through the original field.
 
+With `name_icons` on, the writer also names icon-only controls from a crop of the screen. A name
+only labels a control that is already on the screen and stays one option among the others: it
+is cut to one short line, only boxes that were sent can be named, and no field is ever offered
+for a name, so a password field cannot be made to look like a button.
+
 ## The policy
 
 `Policy` names what a run may touch. `Policy()` allows nothing, so a `Session` that names no

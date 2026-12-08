@@ -719,10 +719,12 @@ def _ui_actions(element) -> list[str]:
     return [AX_PRESS] if pressable(has_invoke, "" if has_invoke else _ui_default_action(element)) else []
 
 
-def actionable_elements(pid: int, display_w_pt: float, display_h_pt: float) -> tuple[list[AxNode], list[AxNode], bool]:
+def actionable_elements(
+    pid: int, display_w_pt: float, display_h_pt: float, nameless: bool = False
+) -> tuple[list[AxNode], list[AxNode], bool]:
     """Labelled controls of the foreground window, in screen pixels, and the pressable off-screen
-    ones. Best effort: a window that refuses UI Automation, or belongs to a different process, or
-    has none, yields nothing."""
+    ones; with `nameless`, the unlabelled icon controls too. Best effort: a window that refuses UI
+    Automation, or belongs to a different process, or has none, yields nothing."""
     hwnd = win32gui.GetForegroundWindow()
     if _window_pid(hwnd) != pid:
         return [], [], False
@@ -730,4 +732,4 @@ def actionable_elements(pid: int, display_w_pt: float, display_h_pt: float) -> t
         root = auto.ControlFromHandle(hwnd)
     except Exception:
         return [], [], False
-    return walk_actionable(root, _ui_children, _ui_attrs, _ui_actions, display_w_pt, display_h_pt)
+    return walk_actionable(root, _ui_children, _ui_attrs, _ui_actions, display_w_pt, display_h_pt, nameless=nameless)

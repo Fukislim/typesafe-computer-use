@@ -37,6 +37,19 @@ AX_ACTIONABLE_ROLES = {
     "AXTextArea",
     "AXTextField",
 }
+# The controls an unlabelled one may be named among: a press does what its icon shows. Nothing typed into.
+AX_ICON_ROLES = {
+    "AXButton",
+    "AXCheckBox",
+    "AXDisclosureTriangle",
+    "AXImage",
+    "AXLink",
+    "AXMenuBarItem",
+    "AXMenuButton",
+    "AXPopUpButton",
+    "AXRadioButton",
+    "AXTab",
+}
 # A bare child, usually a decorative AXImage, borrows the label of a parent that is itself a control.
 AX_LABEL_PARENT_ROLES = {
     "AXButton",
@@ -145,6 +158,7 @@ def walk_actionable(
     time_cap: float = AX_TIME_CAP,
     offscreen_cap: int = AX_OFFSCREEN_CAP,
     clock: Callable[[], float] = time.monotonic,
+    nameless: bool = False,
 ) -> tuple[list[AxNode], list[AxNode], bool]:
     """Breadth-first hunt for labelled controls: the on-screen ones, the reachable off-screen ones,
     and whether a cap cut the walk short.
@@ -157,6 +171,10 @@ def walk_actionable(
     not offered as one: its subtree stays pruned from `found`. But AXPress does not need a node to
     be visible, so a labelled one that accepts the action is collected separately, down to
     `offscreen_cap`, after which those subtrees are dropped again and the walk is the old one.
+
+    With `nameless`, `found` also holds the visible icon controls that take a press and carry no
+    label at all, each with an empty one, for a namer to look at. Without it the walk never asks
+    such a node for its actions, so a caller that does not ask pays nothing for it.
     """
     found: list[AxNode] = []
     offscreen: list[AxNode] = []
@@ -204,6 +222,7 @@ def walk_actionable(
         # A click lands on the centre, so a node centred off the display is no item, though it
         # crosses the display. It stays reachable by AXPress, and its children are judged as their own.
         visible = not hidden and clickable(frame) and center_on_display(frame, display_w_pt, display_h_pt)
+        unnamed = nameless and not label and visible and not wrapper and not parent_emitted and role in AX_ICON_ROLES
         if label and not duplicate and not nameless_group and not wrapper:
             if visible:
                 pressable = AX_PRESS in actions(node)
@@ -215,6 +234,11 @@ def walk_actionable(
             elif frame is not None and len(offscreen) < offscreen_cap and AX_PRESS in actions(node):
                 x, y, w, h = frame
                 offscreen.append(AxNode(role=role, label=label, x=x, y=y, w=w, h=h, pressable=True, ref=node))
+        elif unnamed and AX_PRESS in actions(node):
+            assert frame is not None
+            x, y, w, h = frame
+            found.append(AxNode(role=role, label="", x=x, y=y, w=w, h=h, pressable=True, ref=node))
+            emitted = True
         child_label = own_label if role in AX_LABEL_PARENT_ROLES else ""
         below = ancestor_keys if key is None else ancestor_keys | {key}
         queue.extend((kid, child_label, emitted, hidden, below) for kid in kids)

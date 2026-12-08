@@ -6,6 +6,7 @@ Every run writes `runs/<timestamp>/` so a stall can be replayed and fixed offlin
 |---|---|
 | `run.log`, `run.json` | everything printed; goal, outcome (`done`, `nothing helps`, `low confidence`, `stalled`, `stuck`, `step limit`, `dry run`, `aborted`, `crashed`), `answer` and `goal_achieved`, seconds, `calls` (requests, share and seconds per model), `usage` (requests and uncached input, cached input, and output tokens per model id), `handoffs` (step, why the classifier stopped, the focus given), `questions` and replies, every action, config, and `timing` (mean and max seconds per phase, with `steps_timed`) |
 | `step-NNN-review.json` | what the writer made of a stop on that step: each answer, focus or question, your reply, and whether the run was handed back |
+| `step-NNN-icons.png`, `step-NNN-icons.json` | with `name_icons`, on a step that asked for names: the numbered crop sent, and the boxes, the names kept, the seconds and any error |
 | `answer-raw.png` | the capture the answer was read from, when an action made the last step's capture stale |
 | `step-NNN-raw.png` | the capture |
 | `step-NNN.png` | items numbered in blue, accessibility ones orange, the chosen one red, the focused field green |

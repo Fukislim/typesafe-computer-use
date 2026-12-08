@@ -52,6 +52,7 @@ reported, and nothing is touched. Every capture, request and answer lands in `re
 | `on_event` | ignore | your subscriber |
 | `policy` | allows nothing | the apps and sites a run may touch, refused actions, budgets ([security](security.md)) |
 | `runs` | `runs/` | where run folders go |
+| `name_icons` | `False` | have the writer name controls with no label and no text: one request per layout, a crop of the screen, only with a writer that reads images ([how a step works](how-a-step-works.md#icons-with-no-name)) |
 
 `run` takes the goal and `act`, `steps`, `handoffs`, `delay`, `min_confidence` (the decider's
 profile value when left out), `out` (a run folder of your choosing) and `stop`, asked before

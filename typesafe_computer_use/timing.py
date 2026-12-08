@@ -18,6 +18,7 @@ PHASE_ORDER = (
     "apps",
     "ocr",
     "ax",
+    "icons",
     "decide",
     "act",
     "total",

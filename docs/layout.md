@@ -14,6 +14,8 @@ typesafe_computer_use/
   perception.py   capture, OCR, the read region and the changed-tile cache,
                   block merging, goal-echo filter, the accessibility item
                   source, and the merge of the two
+  labels.py       names unlabelled icon controls: a numbered crop, one writer request
+                  per layout (off unless the host turns it on)
   dates.py        date parsing and "in N days" hints
   decide.py       state, criteria, the multi-Choice request, the Noul check
   decider.py      the decision model seam: questions, answers, `Decider`, the System One

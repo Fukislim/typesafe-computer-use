@@ -179,7 +179,9 @@ The Linux X11 adapter (`linux.py`, docs/linux.md) is done, and the sandbox image
   - `pr/18`: the six actions are ported (`open_app`, `press_menu`, `focus_window`, `press_key`,
     `double_click_item`, `right_click_item`), through `Policy`, and the chat classifier as the
     `chat` decider (`Chat`, `CLICKER_DECIDER=chat`). What remains is the GUI window, dictation,
-    the providers catalog, clipboard sharing, icon naming and `LiveGoal`. Open: measure the six on
+    the providers catalog, clipboard sharing and `LiveGoal`. Icon naming is ported as
+    `name_icons`; open: try it on a real app with unlabelled icons (Spotify) against a run
+    without it. Open: measure the six on
     OSWorld against the run before them, since every request now carries `press_key` and its key
     question (about 1.2 KB, some 300 tokens) and double and right clicks whenever there are items;
     drop or gate whichever splits the vote.
@@ -245,9 +247,9 @@ Windows machine.
 
 Kept on `origin` for reuse; each needs the change named before it can land.
 
-- `pr/18`: providers, a macOS window with dictation, clipboard sharing, icon naming, `LiveGoal`.
+- `pr/18`: providers, a macOS window with dictation, clipboard sharing, `LiveGoal`.
   A September base; split into rebased pull requests. Multi-display landed as #65, the six new
-  actions as #102 and the chat classifier as the `chat` decider.
+  actions as #102, the chat classifier as the `chat` decider and icon naming as `name_icons`.
 - `pr/63`: a writer through agent CLIs. A web page's text reaches the prompt and the reply is
   typed, so `opencode run` (shell tool on) and Codex `read-only` (reads local files) allow prompt
   injection. Needs every tool off for every CLI. Claude Code with `--tools ""` is fine.

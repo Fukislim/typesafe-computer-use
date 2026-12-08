@@ -44,7 +44,8 @@ class Session:
     """The models and settings every run shares. Without a `writer`, typing and answers are off.
     `email` is what `type_email` types. `ask` puts the writer's question to a person, and None
     means nobody is there. `policy` says what a run may touch; the default allows nothing, so a
-    run only looks until the host names apps and sites (docs/security.md)."""
+    run only looks until the host names apps and sites (docs/security.md). `name_icons` has a
+    writer that reads images name the controls with no label and no text, one request per layout."""
 
     decider: Decider
     writer: Writer | None = None
@@ -54,6 +55,7 @@ class Session:
     on_event: Subscriber = ignore
     policy: Policy = field(default_factory=Policy)
     runs: Path = field(default_factory=lambda: Path("runs"))
+    name_icons: bool = False
 
     def run(
         self,
@@ -81,7 +83,17 @@ class Session:
         )
 
         def context(decider: Decider, history: list[str]) -> Context:
-            return Context(goal, self.browser, self.email, decider, self.writer, history, self.ask, policy=self.policy)
+            return Context(
+                goal,
+                self.browser,
+                self.email,
+                decider,
+                self.writer,
+                history,
+                self.ask,
+                policy=self.policy,
+                name_icons=self.name_icons,
+            )
 
         state = run(cfg, context, self.decider, self.on_event, stop)
         return Result(

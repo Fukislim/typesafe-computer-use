@@ -84,6 +84,11 @@ def main(argv: list[str] | None = None) -> None:
         default="native",
         help="native: the platform's own OCR (macOS Vision, Windows OCR); rapidocr: RapidOCR, on any OS (uv sync --extra rapidocr)",
     )
+    parser.add_argument(
+        "--name-icons",
+        action="store_true",
+        help="have the writer's answer model name controls with no label and no text: one request per new layout, sending a crop of the screen",
+    )
     args = parser.parse_args(argv)
 
     decider = _prepare()
@@ -122,6 +127,7 @@ def main(argv: list[str] | None = None) -> None:
             writer=writer,
             history=history,
             ask=ask_user if sys.stdin.isatty() else None,
+            name_icons=args.name_icons,
         )
 
     try:

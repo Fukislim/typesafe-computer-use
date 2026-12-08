@@ -401,7 +401,7 @@ def test_macos_walk_focuses_front_window_but_keeps_the_menu_bar(monkeypatch):
     _, _, full_cap = walk(root, node_cap=250)
     assert full_cap
     real_walk = walk_actionable
-    monkeypatch.setattr(macos, "walk_actionable", lambda *args: real_walk(*args, node_cap=250))
+    monkeypatch.setattr(macos, "walk_actionable", lambda *args, **kwargs: real_walk(*args, **kwargs, node_cap=250))
     found, _, capped = macos.actionable_elements(42, *DISPLAY)
     assert [element.label for element in found] == ["Front control", "File"]
     assert not capped
