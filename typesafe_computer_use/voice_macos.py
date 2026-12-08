@@ -11,6 +11,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import AVFoundation as AV
 import Foundation
@@ -73,21 +74,27 @@ def _recognizer():
     return recognizer
 
 
+@dataclass
+class Heard:
+    text: str = ""
+    error: str = ""
+
+
 def listen_utterance(released: threading.Event, max_seconds: float = MAX_SECONDS) -> str:
     """What is said while the hotkey is held, recognised live, so release only waits for the last words."""
     recognizer = _recognizer()
     request = Speech.SFSpeechAudioBufferRecognitionRequest.alloc().init()
     request.setShouldReportPartialResults_(True)
     request.setRequiresOnDeviceRecognition_(True)
-    heard = {"text": "", "error": None}
+    heard = Heard()
     final = threading.Event()
 
     def on_result(result, error) -> None:
         if error is not None:
-            heard["error"] = str(error.localizedDescription())
+            heard.error = str(error.localizedDescription())
             final.set()
         elif result is not None:
-            heard["text"] = str(result.bestTranscription().formattedString())
+            heard.text = str(result.bestTranscription().formattedString())
             if result.isFinal():
                 final.set()
 
@@ -113,9 +120,9 @@ def listen_utterance(released: threading.Event, max_seconds: float = MAX_SECONDS
         request.endAudio()
     _spin(final, FINALIZE_SECONDS)
     task.cancel()
-    if text := heard["text"].strip():
+    if text := heard.text.strip():
         return text
-    raise SpeechError(f"nothing was recognised{f' ({heard["error"]})' if heard['error'] else ''}; hold the key while you speak")
+    raise SpeechError(f"nothing was recognised{f' ({heard.error})' if heard.error else ''}; hold the key while you speak")
 
 
 def run_hotkey_tap(hotkey: str, on_press: Callable[[], None], on_release: Callable[[], None]) -> None:

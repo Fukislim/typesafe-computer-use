@@ -34,8 +34,9 @@ from .ax_walk import AX_PRESS, AxAttrs, Frame, walk_actionable
 from .config import ABORT_CORNER_PX
 from .models import Abort, AxNode, Field, MenuItem, Missed, WindowRef
 
+PROCESS_PER_MONITOR_DPI_AWARE = 2
 with suppress(AttributeError, OSError):  # pre-8.1 Windows without shcore, or awareness set by the host process
-    ctypes.windll.shcore.SetProcessDpiAwareness(2)  # PROCESS_PER_MONITOR_DPI_AWARE
+    ctypes.windll.shcore.SetProcessDpiAwareness(PROCESS_PER_MONITOR_DPI_AWARE)  # ty: ignore[missing-attribute]
 
 MIN_WINDOW_SIDE_PT = 50.0  # anything smaller is a palette or a shadow, not the window being worked in
 EVENT_GAP = 0.04  # seconds between synthetic events, as on macOS
@@ -218,7 +219,7 @@ class _Input(ctypes.Structure):
 
 @functools.cache
 def _user32():
-    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32 = ctypes.WinDLL("user32", use_last_error=True)  # ty: ignore[missing-attribute]
     user32.SendInput.argtypes = (ctypes.c_uint, ctypes.POINTER(_Input), ctypes.c_int)
     user32.SendInput.restype = ctypes.c_uint
     return user32
@@ -228,7 +229,7 @@ def _send(event: _Input) -> None:
     """One synthetic event, then the same pause macOS leaves. A blocked event (a UAC prompt or the
     lock screen has the input desktop) raises rather than going missing."""
     if _user32().SendInput(1, ctypes.byref(event), ctypes.sizeof(_Input)) != 1:
-        raise ctypes.WinError(ctypes.get_last_error())
+        raise ctypes.WinError(ctypes.get_last_error())  # ty: ignore[missing-attribute]
     time.sleep(EVENT_GAP)
 
 
@@ -396,7 +397,7 @@ LAUNCHABLE = {"Calculator": "calc.exe", "Notepad": "notepad.exe", "File Explorer
 def _cloaked(hwnd: int) -> bool:
     value = ctypes.c_int(0)
     with suppress(OSError):
-        ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, ctypes.byref(value), ctypes.sizeof(value))
+        ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, ctypes.byref(value), ctypes.sizeof(value))  # ty: ignore[missing-attribute]
     return bool(value.value)
 
 
@@ -445,7 +446,7 @@ def _bring_forward(hwnd: int, timeout: float) -> bool:
     if win32gui.IsIconic(hwnd):
         win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
     _onto_primary(hwnd)
-    user32 = ctypes.windll.user32
+    user32 = ctypes.windll.user32  # ty: ignore[missing-attribute]
     for attempt in ("attach", "alt"):
         check_abort()
         mine = win32api.GetCurrentThreadId()
@@ -549,7 +550,7 @@ def browser_url(browser: str) -> str | None:
 
 def open_path(path: Path, as_text: bool = False) -> None:
     """Show a file to the user in its default app; a .txt already opens in the text editor."""
-    os.startfile(path)
+    os.startfile(path)  # ty: ignore[missing-attribute]
 
 
 def frontmost_window_bounds(pid: int | None = None) -> tuple[float, float, float, float] | None:
