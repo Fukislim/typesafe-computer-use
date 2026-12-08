@@ -293,6 +293,9 @@ The rest need a person at this Mac and get the maintainer's approval first (AGEN
    privileges' &`, then within ten seconds `uv run python -c "from typesafe_computer_use import
    macos; print(macos.security_prompt())"` prints `a password or keychain prompt`. Cancel the
    prompt; the same command then prints `None`.
+10. Under AeroSpace (tiling, with JankyBorders): a run that uses `focus_window` on a window parked
+    on another workspace brings that workspace up, and the next capture reads the tiled window,
+    not the bottom-right corner where AeroSpace parks hidden ones.
 
 Windows (click, type non-ASCII, scroll, back, open URL; a missed cursor is refused) needs a
 Windows machine.
