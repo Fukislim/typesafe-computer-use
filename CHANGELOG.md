@@ -17,6 +17,8 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
   `browser.run_goal` takes the same policy.
 - `CLICKER_WRITER_API=claude-code`: the writer through the signed-in `claude` command, with
   every tool, MCP server, skill and settings file off.
+- `clicker-listen`: hold a key, say a goal, and a run carries it out under a policy, with the
+  answer spoken. Speech is recognised on the device only; the `voice` extra adds its frameworks.
 - Linux on X11: an adapter over xdotool, xprop, RapidOCR and AT-SPI (docs/linux.md).
 - `clicker-mcp`: `run_task`, `inspect_screen` and `stop` over MCP, under a policy, with the
   `mcp` extra.

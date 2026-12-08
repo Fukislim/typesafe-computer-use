@@ -1,5 +1,6 @@
 """Keep code under test off the real machine: every call that would move the pointer, press a key,
-run AppleScript, capture the screen, open a file, start a process or reach another app refuses.
+run AppleScript, capture the screen, listen to the microphone or the keyboard, speak, open a file,
+start a process or reach another app refuses.
 
 The test suite installs it around every test; the loop eval installs it around every simulated
 run, so a seam the simulation forgot to replace fails instead of taking over the computer.
@@ -99,6 +100,9 @@ def refuse_real_machine(patch: Patcher, *, network: bool = False) -> None:
         for name in ("xdotool", "xprop", "screenshot", "open_url", "open_path", "_atspi"):
             patch.setattr(linux, name, refuse(f"linux.{name}"))
         patch.setattr(linux, "mouse_location", lambda: (500.0, 500.0))
+    if voice := _adapter("voice_macos"):
+        for name in ("_tap", "_ensure_microphone", "_ensure_speech", "listen_utterance", "speak", "beep"):
+            patch.setattr(voice, name, refuse(f"voice_macos.{name}"))
     patch.setattr(subprocess, "Popen", refuse("subprocess.Popen"))
     for name in ("system", "posix_spawn", "posix_spawnp"):
         if hasattr(os, name):

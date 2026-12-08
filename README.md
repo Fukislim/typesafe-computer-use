@@ -140,6 +140,7 @@ a one-command machine in Google Cloud.
 - [Windows](docs/windows.md): the experimental adapter and how it differs from macOS
 - [OSWorld](docs/osworld.md): setup, the two run commands, results, and the Google Cloud machine
 - [MCP server](docs/mcp.md): `clicker-mcp`, the engine for agents in any language
+- [Voice](docs/voice.md): `clicker-listen`, hold a key and say the goal, recognised on this Mac
 - [Security](docs/security.md): screen text as untrusted input, the closed action list, and the policy
 - [Library](docs/library.md): embed the engine in your own program, plug in a decision model, events and examples
 - [Decision models](docs/decision-models.md): jev, Liquid AI's d1, or a local open model
