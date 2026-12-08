@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 EXPORTS = {
     "Context": "actions",
     "act": "actions:perform",
+    "Chat": "chat",
     "Decision": "decide",
     "Choice": "decider",
     "ChoiceAnswer": "decider",
@@ -52,6 +53,7 @@ EXPORTS = {
 
 __all__ = [
     "Acted",
+    "Chat",
     "Choice",
     "ChoiceAnswer",
     "Context",
@@ -110,6 +112,7 @@ def __dir__() -> list[str]:
 if TYPE_CHECKING:
     from .actions import Context
     from .actions import perform as act
+    from .chat import Chat
     from .decide import Decision
     from .decider import (
         Choice,

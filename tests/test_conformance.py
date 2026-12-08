@@ -74,5 +74,5 @@ def test_an_installed_backend_is_found_by_its_entry_point_name(monkeypatch):
     monkeypatch.setattr(deciders, "entry_points", lambda group: [Installed()] if group == deciders.GROUP else [])
     decider = deciders.from_env({"CLICKER_DECIDER": "Word", "WORD": "x", "CLICKER_MIN_CONFIDENCE": "0.6"})
     assert (decider.profile.name, decider.profile.min_confidence) == ("word-x", 0.6)
-    with pytest.raises(deciders.ConfigError, match="letters, word, not 'nope'"):
+    with pytest.raises(deciders.ConfigError, match="chat, word, not 'nope'"):
         deciders.from_env({"CLICKER_DECIDER": "nope"})

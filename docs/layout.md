@@ -19,6 +19,7 @@ typesafe_computer_use/
   decider.py      the decision model seam: questions, answers, `Decider`, the System One
                   wire format, and `SystemOne`, the HTTP backend
   letters.py      a decision model from an open LLM's answer-letter probabilities (llama.cpp)
+  chat.py         a decision model from any writer's chat model, through a JSON schema
   deciders.py     the backend `CLICKER_DECIDER` names, built from the environment
   knockout.py     asks a question with more options than a model takes in rounds
   writer.py       the writer model, structured replies, URL validation, the answer
