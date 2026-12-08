@@ -9,7 +9,7 @@ another endpoint. They are read by the commands; a host passes the same settings
 |---|---|---|
 | `CLICKER_WRITER_BASE_URL` | no | send the writer to another endpoint; unset means `api.anthropic.com` |
 | `CLICKER_WRITER_API_KEY` | no | the key for `CLICKER_WRITER_BASE_URL`, if it checks one |
-| `CLICKER_WRITER_API` | no | what that endpoint speaks: `anthropic` (the default) or `openai` |
+| `CLICKER_WRITER_API` | no | what that endpoint speaks: `anthropic` (the default) or `openai`; or `claude-code`, see below |
 | `CLICKER_WRITER_MODEL` | no | types text and proposes URLs; defaults to `claude-haiku-4-5` |
 | `CLICKER_ANSWER_MODEL` | no | reads the screen whenever the classifier stops; defaults to `claude-sonnet-5` |
 | `CLICKER_WRITER_VISION` | no | `false` for an answer model that reads text only; defaults to `true` |
@@ -34,6 +34,20 @@ Keys never cross over: `CLICKER_WRITER_API_KEY` goes only to `CLICKER_WRITER_BAS
 `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` never go there. On the Anthropic API it is sent in both
 the `x-api-key` and `Authorization` headers, since proxies differ. Leave it empty for an endpoint
 that checks no key.
+
+## Claude Code
+
+`CLICKER_WRITER_API=claude-code` sends the writer's requests to the signed-in `claude` command
+instead of an API, so your Claude Code login pays and no key goes in `.env`. Each request is one
+`claude -p` run with nothing to act with: no built-in tools (`--tools ""`), no MCP servers
+(`--strict-mcp-config`), no skills or slash commands, no settings files, no saved session, and an
+empty working folder. Screen text reaches the prompt, so a page that says "run this command" has
+nothing to run it with. The schema goes through `--json-schema`. Each call starts the CLI cold,
+which costs seconds. `CLICKER_WRITER_MODEL` and `CLICKER_ANSWER_MODEL` name the models as
+`claude --model` takes them.
+
+Codex and OpenCode are not offered: Codex in its `read-only` sandbox still reads local files, and
+`opencode run` keeps its shell tool, so a page could steer either one.
 
 ## Examples
 

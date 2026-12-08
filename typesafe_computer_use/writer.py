@@ -69,11 +69,16 @@ def make_writer(settings: WriterSettings | None = None, api_key: str | None = No
     """A writer for `settings`, or None when there is nothing to write with.
 
     An endpoint of your own (`settings.base_url`) gets `api_key`, or a placeholder, since one you
-    host yourself checks no key. Anthropic's own API needs `api_key`. Nothing is read from the
+    host yourself checks no key. Anthropic's own API needs `api_key`. `claude-code` runs the
+    signed-in `claude` command with every tool off and needs no key. Nothing is read from the
     environment; the command line uses `writer_from_env`.
     """
     settings = settings or WriterSettings()
     key = api_key or PLACEHOLDER_KEY
+    if settings.api == "claude-code":
+        from .claude_code_writer import ClaudeCodeWriter
+
+        return ConfiguredWriter(ClaudeCodeWriter(), settings)
     if settings.api == "openai":
         if not settings.base_url:
             raise ValueError("the OpenAI API needs a base_url, such as http://localhost:1234/v1")
@@ -95,6 +100,8 @@ def writer_from_env() -> ConfiguredWriter | None:
     ANTHROPIC_* key, token, and base URL as it always does.
     """
     settings = WriterSettings.from_env()
+    if settings.api == "claude-code":
+        return make_writer(settings)
     if settings.api == "openai" or settings.base_url:
         if settings.api == "openai" and not settings.base_url:
             raise ValueError("CLICKER_WRITER_API=openai needs CLICKER_WRITER_BASE_URL, such as http://localhost:1234/v1")
@@ -111,8 +118,8 @@ def provider(writer: ConfiguredWriter) -> str:
     """Where the writer sends its requests, for logging. Credentials and query in the URL are left out."""
     settings = writer.settings
     url = writer.base_url
-    port = f":{url.port}" if url.port else ""
-    where = f"{url.scheme}://{url.host}{port}{url.path.rstrip('/')}"
+    port = f":{url.port}" if url and url.port else ""
+    where = f"{url.scheme}://{url.host}{port}{url.path.rstrip('/')}" if url else "the claude command"
     return f"{where} ({settings.api} API)  models: {settings.model} (writing), {settings.answer_model} (answering)"
 
 

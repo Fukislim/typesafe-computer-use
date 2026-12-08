@@ -171,8 +171,8 @@ The Linux X11 adapter (`linux.py`, docs/linux.md) is done, and the sandbox image
 - Unmerged branches, revisited against the new seams (2026-12-08):
   - `jev-no-wait`, `jev-wait-pick`, `jev-action-outcome`: rejected. Each lost to the 2 s wait
     on OSWorld (see below); nothing to port.
-  - `pr/63`: port as a `Writer` (now a Protocol) only for CLIs that can run with every tool off;
-    the injection finding below still holds.
+  - `pr/63`: ported for Claude Code only (`CLICKER_WRITER_API=claude-code`, every tool and MCP
+    server off). Codex and OpenCode stay out until each can run with nothing to act with.
   - `pr/64`: build on `Session` and the event stream as a separate front door, with its
     microphone, keyboard tap and audio added to `testing.guard` and its frameworks in an extra.
   - `pr/18`: split into rebased pull requests per feature; its new actions go through `Policy`.
