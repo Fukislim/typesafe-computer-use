@@ -10,6 +10,7 @@ from __future__ import annotations
 import dis
 import operator
 import subprocess
+import sys
 import tempfile
 import time
 from collections.abc import Callable, Iterable
@@ -707,4 +708,5 @@ def _resolve_framework_names() -> None:
         getattr(FRAMEWORKS[framework], name)
 
 
-_resolve_framework_names()
+if sys.platform == "darwin":
+    _resolve_framework_names()
