@@ -2,7 +2,8 @@
 
 A scenario is a goal, the app and URL in front, the items on screen in reading order, and the
 moves that are right. Items are text, or (text, role) for a control the app declares. A move is
-`click:<item text>` or `double_click:<item text>` (with `#<n>` for the n-th of several alike),
+`click:<item text>`, `double_click:<item text>` or `right_click:<item text>` (with `#<n>` for the n-th of
+several alike),
 `use_browser:<site>`, or an action kind; `|` separates moves that are equally right. A scenario
 has no history, so a move is right only if the screen alone justifies it. The target is rarely
 the goal's own words: the set measures whether a model understands a screen, not whether it

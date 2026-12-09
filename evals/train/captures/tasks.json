@@ -722,7 +722,7 @@
  {
   "page": "www-r-project-org",
   "goal": "Find out about the R conference in Chile",
-  "gold": "click:useR! 2027"
+  "gold": "click:useR! 2027|done"
  },
  {
   "page": "www-r-project-org",
@@ -1752,12 +1752,12 @@
  {
   "page": "www-reddit-com-r-programming",
   "goal": "Show the newest posts on r/programming",
-  "gold": "wait"
+  "gold": "none"
  },
  {
   "page": "www-reddit-com-r-programming",
   "goal": "Read the top r/programming post of today",
-  "gold": "wait"
+  "gold": "none"
  },
  {
   "page": "www-selenium-dev-selenium-web-web-form-html",

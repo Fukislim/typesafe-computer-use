@@ -11,7 +11,7 @@ import pytest
 
 from typesafe_computer_use.decider import Choice, ChoiceAnswer, NoulAnswer, Profile, Reply, Tokens
 from typesafe_computer_use.evals import capture, cli, generate, harness, train
-from typesafe_computer_use.evals.scenarios import SCENARIOS
+from typesafe_computer_use.evals.scenarios import SCENARIOS, Scenario
 from typesafe_computer_use.evals.train_scenarios import TRAIN_SCENARIOS
 
 DATA = Path(__file__).resolve().parent.parent / "evals" / "datasets" / "v0"
@@ -382,3 +382,16 @@ def test_the_training_inputs_build_with_every_gold_resolved():
     assert len({r["id"] for r in rows}) == len(rows)
     assert all(r["gold"]["kind"] for r in rows)
     assert not set(train.distractor_pool(train.CAPTURES)) & set(generate.distractor_pool())
+
+
+def test_a_right_click_counts_as_a_right_move_on_its_item():
+    scenario = Scenario(
+        "rename-tab",
+        "rename the second sheet",
+        "Microsoft Excel",
+        None,
+        (("Sheet1", "tab"), ("Sheet2", "tab")),
+        "double_click:Sheet2|right_click:Sheet2",
+    )
+    record = generate.scenario_records(scenario, generate.distractor_pool())[0]
+    assert record["gold"] == {"kind": ["double_click_item", "right_click_item"], "item": ["1"]}

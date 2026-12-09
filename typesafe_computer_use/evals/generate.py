@@ -185,7 +185,7 @@ class Recorder:
         return Reply(answers={name: first for name in questions} | {"ok": NoulAnswer(1.0)})
 
 
-ITEM_MOVES = {"click": "click_item", "double_click": "double_click_item"}
+ITEM_MOVES = {"click": "click_item", "double_click": "double_click_item", "right_click": "right_click_item"}
 
 
 def gold_for(scenario: Scenario, items: list[Item], block: int) -> dict[str, list[str]]:

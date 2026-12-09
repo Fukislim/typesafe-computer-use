@@ -1607,7 +1607,7 @@ _APPS = (
             "Team sync 10:00",
             "Lunch with Ines 12:30",
         ],
-        "double_click:Car service 08:30",
+        "click:Car service 08:30|double_click:Car service 08:30",
     ),
     S(
         "t-app-cal-invitees",
@@ -1962,7 +1962,7 @@ _APPS = (
         "Microsoft Excel",
         None,
         ["Sales.xlsx", ("Sheet1", T), ("Sheet2", T), ("Sheet3", T), ("New sheet", B), "Ready", "Sum: 0"],
-        "double_click:Sheet2",
+        "double_click:Sheet2|right_click:Sheet2",
     ),
     S(
         "t-app-ppt-current",
@@ -2135,7 +2135,7 @@ _APPS = (
         "Visual Studio Code",
         None,
         ["recently opened", "server.ts  src", "routes.ts  src", "package.json"],
-        "press_escape",
+        "press_escape|type_text",
         (F, "Search files by name (append : to go to line or @ to go to symbol)", ""),
     ),
     S(
@@ -2168,7 +2168,7 @@ _APPS = (
             "ShopApp  ~/Developer/ShopApp",
             "WeatherDemo  ~/Developer/WeatherDemo",
         ],
-        "double_click:ShopApp  ~/Developer/ShopApp",
+        "click:ShopApp  ~/Developer/ShopApp|double_click:ShopApp  ~/Developer/ShopApp",
     ),
     S(
         "t-app-xcode-destination",
@@ -4999,14 +4999,6 @@ _HARD = (
         "https://photos.example.com/album/summer",
         ["Summer 2026", "Uploading 3 of 7 photos… 42%", ("Cancel upload", B)],
         "wait",
-    ),
-    S(
-        "t-hard-wrong-invoice",
-        "check what I paid in March",
-        CHROME,
-        "https://billing.example.com/invoices/INV-0388",
-        ["Invoice INV-0388", "Issued 15 April 2026", "Pro plan · €49.00", ("Download PDF", B)],
-        "go_back|use_browser:other",
     ),
     S(
         "t-hard-wrong-pane",

@@ -276,7 +276,7 @@ otherwise.
 7. **Distilling a hosted model into d1-2B.** System One replies carry every option's probability,
    which suits distillation, but Google's and OpenAI's API terms have barred using outputs to
    build competing models. Recommended: the maintainer checks the Gemini Decision and OpenCode Go
-   terms first, and Anthropic's for the training inputs (`evals/train/`, 3,061 decisions written
+   terms first, and Anthropic's for the training inputs (`evals/train/`, 3,054 decisions written
    by Claude agents, built on 2026-12-09); then fix the kind question (Phase 11 step 2), and only
    then a pilot with a LoRA on this Mac or the maintainer's RTX 5060 Ti 16 GB, kept only if
    d1-2B's accuracy moves clearly from 0.458 toward 0.7 on captured test as well as generated
@@ -289,20 +289,17 @@ otherwise.
    its own answers add no labels; Gemini returns full-precision probabilities while Luna and Jev
    round to 0.01, so Gemini is the better soft teacher. Self-training on d1-2B's own answers that
    match gold needs no provider's permission.
-   Collection on train0, 2026-12-09, in the main checkout only (results are gitignored): Gemini
-   answered all 3,061 (0 errors, 0.904 agreement with gold, $1.34 list, about 13% of a Go month)
-   in `evals/results/gemini-decision-1/train.jsonl`. Jev 1.14's first run reached about 2,775
-   when the Go 5-hour window ran out and was then killed before it saved anything, so it starts
-   over (about $0.75, 7% of a Go month); `clicker-eval run` now saves every answer as it arrives,
-   so a rerun after a crash asks only the missing ones. Run it from the main checkout after the
-   window resets, in a terminal or under `nohup`, not under an agent's time-limited background
-   shell:
-   `CLICKER_DECIDER=opencode CLICKER_DECIDER_MODEL=jev-1.14 uv run clicker-eval --data evals/datasets/train0 run jev-1.14 --split train --workers 4`
-   (`make train-data` first if `evals/datasets/train0/` is gone). Then `clicker-eval --data
+   Collected on train0 on 2026-12-09, in the main checkout only (results and `evals/teachers/`
+   are gitignored): Gemini Decision 1 and Jev 1.14 answered all 3,061 records with no errors
+   (agreement with gold 0.904 and 0.881; $1.34 and $0.76 at list price, about 21% of a Go month
+   together), and `evals/teachers/train0.jsonl` holds the teacher rows. Both teachers missed the
+   gold on 214 records from 59 scenarios and pages; review found the labels right in almost all
+   of them (stop kinds, rows of repeated labels, relative dates), fixed six and dropped one
+   scenario, leaving 3,054. Rebuild with `make train-data` and `clicker-eval --data
    evals/datasets/train0 teachers gemini-decision-1 jev-1.14 --split train --out
-   evals/teachers/train0.jsonl` and review the records both teachers get wrong. Jev 1.13 on v0
-   test and the loop is still open: it is not on Go, and the OpenCode API balance was empty; its
-   dev answers (free tier) are in `evals/results/jev-1.13-free/dev.jsonl`.
+   evals/teachers/train0.jsonl`; the answers need no new collection, since only gold changed. Jev
+   1.13 on v0 test and the loop is still open: it is not on Go, and the OpenCode API balance was
+   empty; its dev answers (free tier) are in `evals/results/jev-1.13-free/dev.jsonl`.
 
 ## Risks
 
