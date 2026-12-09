@@ -19,7 +19,7 @@ Shared settings:
 | variable | purpose |
 |---|---|
 | `CLICKER_DECIDER_MODEL` | the `model` field sent, and the name logged and recorded |
-| `CLICKER_DECIDER_API_KEY` | a Bearer key for a `systemone` server that checks one |
+| `CLICKER_DECIDER_API_KEY` | a Bearer key for a `systemone` or `letters` server that checks one (`llama-server --api-key`) |
 | `CLICKER_DECIDER_MAX_OPTIONS` | the most options one question may hold |
 | `CLICKER_MIN_CONFIDENCE` | stop below this confidence; `--min-confidence` overrides it |
 

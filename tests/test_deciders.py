@@ -242,6 +242,15 @@ def test_letters_reads_the_option_letters_probabilities(server):
     assert server.seen[1]["body"]["n_predict"] == 1
 
 
+def test_letters_sends_the_api_key_only_when_one_is_set(server):
+    llama(server, {"A": 0.0})
+    question = {"pick": Choice("Which?", {"x": "X", "y": "Y"})}
+    Letters(server.url).system_one(state={}, questions=question)
+    Letters(server.url, api_key="sk-test").system_one(state={}, questions=question)
+    assert "authorization" not in server.seen[0]["headers"]
+    assert {s["headers"]["authorization"] for s in server.seen[2:]} == {"Bearer sk-test"}
+
+
 def test_letters_temperature_flattens_the_distribution():
     sharp = letters.distribution({"A": 0.0, "B": -2.0}, ["a", "b"], 1.0)
     flat = letters.distribution({"A": 0.0, "B": -2.0}, ["a", "b"], 2.0)
