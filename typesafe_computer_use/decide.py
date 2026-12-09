@@ -361,9 +361,7 @@ class Decision:
     def clicking(self) -> bool:
         return self.kind.choice in CLICK_KINDS and self.item is not None
 
-    @property
-    def target(self) -> ChoiceAnswer | None:
-        """The answer naming what this kind of action acts on, for a kind that acts on one."""
+    def _targets(self) -> dict[str, ChoiceAnswer | None]:
         return {
             **dict.fromkeys(CLICK_KINDS, self.item),
             "press_offscreen": self.offscreen,
@@ -372,7 +370,12 @@ class Decision:
             "press_menu": self.menu,
             "focus_window": self.window,
             "open_app": self.app_to_open,
-        }.get(self.kind.choice)
+        }
+
+    @property
+    def target(self) -> ChoiceAnswer | None:
+        """The answer naming what this kind of action acts on, for a kind that acts on one."""
+        return self._targets().get(self.kind.choice)
 
     @property
     def pressing_offscreen(self) -> bool:
@@ -393,7 +396,10 @@ class Decision:
         somewhere is not undone. The site answer of use_browser leaves it alone, since every outcome
         is a page the next step can leave, so a split there must not stop the run. open_app's answer
         does too: the wrong app is left by opening another, and spread over every app on the machine
-        it would stop nearly every run."""
+        it would stop nearly every run. A kind whose target went unanswered, as when the model
+        refuses that question, has no confidence at all."""
+        if self.kind.choice in self._targets() and self.target is None:
+            return 0.0
         target = None if self.kind.choice == "open_app" else self.target
         return min(self.kind.confidence, target.confidence) if target is not None else self.kind.confidence
 
