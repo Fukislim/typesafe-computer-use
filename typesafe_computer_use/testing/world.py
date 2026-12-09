@@ -19,6 +19,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 from PIL import Image
 
@@ -428,16 +429,16 @@ class FakeDecider:
     def __exit__(self, *exc: object) -> bool:
         return False
 
-    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply:
+    def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
         if any(isinstance(q, Noul) for q in questions.values()):
             return Reply(answers={name: NoulAnswer(noul=self.noul) for name in questions})
-        asked = dict(questions)
-        self.states.append(state)
+        seen, asked = dict(state), dict(questions)
+        self.states.append(seen)
         self.asked.append(asked)
-        step = self.policy(state, asked)
+        step = self.policy(seen, asked)
         kind, target = step[0], step[1]
         confidence = step[2] if len(step) > 2 else DEFAULT_CONFIDENCE
-        return Reply(answers=self._answers(state, asked, kind, target, confidence))
+        return Reply(answers=self._answers(seen, asked, kind, target, confidence))
 
     def _answers(self, state: dict, questions: dict, kind: str, target, confidence: float) -> dict:
         answers = {"kind": _answer(kind, confidence), "site": _answer(target if kind == "use_browser" else "none", confidence)}

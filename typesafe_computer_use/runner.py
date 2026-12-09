@@ -25,7 +25,7 @@ from pathlib import Path
 from .actions import Context, perform
 from .calls import Calls, MeteredClassifier, MeteredWriter
 from .config import DEFAULT_DELAY, DEFAULT_HANDOFFS, DEFAULT_MIN_CONFIDENCE, DEFAULT_STEPS, MAX_OPTIONS
-from .decide import TARGETS, Decision, decide, offscreen_records
+from .decide import TARGETS, Decision, answer, ask, offscreen_records
 from .decider import Decider
 from .events import Acted, Decided, HandedOff, Stopped, Subscriber, ignore
 from .labels import IconNames
@@ -374,16 +374,13 @@ def run_step(cfg: RunConfig, ctx: Context, state: RunState, step: int, log: Log)
         return False
     tried = tried_here(state)
     state.images.save(screen.image.save, prefix.with_name(prefix.name + "-raw.png"))
-    prefix.with_name(prefix.name + "-payload.txt").write_text(
-        render_payload(cfg.goal, screen, items, state.history, ctx.browser, ctx.email, tried, ctx.guidance), encoding="utf-8"
-    )
-
     windows = [] if cfg.replay else desktop.windows()
+    asked = ask(cfg.goal, screen, items, state.history, ctx.browser, ctx.email, tried, ctx.guidance, windows)
+    request = asked.request()
+    prefix.with_name(prefix.name + "-payload.txt").write_text(render_payload(request, screen, items), encoding="utf-8")
+    prefix.with_name(prefix.name + "-request.json").write_text(json.dumps(request, indent=1), encoding="utf-8")
     with phase(timing, "decide"):
-        decision = decide(
-            ctx.decider, cfg.goal, screen, items, state.history, ctx.browser, ctx.email, tried, ctx.guidance, windows
-        )
-    prefix.with_name(prefix.name + "-request.json").write_text(json.dumps(decision.request, indent=1), encoding="utf-8")
+        decision = answer(ctx.decider, asked)
     by_index = {str(it.index): it for it in items}
     state.images.save(annotate, screen, items, decision.chosen, prefix.with_suffix(".png"))
 

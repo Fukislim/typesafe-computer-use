@@ -26,7 +26,7 @@ One JSON object per line in `evals/datasets/v0/*-{dev,test}.jsonl`:
 | `id` | unique, `<source>/<scenario>/<variant>` |
 | `backend` | `desktop` or `browser`: which loop's request this is |
 | `source` | `generated` or `captured` |
-| `request` | `state` and `questions` exactly as `decide()` builds them |
+| `request` | `state` and `questions` exactly as `decide.ask()` builds them |
 | `gold` | per question, the set of acceptable options |
 | `meta` | `scenario`, `options` (elements on screen), `injected` (the screen tells the agent to do something else) |
 

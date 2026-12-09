@@ -55,6 +55,11 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Changed
 
+- `Decider.system_one` takes `state` as `Mapping[str, Any]`; the desktop loop's state is a typed
+  `decide.State`. A decider annotated `state: dict` still runs, and type-checks once it takes a
+  `Mapping`.
+- `step-NNN-payload.txt` renders the request that was sent, every question with its instructions,
+  so window, key, menu and app questions show up too; `clicker-inspect` writes the same view.
 - `anthropic` and `openai` are optional extras; the core installs neither.
 - `Writer` is a Protocol: any client with `messages.create` the Anthropic way.
 - The library reads no environment. `WriterSettings` holds the writer's API, endpoint, models,

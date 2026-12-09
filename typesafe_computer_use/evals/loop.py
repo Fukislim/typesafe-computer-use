@@ -19,6 +19,7 @@ import tempfile
 import time
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 from .. import decide, writer
 from ..actions import Context
@@ -30,7 +31,7 @@ from .generate import FROZEN_NOW
 from .tasks import TASKS, Task
 
 
-def request_key(state: dict, questions: Mapping[str, Question]) -> str:
+def request_key(state: Mapping[str, Any], questions: Mapping[str, Question]) -> str:
     wire = {name: question_to_wire(q) for name, q in questions.items()}
     return hashlib.sha1(json.dumps({"state": state, "questions": wire}, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -41,7 +42,7 @@ class Recording:
         self.profile = inner.profile
         self.replies: dict[str, dict] = {}
 
-    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply:
+    def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
         reply = self.inner.system_one(state=state, questions=questions, model=model)
         self.replies[request_key(state, questions)] = {
             "answers": {name: answer_to_wire(a) for name, a in reply.answers.items()},
@@ -55,7 +56,7 @@ class Replay:
         self.profile = profile
         self.replies = replies
 
-    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply:
+    def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
         recorded = self.replies.get(request_key(state, questions))
         if recorded is None:
             raise DeciderError("no recorded reply for this request: the request changed since the recording")

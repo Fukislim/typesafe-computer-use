@@ -16,7 +16,7 @@ import functools
 import math
 import statistics
 from collections.abc import Iterable, Sequence
-from typing import Any
+from typing import Any, cast
 
 from PIL import Image
 from rapidocr import RapidOCR
@@ -100,4 +100,4 @@ def recognize_text(image: Image.Image) -> list[OcrLine]:
     in the image's own pixels, in reading order."""
     rgb = image.convert("RGB")
     gray = rgb.convert("L")
-    return reading_order([(text, score, hug_ink(gray, box)) for text, score, box in lines_of(_engine()(rgb))])
+    return reading_order([(text, score, hug_ink(gray, box)) for text, score, box in lines_of(_engine()(cast(Any, rgb)))])
