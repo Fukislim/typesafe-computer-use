@@ -48,6 +48,9 @@ Requests are built by `browser.decide.decide` with typing allowed. 173 goals ove
 challenge page and more); the right move is a click in 139, typing into a field in 24, and
 `done`, `navigate` or `wait` in 10.
 
+Where a consent dialog covers every element (BBC News), answering it counts as a right first move
+for any goal on that page, as it does in the generated `cookie` scenario.
+
 Limits: pages change, so a snapshot is the page as it was that day. Logged-in pages are absent.
 
 ## Never included
