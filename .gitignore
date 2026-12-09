@@ -13,3 +13,4 @@ infra/gcp/.terraform/
 infra/gcp/terraform.tfvars
 infra/gcp/*.tfstate*
 results/
+/evals/teachers/

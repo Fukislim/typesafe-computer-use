@@ -95,6 +95,22 @@ uv run clicker-eval report
 A rerun asks only for records without an answer or with a failed one, so a run cut short by a
 rate limit or a spent allowance continues where it stopped.
 
+## Teacher sets
+
+`teachers` merges the predictions of several models on one split into a file with one row per
+record: the request, the gold, every model's answers with their full distributions, whether each
+model was right, and a soft target per gold question. The target is the mean distribution of the
+models that answered that question right, or the acceptable answers spread evenly when none did.
+
+```
+uv run clicker-eval teachers gemini-decision-1 gpt-6-luna-decision jev-1.14 --split test \
+  --out evals/teachers/v0-test.jsonl
+```
+
+These rows are what a small model would be distilled on. Never train on the v0 records: they are
+the eval set, so a model trained on them scores what it memorised. Training data needs records
+from new scenarios or captures, and the provider's terms must allow training on its outputs.
+
 ## The gate
 
 A model is supported when, on test, its error among acted-on decisions is at most 2 points above

@@ -165,6 +165,31 @@ def score(record: dict, prediction: dict, temperature: float = 1.0) -> Scored:
     return Scored(**base, correct=correct, confidence=confidence, nll=nll, questions=questions)
 
 
+def distribution(answer: Mapping) -> dict[str, float]:
+    if answer.get("type") == "noul":
+        return {"true": answer["noul"], "false": 1 - answer["noul"]}
+    return dict(answer.get("probabilities") or {})
+
+
+def mean_distribution(distributions: list[dict[str, float]]) -> dict[str, float]:
+    total = {k: sum(d.get(k, 0.0) for d in distributions) for d in distributions for k in d}
+    norm = sum(total.values()) or 1.0
+    return dict(sorted(((k, round(v / norm, 4)) for k, v in total.items() if v / norm >= 1e-4), key=lambda kv: -kv[1]))
+
+
+def soft_targets(record: dict, predictions: Mapping[str, dict]) -> dict[str, dict]:
+    """Per gold question, the mean distribution of the models that answered it right, or the
+    acceptable answers spread evenly when none did."""
+    scored = {name: score(record, p) for name, p in predictions.items()}
+    targets = {}
+    for question, acceptable in record["gold"].items():
+        right = [name for name, s in scored.items() if s.questions.get(question)]
+        found = [distribution(predictions[name]["answers"][question]) for name in right]
+        spread = dict.fromkeys(acceptable, round(1 / len(acceptable), 4))
+        targets[question] = {"from": right, "distribution": mean_distribution(found) if found else spread}
+    return targets
+
+
 def score_all(records: list[dict], predictions: list[dict], temperature: float = 1.0) -> list[Scored]:
     by_id = {p["id"]: p for p in predictions}
     return [score(r, by_id[r["id"]], temperature) for r in records if r["id"] in by_id]
