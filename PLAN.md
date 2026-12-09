@@ -159,8 +159,8 @@ workflow are done. Left:
   `closedlist` or `screenpick`; `clicker` is taken. A trademark check is still needed.
 - The maintainer creates the `pypi` environment and the PyPI trusted publisher (TEARDOWN.md),
   then tags `v0.3.0` on `main`.
-- The eval page is `evals/results/README.md`, written by `clicker-eval report`; link it from
-  the README once the Phase 3 results land.
+- The eval page is `evals/results/README.md`, written by `clicker-eval report` and linked from the
+  README. The Phase 3 PR regenerates it once the local bake-off ends.
 - 1.0 when: the public API has gone one minor release without a breaking change, one open model
   is "supported", and the manual checks below have passed.
 
@@ -241,10 +241,10 @@ otherwise.
 1. **Name.** `typesafe-computer-use` carries a vendor's name and stops being accurate once other
    models are supported. Recommended: rename the package and repository before the first PyPI
    release. The CLI is already called `clicker`. A new name needs a PyPI and trademark check.
-2. **Reference keys.** Recommended: get a `TYPESAFE_API_KEY`, and optionally a Liquid key, for
-   the bake-off. Estimated cost for 2,000 decisions of about 5,000 input tokens each: under
-   1 USD at the third-party-quoted 0.042 USD per million input tokens. That price is not
-   confirmed by TypeSafe.
+2. **Reference keys.** Hosted jev runs through an OpenCode Go key (`CLICKER_DECIDER=opencode`),
+   at 0.042 USD per million input tokens per OpenCode's docs, and is the gate's reference in
+   evals/results. A `TYPESAFE_API_KEY` is still needed to measure `jev-latest` on TypeSafe's own
+   API; a Liquid key for hosted d1.2 is optional.
 3. **Standing approval for evals.** AGENTS.md asks for a yes before every request to a local
    model server. Recommended: one exception for `make eval-*` targets that talk only to a
    loopback decision server and never import a platform adapter. Downloads still ask.
@@ -252,6 +252,22 @@ otherwise.
 5. **Order of embedding work.** Recommended: Python API, then MCP server, then entry points.
 6. **Default open model licence.** Recommended: Apache-2.0 or MIT weights only. d1 is documented
    as an option with its revenue limit.
+7. **Default hosted decision model.** Recommended: name Gemini Decision 1 through
+   `CLICKER_DECIDER=opencode CLICKER_DECIDER_MODEL=gemini-decision-1` as the recommended hosted
+   model (docs/decision-models.md, measured 2026-12-09); the default stays `typesafe` until the
+   maintainer decides, since changing it changes which key a new user needs.
+8. **Distilling a hosted model into d1-2B.** System One replies carry every option's probability,
+   which suits distillation, but Google's and OpenAI's API terms have barred using outputs to
+   build competing models. Recommended: the maintainer checks the Gemini Decision and OpenCode Go
+   terms first; then fix the kind question (Phase 11 step 2), and only then a pilot of about
+   3,000 training decisions from new scenarios (never dataset v0) with a LoRA on this Mac or the
+   maintainer's RTX 5060 Ti 16 GB, kept only if d1-2B's test accuracy moves clearly from 0.458
+   toward 0.7. `clicker-eval teachers` builds the rows. Measured on v0 test (2026-12-09): in 179
+   of d1-2B's 343 misses it answers kind `none` where `click_item` is right, which the kind fix
+   may cure without training; on the 9 records all three hosted models miss, d1-2B misses too, so
+   its own answers add no labels; Gemini returns full-precision probabilities while Luna and Jev
+   round to 0.01, so Gemini is the better soft teacher. Self-training on d1-2B's own answers that
+   match gold needs no provider's permission.
 
 ## Risks
 

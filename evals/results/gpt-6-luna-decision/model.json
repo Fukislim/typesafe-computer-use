@@ -1,0 +1,13 @@
+{
+  "id": "gpt-6-luna-decision",
+  "canonical_id": "openai/gpt-6-luna",
+  "input_usd_per_million": 0.1,
+  "cached_input_usd_per_million": 0.01,
+  "note_cache": "prompts over 1024 tokens are cached implicitly; $ / 1k counts every token at the uncached price, so it is an upper bound",
+  "provider": "OpenCode Go",
+  "priced_on": "2026-12-09",
+  "source": "https://opencode.ai/docs/go/",
+  "endpoint": "https://opencode.ai/inference/go/systemone/v1/systemone",
+  "go_allowance_per_list_dollar": 6.0,
+  "note": "Each reply's usage.opencode reports list_cost and allowance; the allowance charged was 6.0x list_cost on 2026-12-09."
+}

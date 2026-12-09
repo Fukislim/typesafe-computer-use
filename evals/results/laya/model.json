@@ -1,0 +1,6 @@
+{
+  "id": "laya",
+  "provider": "local llama-server / kev.serve on this Mac",
+  "input_usd_per_million": 0.0,
+  "note": "runs on this machine; no per-token price"
+}

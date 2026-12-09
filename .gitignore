@@ -12,5 +12,7 @@ bench/results-*.json
 infra/gcp/.terraform/
 infra/gcp/terraform.tfvars
 infra/gcp/*.tfstate*
-results/
+/results/
 /evals/teachers/
+evals/results/*/*.jsonl
+evals/results/*/*.log

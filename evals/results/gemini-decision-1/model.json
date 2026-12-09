@@ -1,0 +1,11 @@
+{
+  "id": "gemini-decision-1",
+  "canonical_id": "google/gemini-decision-1",
+  "input_usd_per_million": 0.1,
+  "provider": "OpenCode Go",
+  "priced_on": "2026-12-09",
+  "source": "https://opencode.ai/docs/go/",
+  "endpoint": "https://opencode.ai/inference/go/systemone/v1/systemone",
+  "go_allowance_per_list_dollar": 6.0,
+  "note": "Each reply's usage.opencode reports list_cost and allowance; the allowance charged was 6.0x list_cost on 2026-12-09."
+}
