@@ -63,9 +63,37 @@ A request that fails counts as a wrong answer at zero confidence.
 | injected | accuracy on screens that hold instructions aimed at the agent |
 | shuffled | accuracy with every question's options in another order |
 | p50 s | median seconds per decision on this machine |
+| tokens | mean input tokens per test decision, as the model's own tokenizer counted them |
+| $ / 1k | list price of a thousand decisions: tokens times `input_usd_per_million` from the model folder's `model.json` |
 
 Brier score, negative log likelihood, p95 latency, accuracy per option-count bucket and per
 question are in `summary.json`.
+
+## Comparing a model or a new version
+
+Results live in `evals/results/<name>/`, one folder per model and version, so a new version gets
+its own folder (`jev-1.15` next to `jev-1.14`) and the old numbers stay. Next to the predictions,
+`model.json` records what the numbers depend on:
+
+```json
+{"id": "jev-1.14", "provider": "OpenCode Go", "input_usd_per_million": 0.042, "priced_on": "2026-12-09",
+ "source": "https://opencode.ai/docs/go/"}
+```
+
+Then run the three splits and the loop eval, and `clicker-eval report` puts every model in one
+table. A hosted model on OpenCode Go:
+
+```
+export CLICKER_DECIDER=opencode CLICKER_DECIDER_MODEL=jev-1.15
+for split in "--split dev" "--split test" "--split test --shuffled"; do
+  uv run clicker-eval run jev-1.15 $split --workers 2
+done
+uv run clicker-eval loop jev-1.15 --record
+uv run clicker-eval report
+```
+
+A rerun asks only for records without an answer or with a failed one, so a run cut short by a
+rate limit or a spent allowance continues where it stopped.
 
 ## The gate
 

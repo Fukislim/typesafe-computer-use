@@ -8,6 +8,9 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Added
 
+- `clicker-eval report` shows each model's mean input tokens per decision and, from a
+  `model.json` price next to its results, the list price of a thousand decisions. docs/evals.md
+  says how to add a model or a new version so it lands in the same table.
 - `Chat` and `CLICKER_DECIDER=chat`: a decision model from any chat model the writer reaches,
   through a JSON schema of each question's labels. Its confidence is the model's own opinion, so
   `min_confidence` starts at 0.7 until the decision evals fit one.
