@@ -60,7 +60,11 @@ def cmd_run(args: argparse.Namespace) -> None:
     done = {p["id"] for p in kept}
     todo = [r for r in chosen if r["id"] not in done]
 
-    def progress(count: int) -> None:
+    write_jsonl(out, kept)
+
+    def progress(count: int, prediction: dict) -> None:
+        with out.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(prediction, ensure_ascii=False) + "\n")
         if count % 25 == 0 or count == len(todo):
             print(f"\r{args.name} {name}: {count}/{len(todo)}", end="", flush=True, file=sys.stderr)
 

@@ -85,14 +85,17 @@ def run(
     *,
     workers: int = 1,
     shuffle: int | None = None,
-    progress: Callable[[int], None] | None = None,
+    progress: Callable[[int, dict], None] | None = None,
 ) -> list[dict]:
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        out = []
+    pool = ThreadPoolExecutor(max_workers=workers)
+    out = []
+    try:
         for i, prediction in enumerate(pool.map(lambda r: predict(decider, r, shuffle), records), 1):
             out.append(prediction)
             if progress:
-                progress(i)
+                progress(i, prediction)
+    finally:
+        pool.shutdown(cancel_futures=True)
     return out
 
 

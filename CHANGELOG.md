@@ -91,6 +91,8 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Fixed
 
+- `clicker-eval run` saves every answer as it arrives and stops sending requests when it dies, so
+  a run killed halfway keeps its answers and the next run asks only for the rest.
 - The browser loop without a writer stops where its stop rule says. A low-confidence or stuck
   step whose action changed the page went on to the next step, up to the step limit.
 - Typed text and pressed keys on macOS carry only their own modifiers. A key event posted without
