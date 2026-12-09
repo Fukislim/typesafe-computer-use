@@ -23,8 +23,10 @@ TYPESAFE_BASE_URL = "https://api.typesafe.ai"
 TYPESAFE_MODEL = "jev-latest"
 LIQUID_BASE_URL = "https://api.liquid.ai/decisions"
 LIQUID_MODEL = "d1.2"
+OPENCODE_BASE_URL = "https://opencode.ai/inference/go/systemone"
+OPENCODE_MODEL = "jev-1.14"
 LETTERS_BASE_URL = "http://127.0.0.1:8080"
-KINDS = ("typesafe", "liquid", "systemone", "letters", "chat")
+KINDS = ("typesafe", "liquid", "opencode", "systemone", "letters", "chat")
 GROUP = "clicker.deciders"
 
 
@@ -52,6 +54,10 @@ def from_env(env: Mapping[str, str] | None = None) -> Decider:
     elif kind == "liquid":
         key = get("LIQUID_API_KEY") or _missing("LIQUID_API_KEY", kind)
         decider = SystemOne(base_url or LIQUID_BASE_URL, model or LIQUID_MODEL, key, Profile(model or LIQUID_MODEL))
+    elif kind == "opencode":
+        key = get("OPENCODE_API_KEY") or _missing("OPENCODE_API_KEY", kind)
+        name = model or OPENCODE_MODEL
+        decider = SystemOne(base_url or OPENCODE_BASE_URL, name, key, Profile(name), timeout=60.0, retries=6)
     elif kind == "systemone":
         url = base_url or _missing("CLICKER_DECIDER_BASE_URL", kind)
         decider = SystemOne(url, model, get("CLICKER_DECIDER_API_KEY"), Profile(model or "systemone"), timeout=60.0)

@@ -22,6 +22,7 @@ from typesafe_computer_use.decider import (
     answer_to_wire,
     question_from_wire,
     question_to_wire,
+    retry_after,
 )
 from typesafe_computer_use.knockout import Knockout
 from typesafe_computer_use.letters import Letters
@@ -38,9 +39,11 @@ def server():
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             seen.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}, "body": body})
-            status, out = routes[self.path](body)
+            status, out, *headers = routes[self.path](body)
             data = json.dumps(out).encode()
             self.send_response(status)
+            for name, value in (headers[0] if headers else {}).items():
+                self.send_header(name, value)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
@@ -87,6 +90,7 @@ def test_systemone_sends_the_typesafe_request_shape_and_reads_the_reply(server):
     request = server.seen[0]
     assert request["path"] == "/v1/systemone"
     assert request["headers"]["authorization"] == "Bearer sk-test"
+    assert request["headers"]["user-agent"].startswith("typesafe-computer-use/")
     assert request["body"] == {
         "state": {"goal": "g"},
         "model": "jev-latest",
@@ -117,6 +121,49 @@ def test_systemone_retries_a_busy_server_and_reports_a_refusal(server):
     with pytest.raises(DeciderError, match=r"400.*bad criteria"):
         decider.system_one(state={}, questions={"ok": QUESTIONS["ok"]})
     assert len(server.seen) == 3
+
+
+def test_systemone_waits_as_long_as_a_rate_limit_asks(server, monkeypatch):
+    waits: list[float] = []
+    monkeypatch.setattr("typesafe_computer_use.decider.time.sleep", waits.append)
+    replies = iter([(429, {}, {"Retry-After": "7"}), (200, {"answers": {"ok": {"type": "noul", "noul": 0.5}}})])
+    server.routes["/v1/systemone"] = lambda body: next(replies)
+
+    SystemOne(server.url).system_one(state={}, questions={"ok": QUESTIONS["ok"]})
+
+    assert waits == [7.0]
+
+
+@pytest.mark.parametrize(
+    ("header", "seconds"), [(None, None), ("2", 2.0), ("3600", 60.0), ("Wed, 21 Oct 2026 07:28:00 GMT", None)]
+)
+def test_retry_after_reads_seconds_and_caps_them(header, seconds):
+    assert retry_after(header) == seconds
+
+
+def test_systemone_settles_one_option_choices_itself_and_drops_refusals(server):
+    server.routes["/v1/systemone"] = lambda body: (
+        200,
+        {
+            "answers": {
+                "kind": {"type": "choice", "choice": "click", "probabilities": {"click": 0.9, "wait": 0.1}, "confidence": 0.9},
+                "key": {"type": "refusal"},
+            }
+        },
+    )
+    questions = {
+        "kind": QUESTIONS["kind"],
+        "key": Choice("Which key?", {"return": "Return", "escape": "Escape"}),
+        "item": Choice("Which item?", {"0": "Buy"}),
+    }
+
+    reply = SystemOne(server.url).system_one(state={}, questions=questions)
+
+    assert set(server.seen[0]["body"]["questions"]) == {"kind", "key"}
+    assert reply.answers == {
+        "kind": ChoiceAnswer("click", {"click": 0.9, "wait": 0.1}, 0.9),
+        "item": ChoiceAnswer("0", {"0": 1.0}, 1.0),
+    }
 
 
 def test_a_scenario_runs_end_to_end_through_the_http_backend(server, monkeypatch, tmp_path):
@@ -213,6 +260,18 @@ def test_letters_refuses_more_options_than_it_has_letters_for(server):
         ({"TYPESAFE_API_KEY": "k"}, SystemOne, "https://api.typesafe.ai", "jev-latest"),
         ({"CLICKER_DECIDER": "liquid", "LIQUID_API_KEY": "k"}, SystemOne, "https://api.liquid.ai/decisions", "d1.2"),
         (
+            {"CLICKER_DECIDER": "opencode", "OPENCODE_API_KEY": "k"},
+            SystemOne,
+            "https://opencode.ai/inference/go/systemone",
+            "jev-1.14",
+        ),
+        (
+            {"CLICKER_DECIDER": "opencode", "OPENCODE_API_KEY": "k", "CLICKER_DECIDER_MODEL": "gemini-decision-1"},
+            SystemOne,
+            "https://opencode.ai/inference/go/systemone",
+            "gemini-decision-1",
+        ),
+        (
             {"CLICKER_DECIDER": "systemone", "CLICKER_DECIDER_BASE_URL": "http://127.0.0.1:9931"},
             SystemOne,
             "http://127.0.0.1:9931",
@@ -250,6 +309,7 @@ def test_a_model_that_takes_every_option_is_not_wrapped():
     [
         ({}, "TYPESAFE_API_KEY is not set"),
         ({"CLICKER_DECIDER": "liquid"}, "LIQUID_API_KEY is not set"),
+        ({"CLICKER_DECIDER": "opencode", "TYPESAFE_API_KEY": "k"}, "OPENCODE_API_KEY is not set"),
         ({"CLICKER_DECIDER": "systemone"}, "CLICKER_DECIDER_BASE_URL is not set"),
         ({"CLICKER_DECIDER": "magic"}, "must be one of"),
         ({"CLICKER_DECIDER": "letters", "CLICKER_MIN_CONFIDENCE": "high"}, "must be a number"),

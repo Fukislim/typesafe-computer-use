@@ -76,7 +76,7 @@ cp .env.example .env     # fill in the keys
 | variable | required | purpose |
 |---|---|---|
 | `TYPESAFE_API_KEY` | with the default decision model | every decision, on TypeSafe's jev |
-| `CLICKER_DECIDER` | no | another decision model: Liquid AI's d1, or a local one; see [decision models](docs/decision-models.md) |
+| `CLICKER_DECIDER` | no | another decision model: Liquid AI's d1, jev, Gemini or GPT-6 Luna on OpenCode Go, or a local one; see [decision models](docs/decision-models.md) |
 | `ANTHROPIC_API_KEY` | no | `type_text`, writer-proposed URLs, and the final answer |
 | `CLICKER_EMAIL` | no | enables the `type_email` action |
 | `CLICKER_BROWSER` | no | defaults to `Google Chrome` |
@@ -144,7 +144,7 @@ a one-command machine in Google Cloud.
 - [Voice](docs/voice.md): `clicker-listen`, hold a key and say the goal, recognised on this Mac
 - [Security](docs/security.md): screen text as untrusted input, the closed action list, and the policy
 - [Library](docs/library.md): embed the engine in your own program, plug in a decision model, events and examples
-- [Decision models](docs/decision-models.md): jev, Liquid AI's d1, or a local open model
+- [Decision models](docs/decision-models.md): jev, Liquid AI's d1, OpenCode Go's decision models, or a local open model
 - [Decision evals](docs/evals.md): score a decision model offline on recorded decisions, and the gate a model must pass
 - [Layout](docs/layout.md): every module and what it owns
 - [Known limits](docs/known-limits.md)

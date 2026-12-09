@@ -9,6 +9,7 @@ knows which one is in use.
 |---|---|---|
 | `typesafe` (default) | TypeSafe's hosted jev | `TYPESAFE_API_KEY`; `TYPESAFE_BASE_URL` and `TYPESAFE_DEFAULT_MODEL` are honoured |
 | `liquid` | Liquid AI's hosted d1 (`d1.2` by default) | `LIQUID_API_KEY` |
+| `opencode` | the decision models on an [OpenCode Go](https://opencode.ai/docs/go/) plan: `jev-1.14` (default), `gemini-decision-1`, `gpt-6-luna-decision` | `OPENCODE_API_KEY`, sent only to opencode.ai; `CLICKER_DECIDER_MODEL` picks the model |
 | `systemone` | any `/v1/systemone` server: llama.cpp serving d1 or Laya, `kev.serve` for Kev | `CLICKER_DECIDER_BASE_URL` |
 | `letters` | an open chat model served by llama.cpp's `llama-server`, read from its answer letters' probabilities (JevK5, Qwen) | `CLICKER_DECIDER_BASE_URL` (default `http://127.0.0.1:8080`), `CLICKER_DECIDER_TEMPERATURE` |
 | `chat` | any chat model the writer reaches (Anthropic, an OpenAI-compatible server, the `claude` command), asked through a JSON schema | the writer's settings ([writer endpoints](writer-endpoints.md)); the model is `CLICKER_DECIDER_MODEL`, else the writer's own |

@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal, NotRequired, Protocol, TypedDict
 
+from . import __version__
 from .config import DEFAULT_MIN_CONFIDENCE, MAX_OPTIONS
 
 
@@ -151,12 +152,24 @@ def choice_answer(probabilities: Mapping[str, float]) -> ChoiceAnswer:
 
 
 RETRY_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
+MAX_RETRY_AFTER_SECONDS = 60.0
+USER_AGENT = f"typesafe-computer-use/{__version__}"
+
+
+def retry_after(header: str | None) -> float | None:
+    """The wait a Retry-After header asks for in seconds, capped at MAX_RETRY_AFTER_SECONDS; None for
+    a missing header or an HTTP date."""
+    try:
+        return min(MAX_RETRY_AFTER_SECONDS, max(0.0, float(header))) if header else None
+    except ValueError:
+        return None
 
 
 @dataclass
 class SystemOne:
-    """Any `/v1/systemone` endpoint, over plain HTTP: TypeSafe's jev, Liquid AI's hosted d1, or a
-    local server (llama.cpp for d1 and Laya, `kev.serve` for Kev).
+    """Any `/v1/systemone` endpoint, over plain HTTP: TypeSafe's jev, Liquid AI's hosted d1, the
+    decision models on OpenCode Go, or a local server (llama.cpp for d1 and Laya, `kev.serve` for
+    Kev). Requests name the client in USER_AGENT, since OpenCode's Cloudflare refuses urllib's own.
 
     `base_url` is the root the path is appended to; a trailing `/v1/systemone` comes off. Retries
     follow the TypeSafe SDK's policy: `retries` more tries on a connection error, a timeout, or a
@@ -176,19 +189,26 @@ class SystemOne:
         self.base_url = base.removesuffix("/v1/systemone")
 
     def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
-        body = {"state": state, "questions": {name: question_to_wire(q) for name, q in questions.items()}}
+        """A choice with one option is answered here, since Gemini and Luna refuse to be asked one. A
+        question the model refuses (GPT-6 Luna's `{"type": "refusal"}`) comes back unanswered."""
+        settled = {
+            name: next(iter(q.criteria)) for name, q in questions.items() if isinstance(q, Choice) and len(q.criteria) == 1
+        }
+        asked = {name: question_to_wire(q) for name, q in questions.items() if name not in settled}
+        body = {"state": state, "questions": asked}
         if model or self.model:
             body["model"] = model or self.model
-        reply = self._post(body)
+        reply = self._post(body) if asked else {}
         usage = reply.get("usage") or {}
+        answers = {name: answer_from_wire(a) for name, a in (reply.get("answers") or {}).items() if a.get("type") != "refusal"}
         return Reply(
-            answers={name: answer_from_wire(a) for name, a in (reply.get("answers") or {}).items()},
+            answers=answers | {name: ChoiceAnswer(only, {only: 1.0}, 1.0) for name, only in settled.items()},
             model=reply.get("model"),
             usage=Tokens(int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)),
         )
 
     def _post(self, body: dict) -> dict:
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        headers = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": USER_AGENT}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         data = json.dumps(body).encode()
@@ -201,8 +221,9 @@ class SystemOne:
                 if e.code not in RETRY_STATUSES or attempt == self.retries:
                     detail = e.read().decode(errors="replace")[:500]
                     raise DeciderError(f"{self.base_url}/v1/systemone answered {e.code}: {detail}") from e
+                time.sleep(retry_after(e.headers.get("Retry-After")) or min(5.0, self.backoff * 2**attempt))
             except (urllib.error.URLError, TimeoutError) as e:
                 if attempt == self.retries:
                     raise DeciderError(f"{self.base_url}/v1/systemone unreachable: {e}") from e
-            time.sleep(min(5.0, self.backoff * 2**attempt))
+                time.sleep(min(5.0, self.backoff * 2**attempt))
         raise AssertionError("unreachable")
