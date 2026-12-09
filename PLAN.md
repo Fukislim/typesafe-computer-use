@@ -289,6 +289,18 @@ otherwise.
    its own answers add no labels; Gemini returns full-precision probabilities while Luna and Jev
    round to 0.01, so Gemini is the better soft teacher. Self-training on d1-2B's own answers that
    match gold needs no provider's permission.
+   Collection on train0, 2026-12-09, in the main checkout only (results are gitignored):
+   Gemini answered all 3,061 (0 errors, 0.904 agreement with gold, $1.34 list, about 13% of a Go
+   month) in `evals/results/gemini-decision-1/train.jsonl`. Jev 1.14 stopped at about 2,775 when
+   the Go 5-hour window ran out. To finish, after the window resets, from the main checkout (a
+   rerun keeps earlier answers and asks only the missing and failed ones):
+   `make train-data` if `evals/datasets/train0/` is gone, then
+   `CLICKER_DECIDER=opencode CLICKER_DECIDER_MODEL=jev-1.14 uv run clicker-eval --data evals/datasets/train0 run jev-1.14 --split train --workers 4`.
+   If its `train.jsonl` is missing, the run died before saving and starts over (about $0.75).
+   Then `clicker-eval --data evals/datasets/train0 teachers gemini-decision-1 jev-1.14 --split
+   train --out evals/teachers/train0.jsonl` and review the records both teachers get wrong.
+   Jev 1.13 on v0 test and the loop is still open: it is not on Go, and the OpenCode API balance
+   was empty; its dev answers (free tier) are in `evals/results/jev-1.13-free/dev.jsonl`.
 
 ## Risks
 
