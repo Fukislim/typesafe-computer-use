@@ -47,7 +47,7 @@ class Chat:
     profile: Profile = field(default_factory=lambda: Profile("chat", min_confidence=MIN_CONFIDENCE))
     max_tokens: int = MAX_TOKENS
 
-    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply:
+    def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
         settings = settings_of(self.writer)
         model = model or self.model or settings.model
         packet = {"state": state, "questions": {name: _shown(q) for name, q in questions.items()}}

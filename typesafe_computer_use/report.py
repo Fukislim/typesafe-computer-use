@@ -9,9 +9,9 @@ from pathlib import Path
 
 from PIL import ImageDraw, ImageFont
 
-from .decide import base_state, item_criteria, kind_criteria, offscreen_criteria, site_criteria
+from .decide import Request
 from .events import Message, Subscriber, ignore
-from .models import Guidance, Item, Screen
+from .models import Item, Screen
 
 FONT_PATH = "/System/Library/Fonts/Helvetica.ttc"
 RULE = "=" * 78
@@ -39,47 +39,18 @@ def ax_count(items: list[Item]) -> int:
     return sum(1 for it in items if it.from_ax)
 
 
-def render_payload(
-    goal: str,
-    screen: Screen,
-    items: list[Item],
-    history: list[str],
-    browser: str,
-    email: str | None,
-    tried: list[str] | None = None,
-    guidance: Guidance | None = None,
-) -> str:
-    """The state and the kind, item, site and offscreen criteria for this screen, plus a table of
-    every item. A readable view: the kind criteria leave out what other windows and key, menu or
-    window targets add, and the exact request is the step's `-request.json`."""
-    parts = [
-        RULE,
-        "STATE  (sent as `state`)",
-        RULE,
-        json.dumps(base_state(goal, screen, items, history, tried, guidance), indent=2),
-        "",
-        RULE,
-        "QUESTION kind  (Choice criteria)",
-        RULE,
-        json.dumps(kind_criteria(browser, email, bool(screen.offscreen), items), indent=2),
-        "",
-        RULE,
-        "QUESTION item  (Choice criteria)",
-        RULE,
-        json.dumps(item_criteria(screen, items), indent=2),
-        "",
-        RULE,
-        "QUESTION site  (Choice criteria)",
-        RULE,
-        json.dumps(site_criteria(), indent=2),
-        "",
-    ]
-    if screen.offscreen:
+def render_payload(request: Request, screen: Screen, items: list[Item]) -> str:
+    """The step's request as sent, each question with its instructions and criteria, then a table of
+    every item."""
+    parts = [RULE, "STATE  (sent as `state`)", RULE, json.dumps(request["state"], indent=2), ""]
+    for name, question in request["questions"].items():
         parts += [
             RULE,
-            "QUESTION offscreen  (Choice criteria)",
+            f"QUESTION {name}  ({question['type']})",
             RULE,
-            json.dumps(offscreen_criteria(screen.offscreen), indent=2),
+            question["instructions"],
+            "",
+            json.dumps(question.get("criteria", {}), indent=2),
             "",
         ]
     parts += [

@@ -19,6 +19,7 @@ import random
 import re
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 from PIL import Image
@@ -178,7 +179,7 @@ class Recorder:
     def __init__(self) -> None:
         self.request: dict = {}
 
-    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply:
+    def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
         self.request = {"state": state, "questions": {name: question_to_wire(q) for name, q in questions.items()}}
         first = ChoiceAnswer("done", {"done": 1.0}, 1.0)
         return Reply(answers={name: first for name in questions} | {"ok": NoulAnswer(1.0)})

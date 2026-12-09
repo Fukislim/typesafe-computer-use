@@ -6,11 +6,11 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
-from typing import NamedTuple
+from typing import NamedTuple, NotRequired, TypedDict
 
 from .config import SHORTCUTS, SITES
 from .dates import date_hints, now_context
-from .decider import Choice, ChoiceAnswer, Decider, Noul, choice, maybe_choice, noul, question_to_wire
+from .decider import Choice, ChoiceAnswer, Decider, Noul, Question, WireQuestion, choice, maybe_choice, noul, question_to_wire
 from .models import APPLE_MENU, MENU_SEPARATOR, SERVICES_MENU, AxNode, Field, Guidance, Item, MenuItem, Screen, same_app
 from .writer import looks_credential
 
@@ -258,6 +258,47 @@ def site_criteria() -> dict[str, str]:
     }
 
 
+class ItemRecord(TypedDict):
+    i: int
+    text: str
+    where: str
+    role: NotRequired[str]
+    when: NotRequired[str]
+    beside: NotRequired[list[str]]
+    under: NotRequired[str]
+
+
+class State(TypedDict):
+    """The `state` of the step's request, in the order the classifier reads it."""
+
+    goal: str
+    current_focus: NotRequired[str]
+    user_said: NotRequired[list[dict[str, str]]]
+    now: dict[str, str]
+    frontmost_app: str
+    browser_active_tab_url: str | None
+    focused_field: dict | None
+    previous_actions: list[str]
+    already_tried_on_this_screen: list[str]
+    screen_items_in_reading_order: list[ItemRecord]
+    offscreen_controls: NotRequired[list[dict]]
+    other_windows_of_this_app: NotRequired[list[str]]
+    other_windows_and_apps: NotRequired[list[str]]
+
+
+class Request(TypedDict):
+    state: State
+    questions: dict[str, WireQuestion]
+
+
+class Asked(NamedTuple):
+    state: State
+    questions: dict[str, Question]
+
+    def request(self) -> Request:
+        return {"state": self.state, "questions": {name: question_to_wire(q) for name, q in self.questions.items()}}
+
+
 def base_state(
     goal: str,
     screen: Screen,
@@ -265,7 +306,7 @@ def base_state(
     history: list[str],
     tried: list[str] | None = None,
     guidance: Guidance | None = None,
-) -> dict:
+) -> State:
     """The facts the classifier reads. `tried` lists the actions already taken on this same screen
     earlier in the run, each of which led back here: a fact the code knows and the model cannot.
     `guidance` is what the writer and the user added to the goal when the classifier last stopped."""
@@ -310,7 +351,7 @@ class Decision:
     menu: ChoiceAnswer | None = None
     window: ChoiceAnswer | None = None
     app_to_open: ChoiceAnswer | None = None
-    request: dict = field(default_factory=dict, compare=False)
+    request: Request | None = field(default=None, compare=False)
 
     @property
     def switching(self) -> bool:
@@ -361,8 +402,7 @@ class Decision:
         return self.kind.choice in STOP_KINDS
 
 
-def decide(
-    client: Decider,
+def ask(
     goal: str,
     screen: Screen,
     items: list[Item],
@@ -372,14 +412,15 @@ def decide(
     tried: list[str] | None = None,
     guidance: Guidance | None = None,
     windows: list[tuple[str, str]] | None = None,
-) -> Decision:
-    """`windows` is the platform's (key, description) list of other windows and startable apps;
-    switch_app is offered only when it is not empty. A key, a menu command, another window of the
-    app and another app are offered only when the screen has one to act on. `FOCUS_RULE` joins the
+) -> Asked:
+    """The state and questions of one step's request. `windows` is the platform's (key,
+    description) list of other windows and startable apps; switch_app is offered only when it is not
+    empty. A key, a menu command, another window of the app and another app are offered only when
+    the screen has one to act on. `FOCUS_RULE` joins the
     kind question only while a focus is set, so a run the writer never steered asks the question it
     always asked."""
     targets = target_criteria(screen, browser)
-    questions = {
+    questions: dict[str, Question] = {
         "kind": Choice(
             instructions=(
                 "You are driving this computer one action at a time. Which kind of action "
@@ -430,7 +471,26 @@ def decide(
             criteria=dict(windows),
         )
         state["other_windows_and_apps"] = [description for _, description in windows]
-    answers = client.system_one(state=state, questions=questions).answers
+    return Asked(state, questions)
+
+
+def decide(
+    client: Decider,
+    goal: str,
+    screen: Screen,
+    items: list[Item],
+    history: list[str],
+    browser: str,
+    email: str | None,
+    tried: list[str] | None = None,
+    guidance: Guidance | None = None,
+    windows: list[tuple[str, str]] | None = None,
+) -> Decision:
+    return answer(client, ask(goal, screen, items, history, browser, email, tried, guidance, windows))
+
+
+def answer(client: Decider, asked: Asked) -> Decision:
+    answers = client.system_one(state=asked.state, questions=asked.questions).answers
     return Decision(
         kind=choice(answers, "kind"),
         item=maybe_choice(answers, "item"),
@@ -441,7 +501,7 @@ def decide(
         menu=maybe_choice(answers, "menu"),
         window=maybe_choice(answers, "window"),
         app_to_open=maybe_choice(answers, "app_to_open"),
-        request={"state": state, "questions": {name: question_to_wire(q) for name, q in questions.items()}},
+        request=asked.request(),
     )
 
 

@@ -148,6 +148,25 @@ def test_a_scenario_runs_end_to_end_through_the_http_backend(server, monkeypatch
     assert server.seen[0]["body"]["questions"] == request["questions"]
 
 
+def test_the_payload_text_shows_every_question_the_step_sent(monkeypatch, tmp_path):
+    world = World(
+        [
+            Page(name="home", items=["Shows", "About"], on={"click:Shows": "shows"}, offscreen=("Settings",)),
+            Page(name="shows", items=["Next show: Friday"]),
+        ]
+    )
+    drive(world, scripted(("click_item", "Shows"), ("done", None)), monkeypatch=monkeypatch, tmp_path=tmp_path)
+
+    request = json.loads((tmp_path / "run" / "step-001-request.json").read_text())
+    payload = (tmp_path / "run" / "step-001-payload.txt").read_text()
+    assert {"kind", "site", "item", "offscreen"} <= set(request["questions"])
+    assert json.dumps(request["state"], indent=2) in payload
+    for name, question in request["questions"].items():
+        assert f"QUESTION {name}  ({question['type']})" in payload
+        assert question["instructions"] in payload
+        assert json.dumps(question["criteria"], indent=2) in payload
+
+
 def llama(server, logprobs: dict[str, float]):
     server.routes["/tokenize"] = lambda body: (200, {"tokens": list(range(len(body["content"]) // 10))})
     server.routes["/completion"] = lambda body: (

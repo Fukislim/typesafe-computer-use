@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Any, Literal, NotRequired, Protocol, TypedDict
 
 from .config import DEFAULT_MIN_CONFIDENCE, MAX_OPTIONS
 
@@ -32,6 +32,12 @@ class Noul:
 
 
 Question = Choice | Noul
+
+
+class WireQuestion(TypedDict):
+    type: Literal["choice", "noul"]
+    instructions: str
+    criteria: NotRequired[dict[str, str]]
 
 
 @dataclass(frozen=True)
@@ -76,18 +82,20 @@ class Profile:
 class Decider(Protocol):
     profile: Profile
 
-    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply: ...
+    def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply: ...
 
 
 class DeciderError(RuntimeError):
     pass
 
 
-def question_to_wire(question: Question) -> dict:
+def question_to_wire(question: Question) -> WireQuestion:
     if isinstance(question, Choice):
         return {"type": "choice", "instructions": question.instructions, "criteria": dict(question.criteria)}
-    wire = {"type": "noul", "instructions": question.instructions}
-    return wire | ({"criteria": dict(question.criteria)} if question.criteria else {})
+    wire: WireQuestion = {"type": "noul", "instructions": question.instructions}
+    if question.criteria:
+        wire["criteria"] = dict(question.criteria)
+    return wire
 
 
 def question_from_wire(wire: Mapping) -> Question:
@@ -167,7 +175,7 @@ class SystemOne:
         base = self.base_url.rstrip("/")
         self.base_url = base.removesuffix("/v1/systemone")
 
-    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply:
+    def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
         body = {"state": state, "questions": {name: question_to_wire(q) for name, q in questions.items()}}
         if model or self.model:
             body["model"] = model or self.model

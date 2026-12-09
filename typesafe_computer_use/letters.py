@@ -14,6 +14,7 @@ import math
 import urllib.request
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 from .decider import Choice, DeciderError, Noul, NoulAnswer, Profile, Question, Reply, Tokens, choice_answer
 
@@ -27,7 +28,7 @@ TOP_PROBABILITIES = 40
 MISSING_LOGPROB_GAP = 2.0
 
 
-def prompt(evidence: dict, criterion: str, options: Mapping[str, str]) -> str:
+def prompt(evidence: Mapping[str, Any], criterion: str, options: Mapping[str, str]) -> str:
     user = json.dumps(
         {
             "evidence": evidence,
@@ -63,7 +64,7 @@ class Letters:
     profile: Profile = field(default_factory=lambda: Profile("letters", max_options=16))
     timeout: float = 60.0
 
-    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply:
+    def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
         answers = {}
         tokens = 0
         for name, question in questions.items():

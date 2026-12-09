@@ -12,6 +12,7 @@ from __future__ import annotations
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 from typesafe_computer_use import (
     Choice,
@@ -37,7 +38,7 @@ class ClickTheWord:
         self.word = word.lower()
         self.clicked = False
 
-    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply:
+    def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
         return Reply({name: self.answer(name, q) for name, q in questions.items()})
 
     def answer(self, name: str, question: Question) -> ChoiceAnswer | NoulAnswer:

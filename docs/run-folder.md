@@ -11,7 +11,7 @@ Every run writes `runs/<timestamp>/` so a stall can be replayed and fixed offlin
 | `step-NNN-raw.png` | the capture |
 | `step-NNN.png` | items numbered in blue, accessibility ones orange, the chosen one red, the focused field green |
 | `step-NNN-request.json` | the exact request sent to the decision model, as System One JSON: replay it against any model |
-| `step-NNN-payload.txt` | the same `state` and criteria as text, then every item with source, role, box, click point, confidence, then the off-screen controls |
+| `step-NNN-payload.txt` | the same request as text, each question with its instructions and criteria, then every item with source, role, box, click point, confidence, then the off-screen controls |
 | `step-NNN-answers.json` | every probability the classifier returned, the off-screen controls it was offered, the actions already tried on that screen, the idle and repeat counts the stop rules stood at, plus `timing` for that step |
 
 Each step also logs what it cost, so a slow phase is obvious:

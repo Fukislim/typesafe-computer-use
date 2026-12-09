@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import config, deciders, events, ocr
 from .actions import Context
+from .decide import ask
 from .decider import Decider
 from .perception import capture, perceive
 from .platform_adapter import desktop
@@ -178,7 +179,8 @@ def inspect(argv: list[str] | None = None) -> None:
     text = args.out / "state.txt"
     screen.image.save(args.out / "raw.png")
     annotate(screen, items, chosen="", out=annotated)
-    text.write_text(render_payload(args.goal, screen, items, [], browser, config.email()), encoding="utf-8")
+    request = ask(args.goal, screen, items, [], browser, config.email()).request()
+    text.write_text(render_payload(request, screen, items), encoding="utf-8")
 
     print(
         f"app={screen.app!r} url={screen.url!r} items={len(items)} ax={ax_count(items)} "

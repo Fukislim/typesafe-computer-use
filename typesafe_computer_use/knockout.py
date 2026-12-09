@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Mapping
+from typing import Any
 
 from .config import MAX_OPTIONS
 from .decider import Choice, ChoiceAnswer, Decider, DeciderError, Profile, Question, Reply, Tokens, choice_answer
@@ -26,7 +27,7 @@ class Knockout:
         self.inner = inner
         self.profile: Profile = dataclasses.replace(inner.profile, max_options=MAX_OPTIONS)
 
-    def system_one(self, *, state: dict, questions: Mapping[str, Question], model: str | None = None) -> Reply:
+    def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
         limit = self.inner.profile.max_options
         large = {n: q for n, q in questions.items() if isinstance(q, Choice) and len(q.criteria) > limit}
         if not large:
