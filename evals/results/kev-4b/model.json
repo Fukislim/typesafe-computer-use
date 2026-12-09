@@ -1,0 +1,9 @@
+{
+  "id": "kev-4b",
+  "provider": "open weights, self-served",
+  "input_usd_per_million": 0.0,
+  "weights": "jaredpalmer/kev-4b @ 6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
+  "hardware": "Modal L40S (us-east), run 2026-12-09; the GPU time of all three Modal models together was 4.81 USD",
+  "server": "kev.serve (jaredpalmer/kev 0588f85) on torch bf16, triton 3.7.1, flash-linear-attention 0.5.2",
+  "decider": "systemone"
+}

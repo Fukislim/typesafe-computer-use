@@ -1,0 +1,9 @@
+{
+  "id": "jevk5-4b-knockout",
+  "provider": "open weights, self-served",
+  "input_usd_per_million": 0.0,
+  "weights": "alibiserikbay/JevK5-GGUF jevk5-4b-v0.3-Q8_0.gguf @ ec67b0bfce5119a8b11a2cdb430bb43e3fa3e82a",
+  "hardware": "this Mac (Apple M5, 32 GB)",
+  "server": "llama.cpp llama-server build 12977",
+  "decider": "letters, 16 options per pass through Knockout, temperature 1.22"
+}

@@ -122,6 +122,22 @@ stated (AGENTS.md). Phase 3 proposes a narrower standing rule, see open decision
 Done when: `evals/results/` holds one table for all models, and this file names the default open
 model or states that none passed.
 
+Result (2026-12-09, `evals/results/README.md`): no open model passed the gate, so there is no
+default open model and jev stays the reference. The best is `jevk5-9b-knockout`: test accuracy
+0.768 against jev-1.14's 0.907, error when acting 0.127 against 0.091 at 0.749 coverage against
+0.989, 30 of 50 loop tasks against 41, and 14 s per decision at p50 on an L40S because Knockout
+takes many passes over 16 options each. `jevk5-4b-knockout` (0.632, 62.9 s p50 on this Mac) and
+the plain Qwen3.5-4B letters baseline (0.694, 6 false dones) follow; d1-2b is 0.458. jevk5-9b,
+qwen3.5-4b and kev-4b ran on Modal L40S GPUs for 4.81 USD of credit; the secret and volume are
+deleted. Prompts with 255 items and dates need 32k context per server slot.
+
+Left in Phase 3:
+
+- Jev 1.13 Free (OpenCode, free tier): dev 0.913; test, shuffled test and loop rerun once the
+  free limit allows, from the `jev-113` worktree, then join the table.
+- Shuffled test for the three Knockout models, so the `shuffled` column is filled for them.
+- CUA-S1-4B-0.2 through llama.cpp with its GGUF LoRA, and d1-2B MLX 8-bit next to the GGUF row.
+
 ### Gate
 
 A decision model is "supported" when, on the test split:
@@ -164,7 +180,7 @@ workflow are done. Left:
 - The maintainer creates the `pypi` environment and the PyPI trusted publisher (TEARDOWN.md),
   then tags `v0.3.0` on `main`.
 - The eval page is `evals/results/README.md`, written by `clicker-eval report` and linked from the
-  README. The Phase 3 PR regenerates it once the local bake-off ends.
+  README.
 - 1.0 when: the public API has gone one minor release without a breaking change, one open model
   is "supported", and the manual checks below have passed.
 
