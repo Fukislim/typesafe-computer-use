@@ -218,6 +218,39 @@ def test_a_second_run_asks_only_for_records_without_an_answer(tmp_path, monkeypa
     assert len(asked) == 2 * len(built)
 
 
+def test_a_run_that_dies_keeps_every_answer_it_got(tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    data.mkdir()
+    built = [r for r in generate.build() if r["meta"]["scenario"] in {"track", "loading"}]
+    (data / "generated-dev.jsonl").write_text("".join(json.dumps(r) + "\n" for r in built))
+    oracle = Oracle(built)
+    asked = []
+    answer = oracle.system_one
+
+    def dies_on_the_third(**kw):
+        asked.append(1)
+        if len(asked) == 3:
+            raise KeyboardInterrupt
+        return answer(**kw)
+
+    monkeypatch.setattr(oracle, "system_one", dies_on_the_third)
+    monkeypatch.setattr(cli.deciders, "from_env", lambda: oracle)
+    monkeypatch.setattr(cli.config, "load_dotenv", lambda path: None)
+    run = ["--data", str(data), "--results", str(tmp_path / "results"), "run", "oracle", "--split", "dev"]
+
+    with pytest.raises(KeyboardInterrupt):
+        cli.main(run)
+    assert len(harness.load([tmp_path / "results" / "oracle" / "dev.jsonl"])) == 2
+
+    asked.clear()
+    monkeypatch.setattr(oracle, "system_one", lambda **kw: asked.append(1) or answer(**kw))
+    cli.main(run)
+    assert len(asked) == len(built) - 2
+    assert sorted(p["id"] for p in harness.load([tmp_path / "results" / "oracle" / "dev.jsonl"])) == sorted(
+        r["id"] for r in built
+    )
+
+
 def test_a_soft_target_averages_the_models_that_were_right_and_falls_back_to_the_gold():
     predictions = {
         "a": {"id": "r/1", "answers": answers("click_item", 0.9, item=("3", 0.8)), "seconds": 0},
