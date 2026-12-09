@@ -8,9 +8,9 @@ shows how to collect teacher answers on them.
 
 | file | records | from |
 |---|---|---|
-| `generated-train.jsonl` | 2,485 | 355 scenarios in `typesafe_computer_use/evals/train_scenarios.py` (183 desktop, 172 web) |
+| `generated-train.jsonl` | 2,478 | 354 scenarios in `typesafe_computer_use/evals/train_scenarios.py` (183 desktop, 171 web) |
 | `captured-train.jsonl` | 576 | 576 goals on 100 public pages in `captures/` |
-| total | 3,061 | |
+| total | 3,054 | |
 
 ## Generated records
 

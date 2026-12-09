@@ -11,7 +11,7 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 - `CLICKER_DECIDER=opencode`: Jev 1.14, Gemini Decision 1 and GPT-6 Luna Decision on an OpenCode
   Go plan, with `OPENCODE_API_KEY`. `SystemOne` sends a `typesafe-computer-use/<version>`
   User-Agent; OpenCode's Cloudflare refuses urllib's default.
-- Training inputs (`make train-data`): 3,061 decisions from new screens and public pages, never
+- Training inputs (`make train-data`): 3,054 decisions from new screens and public pages, never
   dataset v0, for `clicker-eval --data evals/datasets/train0 run ... --split train`.
 - `clicker-eval teachers`: several models' predictions on one split merged into one row per
   record, with every model's distributions and a soft target per gold question, the input for
