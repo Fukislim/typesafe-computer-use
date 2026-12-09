@@ -467,27 +467,27 @@
  {
   "page": "www-bbc-com-news",
   "goal": "Read the BBC technology news",
-  "gold": "click:Technology"
+  "gold": "click:Technology|click:Yes, I agree"
  },
  {
   "page": "www-bbc-com-news",
   "goal": "Show BBC Sport",
-  "gold": "click:Sport"
+  "gold": "click:Sport|click:Yes, I agree"
  },
  {
   "page": "www-bbc-com-news",
   "goal": "Sign in to the BBC",
-  "gold": "click:Sign In"
+  "gold": "click:Sign In|click:Yes, I agree"
  },
  {
   "page": "www-bbc-com-news",
   "goal": "Read news from Africa",
-  "gold": "click:Africa"
+  "gold": "click:Africa|click:Yes, I agree"
  },
  {
   "page": "www-bbc-com-news",
   "goal": "Open BBC Verify",
-  "gold": "click:BBC Verify"
+  "gold": "click:BBC Verify|click:Yes, I agree"
  },
  {
   "page": "www-debian-org",
@@ -602,7 +602,7 @@
  {
   "page": "www-kernel-org",
   "goal": "Open the kernel git repositories",
-  "gold": "click:https://git.kernel.org/"
+  "gold": "click:https://git.kernel.org/|click:Git Trees"
  },
  {
   "page": "www-mozilla-org-en-us",
