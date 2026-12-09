@@ -212,6 +212,41 @@ def test_a_second_run_asks_only_for_records_without_an_answer(tmp_path, monkeypa
     assert len(asked) == 2 * len(built)
 
 
+def test_a_soft_target_averages_the_models_that_were_right_and_falls_back_to_the_gold():
+    predictions = {
+        "a": {"id": "r/1", "answers": answers("click_item", 0.9, item=("3", 0.8)), "seconds": 0},
+        "b": {"id": "r/1", "answers": answers("click_item", 0.7, item=("3", 0.6)), "seconds": 0},
+        "c": {"id": "r/1", "answers": answers("done", 0.9, item=("4", 0.9)), "seconds": 0},
+    }
+    targets = harness.soft_targets(RECORD, predictions)
+    assert targets["kind"] == {"from": ["a", "b"], "distribution": {"click_item": 0.8, "other": 0.2}}
+    assert targets["item"] == {"from": ["a", "b"], "distribution": {"3": 0.7, "x": 0.3}}
+    two_ways = {**RECORD, "gold": {"kind": ["go_back", "done"]}}
+    assert harness.soft_targets(two_ways, {"c": predictions["a"]})["kind"] == {
+        "from": [],
+        "distribution": {"go_back": 0.5, "done": 0.5},
+    }
+
+
+def test_teachers_writes_one_row_per_record_with_every_models_answers(tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    data.mkdir()
+    built = [r for r in generate.build() if r["meta"]["scenario"] in {"track", "verify-00"}]
+    (data / "generated-dev.jsonl").write_text("".join(json.dumps(r) + "\n" for r in built))
+    monkeypatch.setattr(cli.deciders, "from_env", lambda: Oracle(built))
+    monkeypatch.setattr(cli.config, "load_dotenv", lambda path: None)
+    base = ["--data", str(data), "--results", str(tmp_path / "results")]
+    cli.main([*base, "run", "oracle", "--split", "dev"])
+    out = tmp_path / "teachers.jsonl"
+
+    cli.main([*base, "teachers", "oracle", "--split", "dev", "--out", str(out)])
+
+    rows = harness.load([out])
+    assert [r["id"] for r in rows] == [r["id"] for r in built]
+    assert all(r["correct"] == {"oracle": True} and r["request"] and r["answers"]["oracle"] for r in rows)
+    assert all(t["from"] == ["oracle"] for r in rows for t in r["targets"].values())
+
+
 def test_the_gate_passes_a_model_level_with_the_reference_and_fails_a_worse_one():
     good = fake_scored([(True, 0.9)] * 40)
     bad = fake_scored([(i % 4 != 0, 0.9) for i in range(40)])

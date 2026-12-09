@@ -11,6 +11,9 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 - `CLICKER_DECIDER=opencode`: Jev 1.14, Gemini Decision 1 and GPT-6 Luna Decision on an OpenCode
   Go plan, with `OPENCODE_API_KEY`. `SystemOne` sends a `typesafe-computer-use/<version>`
   User-Agent; OpenCode's Cloudflare refuses urllib's default.
+- `clicker-eval teachers`: several models' predictions on one split merged into one row per
+  record, with every model's distributions and a soft target per gold question, the input for
+  distilling a small model.
 - `clicker-eval report` shows each model's mean input tokens per decision and, from a
   `model.json` price next to its results, the list price of a thousand decisions. docs/evals.md
   says how to add a model or a new version so it lands in the same table.

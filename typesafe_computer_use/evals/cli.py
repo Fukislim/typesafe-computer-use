@@ -11,6 +11,7 @@
 the screen. It keeps answers already in that file and asks only for records without one (or with
 a failed request); `--fresh` asks for all of them again. `report` fits each model's stop threshold
 on dev, scores test, and writes evals/results/summary.json and evals/results/README.md.
+`teachers` merges several models' predictions into one soft target per gold question.
 """
 
 from __future__ import annotations
@@ -211,6 +212,32 @@ def cmd_report(args: argparse.Namespace) -> None:
     print(markdown(reports, reference))
 
 
+def cmd_teachers(args: argparse.Namespace) -> None:
+    chosen = records(args.data, args.split)
+    by_model = {}
+    for name in args.models:
+        path = args.results / name / f"{args.split}.jsonl"
+        if not path.exists():
+            sys.exit(f"no predictions in {path}")
+        by_model[name] = {p["id"]: p for p in harness.load([path])}
+    rows, taught = [], 0
+    for record in chosen:
+        predictions = {name: found[record["id"]] for name, found in by_model.items() if record["id"] in found}
+        targets = harness.soft_targets(record, predictions)
+        taught += any(t["from"] for t in targets.values())
+        rows.append(
+            {
+                **{k: record[k] for k in ("id", "source", "meta", "request", "gold")},
+                "split": args.split,
+                "answers": {name: p.get("answers") for name, p in predictions.items()},
+                "correct": {name: harness.score(record, p).correct for name, p in predictions.items()},
+                "targets": targets,
+            }
+        )
+    write_jsonl(args.out, rows)
+    print(f"{args.out}: {len(rows)} records, {taught} with a target from at least one model")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="clicker-eval", description="Score decision models on recorded decisions.")
     parser.add_argument("--data", type=Path, default=DATA)
@@ -232,6 +259,11 @@ def main(argv: list[str] | None = None) -> None:
     report = sub.add_parser("report", help="fit thresholds on dev, score test, compare the models")
     report.add_argument("--reference", help="the model the gate compares against (default: the lowest AURC)")
     report.set_defaults(func=cmd_report)
+    teachers = sub.add_parser("teachers", help="merge models' predictions on one split into soft targets per record")
+    teachers.add_argument("models", nargs="+", help="model folders in <results> to learn from")
+    teachers.add_argument("--split", choices=("dev", "test"), required=True)
+    teachers.add_argument("--out", type=Path, required=True, help="the JSON lines file to write")
+    teachers.set_defaults(func=cmd_teachers)
     args = parser.parse_args(argv)
     args.func(args)
 
