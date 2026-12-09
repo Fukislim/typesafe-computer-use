@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from typesafe_computer_use.decider import Choice, ChoiceAnswer, NoulAnswer, Profile, Reply
+from typesafe_computer_use.decider import Choice, ChoiceAnswer, NoulAnswer, Profile, Reply, Tokens
 from typesafe_computer_use.evals import capture, cli, generate, harness
 from typesafe_computer_use.evals.scenarios import SCENARIOS
 
@@ -159,7 +159,7 @@ class Oracle:
                 out[name] = ChoiceAnswer(pick, {pick: 0.9}, 0.9)
             else:
                 out[name] = NoulAnswer(0.9 if (acceptable or ["true"])[0] == "true" else 0.1)
-        return Reply(out)
+        return Reply(out, usage=Tokens(2000, 0))
 
 
 def test_run_and_report_end_to_end(tmp_path, monkeypatch):
@@ -175,6 +175,7 @@ def test_run_and_report_end_to_end(tmp_path, monkeypatch):
     for split in ("dev", "test"):
         cli.main(["--data", str(data), "--results", str(tmp_path / "results"), "run", "oracle", "--split", split])
     cli.main(["--data", str(data), "--results", str(tmp_path / "results"), "run", "oracle", "--split", "test", "--shuffled"])
+    (tmp_path / "results" / "oracle" / "model.json").write_text('{"input_usd_per_million": 0.5}')
     cli.main(["--data", str(data), "--results", str(tmp_path / "results"), "report"])
     summary = json.loads((tmp_path / "results" / "summary.json").read_text())
     model = summary["models"][0]
@@ -184,7 +185,8 @@ def test_run_and_report_end_to_end(tmp_path, monkeypatch):
         1.0,
         0.0,
     )
-    assert "| oracle |" in (tmp_path / "results" / "README.md").read_text()
+    assert (model["input_tokens_mean"], model["usd_per_1000_decisions"]) == (2000, 1.0)
+    assert "| 2000 | 1.0 |" in (tmp_path / "results" / "README.md").read_text()
 
 
 def test_a_second_run_asks_only_for_records_without_an_answer(tmp_path, monkeypatch):

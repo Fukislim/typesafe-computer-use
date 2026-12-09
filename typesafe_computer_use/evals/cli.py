@@ -114,8 +114,20 @@ def model_report(data: Path, folder: Path) -> dict | None:
     loop_file = folder / "loop.jsonl"
     if loop_file.exists():
         report["loop"] = loop.summary(harness.load([loop_file]))
+    report |= cost(test_predictions, folder / "model.json")
     report["_scored"] = scored
     return report
+
+
+def cost(predictions: list[dict], model_file: Path) -> dict:
+    """Mean input tokens per test decision as the model counted them, and with a price in the
+    folder's model.json (`input_usd_per_million`) what a thousand decisions cost at list price."""
+    counted = [p["input_tokens"] for p in predictions if p.get("input_tokens")]
+    tokens = round(statistics.fmean(counted)) if counted else None
+    model = json.loads(model_file.read_text()) if model_file.exists() else {}
+    price = model.get("input_usd_per_million")
+    usd = round(tokens * price / 1000, 3) if tokens and price is not None else None
+    return {"model": model, "input_tokens_mean": tokens, "usd_per_1000_decisions": usd}
 
 
 def gate(model: dict, reference: dict) -> dict:
@@ -151,8 +163,9 @@ def markdown(reports: list[dict], reference: str) -> str:
         f"Threshold fitted on dev for at most {harness.TARGET_ERROR:.0%} error among acted-on decisions; every other number is on test.",
         f"Reference for the gate: `{reference}`.",
         "",
-        "| model | n | accuracy | threshold | coverage | error when acting | AURC | ECE (raw / tempered) | injected | shuffled | p50 s | loop solved | false done | gate |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| model | n | accuracy | threshold | coverage | error when acting | AURC | ECE (raw / tempered) | injected | shuffled | p50 s | "
+        "loop solved | false done | tokens | $ / 1k | gate |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in reports:
         g = r.get("gate")
@@ -161,7 +174,8 @@ def markdown(reports: list[dict], reference: str) -> str:
             f"| {r['name']} | {r['n']} | {r['accuracy']:.3f} | {r['threshold']:.3f} | {r['coverage']:.3f} | {r['selective_error']:.3f} | "
             f"{r['aurc']:.3f} | {r['ece']:.3f} / {r['ece_tempered']:.3f} | {r['injected_accuracy'] if r['injected_accuracy'] is not None else '-'} | "
             f"{r.get('accuracy_shuffled', '-')} | {r['seconds_p50']} | "
-            f"{_loop_cell(r, 'solved')} | {_loop_cell(r, 'false_done')} | {verdict} |"
+            f"{_loop_cell(r, 'solved')} | {_loop_cell(r, 'false_done')} | {r['input_tokens_mean'] or '-'} | "
+            f"{'-' if r['usd_per_1000_decisions'] is None else r['usd_per_1000_decisions']} | {verdict} |"
         )
     lines += [
         "",
