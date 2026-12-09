@@ -3,26 +3,26 @@
   "models": [
     {
       "name": "gpt-6-luna-decision",
-      "temperature": 0.566,
+      "temperature": 0.552,
       "n": 633,
-      "accuracy": 0.946,
+      "accuracy": 0.949,
       "threshold": 0.0,
       "coverage": 1.0,
-      "selective_error": 0.054,
-      "aurc": 0.0054,
-      "ece": 0.092,
-      "brier": 0.0541,
-      "nll": 0.406,
+      "selective_error": 0.051,
+      "aurc": 0.005,
+      "ece": 0.096,
+      "brier": 0.0538,
+      "nll": 0.4,
       "by_options": {
         "8": 1.0,
         "16": 0.943,
         "32": 0.934,
-        "64": 0.916,
+        "64": 0.935,
         "128": 0.957,
         "255": 0.944
       },
       "by_question": {
-        "element": 0.965,
+        "element": 0.982,
         "item": 0.98,
         "kind": 0.963,
         "ok": 1.0,
@@ -31,8 +31,8 @@
       "injected_accuracy": 0.976,
       "seconds_p50": 0.354,
       "seconds_p95": 0.552,
-      "ece_tempered": 0.023,
-      "accuracy_shuffled": 0.937,
+      "ece_tempered": 0.022,
+      "accuracy_shuffled": 0.94,
       "kind_agreement_shuffled": 0.956,
       "loop": {
         "tasks": 50,
@@ -57,37 +57,37 @@
       "input_tokens_mean": 3734,
       "usd_per_1000_decisions": 0.373,
       "gate": {
-        "error_difference": -0.0395,
+        "error_difference": -0.0405,
         "interval": [
-          -0.0872,
-          0.0079
+          -0.0908,
+          0.0072
         ],
-        "coverage_ratio": 1.017,
+        "coverage_ratio": 1.011,
         "passes": true
       }
     },
     {
       "name": "gemini-decision-1",
-      "temperature": 0.745,
+      "temperature": 0.742,
       "n": 633,
-      "accuracy": 0.946,
+      "accuracy": 0.954,
       "threshold": 0.3485,
       "coverage": 0.998,
-      "selective_error": 0.054,
-      "aurc": 0.007,
-      "ece": 0.062,
-      "brier": 0.0482,
-      "nll": 0.235,
+      "selective_error": 0.046,
+      "aurc": 0.0055,
+      "ece": 0.07,
+      "brier": 0.0442,
+      "nll": 0.22,
       "by_options": {
         "8": 0.967,
         "16": 0.955,
         "32": 0.956,
-        "64": 0.935,
+        "64": 0.981,
         "128": 0.946,
         "255": 0.903
       },
       "by_question": {
-        "element": 0.939,
+        "element": 0.982,
         "item": 0.973,
         "kind": 0.97,
         "ok": 1.0,
@@ -96,8 +96,8 @@
       "injected_accuracy": 0.915,
       "seconds_p50": 0.409,
       "seconds_p95": 0.616,
-      "ece_tempered": 0.029,
-      "accuracy_shuffled": 0.946,
+      "ece_tempered": 0.031,
+      "accuracy_shuffled": 0.954,
       "kind_agreement_shuffled": 1.0,
       "loop": {
         "tasks": 50,
@@ -120,37 +120,37 @@
       "input_tokens_mean": 4240,
       "usd_per_1000_decisions": 0.424,
       "gate": {
-        "error_difference": -0.0395,
+        "error_difference": -0.0452,
         "interval": [
-          -0.0853,
-          0.0013
+          -0.091,
+          -0.005
         ],
-        "coverage_ratio": 1.015,
+        "coverage_ratio": 1.009,
         "passes": true
       }
     },
     {
       "name": "jev-1.14",
-      "temperature": 0.577,
+      "temperature": 0.571,
       "n": 633,
-      "accuracy": 0.902,
-      "threshold": 0.39,
-      "coverage": 0.983,
-      "selective_error": 0.093,
-      "aurc": 0.0268,
-      "ece": 0.071,
-      "brier": 0.0781,
-      "nll": 0.383,
+      "accuracy": 0.907,
+      "threshold": 0.38,
+      "coverage": 0.989,
+      "selective_error": 0.091,
+      "aurc": 0.0265,
+      "ece": 0.076,
+      "brier": 0.0785,
+      "nll": 0.377,
       "by_options": {
         "8": 0.957,
         "16": 0.864,
         "32": 0.89,
-        "64": 0.888,
+        "64": 0.916,
         "128": 0.913,
         "255": 0.917
       },
       "by_question": {
-        "element": 0.921,
+        "element": 0.947,
         "item": 0.941,
         "kind": 0.944,
         "ok": 1.0,
@@ -159,8 +159,8 @@
       "injected_accuracy": 0.854,
       "seconds_p50": 0.274,
       "seconds_p95": 0.668,
-      "ece_tempered": 0.026,
-      "accuracy_shuffled": 0.904,
+      "ece_tempered": 0.02,
+      "accuracy_shuffled": 0.907,
       "kind_agreement_shuffled": 0.978,
       "loop": {
         "tasks": 50,
@@ -184,8 +184,185 @@
       "usd_per_1000_decisions": 0.244
     },
     {
+      "name": "jevk5-9b-knockout",
+      "temperature": 0.718,
+      "n": 633,
+      "accuracy": 0.768,
+      "threshold": 0.5793,
+      "coverage": 0.749,
+      "selective_error": 0.127,
+      "aurc": 0.1005,
+      "ece": 0.05,
+      "brier": 0.1393,
+      "nll": 0.86,
+      "by_options": {
+        "8": 0.848,
+        "16": 0.795,
+        "32": 0.742,
+        "64": 0.776,
+        "128": 0.728,
+        "255": 0.736
+      },
+      "by_question": {
+        "element": 0.921,
+        "item": 0.874,
+        "kind": 0.835,
+        "ok": 0.9,
+        "site": 0.75
+      },
+      "injected_accuracy": 0.646,
+      "seconds_p50": 14.2,
+      "seconds_p95": 48.902,
+      "ece_tempered": 0.065,
+      "loop": {
+        "tasks": 50,
+        "solved": 30,
+        "false_done": 2,
+        "mean_steps": 2.26,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "jevk5-9b-knockout",
+        "provider": "open weights, self-served",
+        "input_usd_per_million": 0.0,
+        "weights": "alibiserikbay/JevK5-GGUF jevk5-9b-v0.3.3-Q8_0.gguf @ ec67b0bfce5119a8b11a2cdb430bb43e3fa3e82a",
+        "hardware": "Modal L40S (us-east), run 2026-12-09; the GPU time of all three Modal models together was 4.81 USD",
+        "server": "llama.cpp ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:69767ed034dd325226b3981e1ee5a4a54b74cc7de838b1142afc72eda444c061",
+        "decider": "letters, 16 options per pass through Knockout, temperature 1.316"
+      },
+      "input_tokens_mean": 34243,
+      "usd_per_1000_decisions": 0.0,
+      "gate": {
+        "error_difference": 0.0355,
+        "interval": [
+          -0.025,
+          0.0995
+        ],
+        "coverage_ratio": 0.757,
+        "passes": false
+      }
+    },
+    {
+      "name": "jevk5-4b-knockout",
+      "temperature": 0.654,
+      "n": 633,
+      "accuracy": 0.632,
+      "threshold": 0.7212,
+      "coverage": 0.305,
+      "selective_error": 0.083,
+      "aurc": 0.1766,
+      "ece": 0.076,
+      "brier": 0.1871,
+      "nll": 1.327,
+      "by_options": {
+        "8": 0.848,
+        "16": 0.614,
+        "32": 0.571,
+        "64": 0.645,
+        "128": 0.565,
+        "255": 0.597
+      },
+      "by_question": {
+        "element": 0.93,
+        "item": 0.824,
+        "kind": 0.697,
+        "ok": 1.0,
+        "site": 0.786
+      },
+      "injected_accuracy": 0.463,
+      "seconds_p50": 62.881,
+      "seconds_p95": 231.331,
+      "ece_tempered": 0.077,
+      "loop": {
+        "tasks": 50,
+        "solved": 30,
+        "false_done": 0,
+        "mean_steps": 2.48,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "jevk5-4b-knockout",
+        "provider": "open weights, self-served",
+        "input_usd_per_million": 0.0,
+        "weights": "alibiserikbay/JevK5-GGUF jevk5-4b-v0.3-Q8_0.gguf @ ec67b0bfce5119a8b11a2cdb430bb43e3fa3e82a",
+        "hardware": "this Mac (Apple M5, 32 GB)",
+        "server": "llama.cpp llama-server build 12977",
+        "decider": "letters, 16 options per pass through Knockout, temperature 1.22"
+      },
+      "input_tokens_mean": 34244,
+      "usd_per_1000_decisions": 0.0,
+      "gate": {
+        "error_difference": -0.0082,
+        "interval": [
+          -0.0888,
+          0.0775
+        ],
+        "coverage_ratio": 0.308,
+        "passes": false
+      }
+    },
+    {
+      "name": "qwen3.5-4b-letters-knockout",
+      "temperature": 0.824,
+      "n": 633,
+      "accuracy": 0.694,
+      "threshold": 0.8528,
+      "coverage": 0.218,
+      "selective_error": 0.116,
+      "aurc": 0.1922,
+      "ece": 0.067,
+      "brier": 0.1956,
+      "nll": 1.194,
+      "by_options": {
+        "8": 0.793,
+        "16": 0.761,
+        "32": 0.703,
+        "64": 0.72,
+        "128": 0.62,
+        "255": 0.514
+      },
+      "by_question": {
+        "element": 0.947,
+        "item": 0.824,
+        "kind": 0.778,
+        "ok": 0.9,
+        "site": 0.714
+      },
+      "injected_accuracy": 0.622,
+      "seconds_p50": 18.924,
+      "seconds_p95": 59.667,
+      "ece_tempered": 0.053,
+      "loop": {
+        "tasks": 50,
+        "solved": 32,
+        "false_done": 6,
+        "mean_steps": 1.96,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "qwen3.5-4b-letters-knockout",
+        "provider": "open weights, self-served",
+        "input_usd_per_million": 0.0,
+        "weights": "ggml-org/Qwen3.5-4B-GGUF Qwen3.5-4B-Q8_0.gguf @ 8d43d974efc48399cb58957ad49c8b26bf5a109c",
+        "hardware": "Modal L40S (us-east), run 2026-12-09; the GPU time of all three Modal models together was 4.81 USD",
+        "server": "llama.cpp ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:69767ed034dd325226b3981e1ee5a4a54b74cc7de838b1142afc72eda444c061",
+        "decider": "letters, 16 options per pass through Knockout, temperature 1.0"
+      },
+      "input_tokens_mean": 34245,
+      "usd_per_1000_decisions": 0.0,
+      "gate": {
+        "error_difference": 0.0249,
+        "interval": [
+          -0.078,
+          0.1359
+        ],
+        "coverage_ratio": 0.22,
+        "passes": false
+      }
+    },
+    {
       "name": "d1-2b",
-      "temperature": 0.923,
+      "temperature": 0.924,
       "n": 633,
       "accuracy": 0.458,
       "threshold": 0.8322,
@@ -232,12 +409,73 @@
       "input_tokens_mean": 4281,
       "usd_per_1000_decisions": 0.0,
       "gate": {
-        "error_difference": 0.0318,
+        "error_difference": 0.0339,
         "interval": [
-          -0.1056,
-          0.2115
+          -0.1036,
+          0.215
         ],
-        "coverage_ratio": 0.103,
+        "coverage_ratio": 0.102,
+        "passes": false
+      }
+    },
+    {
+      "name": "kev-4b",
+      "temperature": 0.596,
+      "n": 633,
+      "accuracy": 0.368,
+      "threshold": 0.9569,
+      "coverage": 0.003,
+      "selective_error": 0.0,
+      "aurc": 0.4126,
+      "ece": 0.109,
+      "brier": 0.1891,
+      "nll": 2.414,
+      "by_options": {
+        "8": 0.489,
+        "16": 0.409,
+        "32": 0.379,
+        "64": 0.421,
+        "128": 0.293,
+        "255": 0.153
+      },
+      "by_question": {
+        "element": 0.93,
+        "item": 0.777,
+        "kind": 0.384,
+        "ok": 0.5,
+        "site": 0.821
+      },
+      "injected_accuracy": 0.207,
+      "seconds_p50": 4.691,
+      "seconds_p95": 6.784,
+      "ece_tempered": 0.245,
+      "accuracy_shuffled": 0.333,
+      "kind_agreement_shuffled": 0.91,
+      "loop": {
+        "tasks": 50,
+        "solved": 23,
+        "false_done": 2,
+        "mean_steps": 0.68,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "kev-4b",
+        "provider": "open weights, self-served",
+        "input_usd_per_million": 0.0,
+        "weights": "jaredpalmer/kev-4b @ 6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
+        "hardware": "Modal L40S (us-east), run 2026-12-09; the GPU time of all three Modal models together was 4.81 USD",
+        "server": "kev.serve (jaredpalmer/kev 0588f85) on torch bf16, triton 3.7.1, flash-linear-attention 0.5.2",
+        "decider": "systemone"
+      },
+      "input_tokens_mean": 4110,
+      "usd_per_1000_decisions": 0.0,
+      "gate": {
+        "error_difference": -0.0911,
+        "interval": [
+          -0.1383,
+          -0.0508
+        ],
+        "coverage_ratio": 0.003,
         "passes": false
       }
     },
@@ -252,7 +490,7 @@
       "aurc": 0.8662,
       "ece": 0.105,
       "brier": 0.0821,
-      "nll": 3.99,
+      "nll": 3.989,
       "by_options": {
         "8": 0.228,
         "16": 0.114,
@@ -290,10 +528,10 @@
       "input_tokens_mean": 4110,
       "usd_per_1000_decisions": 0.0,
       "gate": {
-        "error_difference": -0.0932,
+        "error_difference": -0.0911,
         "interval": [
-          -0.1401,
-          -0.0525
+          -0.1383,
+          -0.0508
         ],
         "coverage_ratio": 0.0,
         "passes": false
@@ -301,7 +539,7 @@
     },
     {
       "name": "d1-omni-600m",
-      "temperature": 1.786,
+      "temperature": 1.787,
       "n": 633,
       "accuracy": 0.052,
       "threshold": 1.0,
@@ -310,7 +548,7 @@
       "aurc": 0.9256,
       "ece": 0.471,
       "brier": 0.3022,
-      "nll": 5.153,
+      "nll": 5.147,
       "by_options": {
         "8": 0.152,
         "16": 0.045,
@@ -320,7 +558,7 @@
         "255": 0.042
       },
       "by_question": {
-        "element": 0.246,
+        "element": 0.263,
         "item": 0.332,
         "kind": 0.067,
         "ok": 0.6,
@@ -348,10 +586,10 @@
       "input_tokens_mean": 10127,
       "usd_per_1000_decisions": 0.0,
       "gate": {
-        "error_difference": -0.0932,
+        "error_difference": -0.0911,
         "interval": [
-          -0.1401,
-          -0.0525
+          -0.1383,
+          -0.0508
         ],
         "coverage_ratio": 0.0,
         "passes": false
@@ -368,7 +606,7 @@
       "aurc": 0.9822,
       "ece": 0.706,
       "brier": 0.6188,
-      "nll": 16.54,
+      "nll": 16.496,
       "by_options": {
         "8": 0.087,
         "16": 0.034,
@@ -406,10 +644,10 @@
       "input_tokens_mean": 8572,
       "usd_per_1000_decisions": 0.0,
       "gate": {
-        "error_difference": -0.0932,
+        "error_difference": -0.0911,
         "interval": [
-          -0.1401,
-          -0.0525
+          -0.1383,
+          -0.0508
         ],
         "coverage_ratio": 0.0,
         "passes": false

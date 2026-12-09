@@ -63,7 +63,10 @@ def from_env(env: Mapping[str, str] | None = None) -> Decider:
         decider = SystemOne(url, model, get("CLICKER_DECIDER_API_KEY"), Profile(model or "systemone"), timeout=60.0)
     elif kind == "letters":
         decider = Letters(
-            base_url or LETTERS_BASE_URL, _number(get, "CLICKER_DECIDER_TEMPERATURE", 1.0), Profile(model or "letters", 16)
+            base_url or LETTERS_BASE_URL,
+            _number(get, "CLICKER_DECIDER_TEMPERATURE", 1.0),
+            Profile(model or "letters", 16),
+            api_key=get("CLICKER_DECIDER_API_KEY"),
         )
     elif kind == "chat":
         try:

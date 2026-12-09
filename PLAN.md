@@ -19,23 +19,27 @@ Turn this into the computer-use engine other projects build on:
 [VISION.md](VISION.md) still decides conflicts: accuracy first, structure before pixels, hand off
 to an LLM instead of guessing.
 
-## What is true today (checked 2026-12-07)
+## What is true today (checked 2026-12-08)
 
-- The repository is detached from the fork network, public, with 0 issues and 0 pull requests.
-  Actions are enabled, and no workflow has run yet.
+- The repository is detached from the fork network and public. CI runs lint, `ty` and the tests
+  on macOS and Linux for every pull request; changes reach `main` only through pull requests.
 - Every decision goes through `decider.Decider` (`docs/decision-models.md`). Backends: `SystemOne`
-  over HTTP (jev, hosted d1, any local `/v1/systemone` server) and `Letters` (llama.cpp answer-letter
-  probabilities). `typesafe-sdk` is no longer a dependency. Every step writes
-  `step-NNN-request.json`, so run folders replay against any model.
+  over HTTP (jev, hosted d1, any local `/v1/systemone` server), `Letters` (llama.cpp answer-letter
+  probabilities), `Knockout` for models with fewer options than a question, and any package on
+  the `clicker.deciders` entry point. Every step writes `step-NNN-request.json`, so run folders
+  replay against any model.
 - One request holds up to five Choice questions (kind, site, item, offscreen, app). The item
   question holds up to 255 options (`config.MAX_OPTIONS`). A run stops when confidence falls
   below 0.4 (`DEFAULT_MIN_CONFIDENCE`), a value tuned for jev.
-- `Desktop` in `platform_adapter.py` is a Protocol with `using(adapter)`. The writer has two API
-  shapes.
-- `tests/world.py` is a deterministic simulated computer that drives the real step loop offline.
-- `anthropic` and `openai` are hard dependencies.
-- This Mac: Apple M5, 32 GB, `llama-server` 1.1.1 and `ollama` installed. No `TYPESAFE_API_KEY`.
-- `typesafe-computer-use` is not on PyPI.
+- The engine is a library (`Session`, typed events, `Policy`, `WriterSettings`) that reads no
+  environment; `clicker`, `clicker-inspect` and `clicker-mcp` are its front doors. Desktop
+  adapters: macOS, Windows (experimental) and Linux on X11. The writer speaks the Anthropic and
+  OpenAI APIs, or runs through the `claude` command.
+- `typesafe_computer_use.testing` holds the simulated computer, the machine guard and the
+  conformance suite for decision models.
+- `anthropic`, `openai`, `mcp` and `rapidocr` are optional extras.
+- This Mac: Apple M5, 32 GB, `llama-server` and `ollama` installed. No `TYPESAFE_API_KEY`.
+- `typesafe-computer-use` is not on PyPI yet; the publish workflow waits for the maintainer.
 
 ## Decision models to compare
 
@@ -118,6 +122,22 @@ stated (AGENTS.md). Phase 3 proposes a narrower standing rule, see open decision
 Done when: `evals/results/` holds one table for all models, and this file names the default open
 model or states that none passed.
 
+Result (2026-12-09, `evals/results/README.md`): no open model passed the gate, so there is no
+default open model and jev stays the reference. The best is `jevk5-9b-knockout`: test accuracy
+0.768 against jev-1.14's 0.907, error when acting 0.127 against 0.091 at 0.749 coverage against
+0.989, 30 of 50 loop tasks against 41, and 14 s per decision at p50 on an L40S because Knockout
+takes many passes over 16 options each. `jevk5-4b-knockout` (0.632, 62.9 s p50 on this Mac) and
+the plain Qwen3.5-4B letters baseline (0.694, 6 false dones) follow; d1-2b is 0.458. jevk5-9b,
+qwen3.5-4b and kev-4b ran on Modal L40S GPUs for 4.81 USD of credit; the secret and volume are
+deleted. Prompts with 255 items and dates need 32k context per server slot.
+
+Left in Phase 3:
+
+- Jev 1.13 Free (OpenCode, free tier): dev 0.913; test, shuffled test and loop rerun once the
+  free limit allows, from the `jev-113` worktree, then join the table.
+- Shuffled test for the three Knockout models, so the `shuffled` column is filled for them.
+- CUA-S1-4B-0.2 through llama.cpp with its GGUF LoRA, and d1-2B MLX 8-bit next to the GGUF row.
+
 ### Gate
 
 A decision model is "supported" when, on the test split:
@@ -160,7 +180,7 @@ workflow are done. Left:
 - The maintainer creates the `pypi` environment and the PyPI trusted publisher (TEARDOWN.md),
   then tags `v0.3.0` on `main`.
 - The eval page is `evals/results/README.md`, written by `clicker-eval report` and linked from the
-  README. The Phase 3 PR regenerates it once the local bake-off ends.
+  README.
 - 1.0 when: the public API has gone one minor release without a breaking change, one open model
   is "supported", and the manual checks below have passed.
 
@@ -245,18 +265,15 @@ otherwise.
    at 0.042 USD per million input tokens per OpenCode's docs, and is the gate's reference in
    evals/results. A `TYPESAFE_API_KEY` is still needed to measure `jev-latest` on TypeSafe's own
    API; a Liquid key for hosted d1.2 is optional.
-3. **Standing approval for evals.** AGENTS.md asks for a yes before every request to a local
-   model server. Recommended: one exception for `make eval-*` targets that talk only to a
-   loopback decision server and never import a platform adapter. Downloads still ask.
-4. **Gate margin.** Recommended: 2 points, as written in [Gate](#gate).
-5. **Order of embedding work.** Recommended: Python API, then MCP server, then entry points.
-6. **Default open model licence.** Recommended: Apache-2.0 or MIT weights only. d1 is documented
+3. **Gate margin.** Recommended: 2 points, as written in [Gate](#gate).
+4. **Order of embedding work.** Recommended: Python API, then MCP server, then entry points.
+5. **Default open model licence.** Recommended: Apache-2.0 or MIT weights only. d1 is documented
    as an option with its revenue limit.
-7. **Default hosted decision model.** Recommended: name Gemini Decision 1 through
+6. **Default hosted decision model.** Recommended: name Gemini Decision 1 through
    `CLICKER_DECIDER=opencode CLICKER_DECIDER_MODEL=gemini-decision-1` as the recommended hosted
    model (docs/decision-models.md, measured 2026-12-09); the default stays `typesafe` until the
    maintainer decides, since changing it changes which key a new user needs.
-8. **Distilling a hosted model into d1-2B.** System One replies carry every option's probability,
+7. **Distilling a hosted model into d1-2B.** System One replies carry every option's probability,
    which suits distillation, but Google's and OpenAI's API terms have barred using outputs to
    build competing models. Recommended: the maintainer checks the Gemini Decision and OpenCode Go
    terms first; then fix the kind question (Phase 11 step 2), and only then a pilot of about

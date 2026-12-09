@@ -63,6 +63,7 @@ class Letters:
     temperature: float = 1.0
     profile: Profile = field(default_factory=lambda: Profile("letters", max_options=16))
     timeout: float = 60.0
+    api_key: str | None = None
 
     def system_one(self, *, state: Mapping[str, Any], questions: Mapping[str, Question], model: str | None = None) -> Reply:
         answers = {}
@@ -88,9 +89,8 @@ class Letters:
         return Reply(answers=answers, model=self.profile.name, usage=Tokens(input_tokens=tokens))
 
     def _post(self, path: str, body: dict) -> dict:
-        request = urllib.request.Request(
-            self.base_url.rstrip("/") + path, json.dumps(body).encode(), {"Content-Type": "application/json"}
-        )
+        headers = {"Content-Type": "application/json"} | ({"Authorization": f"Bearer {self.api_key}"} if self.api_key else {})
+        request = urllib.request.Request(self.base_url.rstrip("/") + path, json.dumps(body).encode(), headers)
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 return json.load(response)

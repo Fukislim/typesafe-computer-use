@@ -25,7 +25,10 @@ Propose the exact command and wait. Approval covers that command once, not the k
 from then on. If you run subagents, give them this rule word for word.
 
 Everything else needs no approval: `git`, `uv`, ruff, the offline tests, `scripts/sandbox` (its
-own computer, which never touches this machine's screen, input, or apps), and ordinary CLI
+own computer, which never touches this machine's screen, input, or apps), `make eval` and
+`make eval-loop` against a decision server on the loopback address (the decision eval loads no
+platform adapter, and the loop eval runs under the machine guard; downloading a model and
+starting its server still need a yes), and ordinary CLI
 commands such as `gh` or read-only `gcloud` queries. Commands that create or delete cloud
 resources, or spend money, still get a yes first.
 

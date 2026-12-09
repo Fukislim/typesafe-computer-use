@@ -1,0 +1,9 @@
+{
+  "id": "qwen3.5-4b-letters-knockout",
+  "provider": "open weights, self-served",
+  "input_usd_per_million": 0.0,
+  "weights": "ggml-org/Qwen3.5-4B-GGUF Qwen3.5-4B-Q8_0.gguf @ 8d43d974efc48399cb58957ad49c8b26bf5a109c",
+  "hardware": "Modal L40S (us-east), run 2026-12-09; the GPU time of all three Modal models together was 4.81 USD",
+  "server": "llama.cpp ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:69767ed034dd325226b3981e1ee5a4a54b74cc7de838b1142afc72eda444c061",
+  "decider": "letters, 16 options per pass through Knockout, temperature 1.0"
+}

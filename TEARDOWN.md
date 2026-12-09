@@ -45,3 +45,14 @@ Publishing needs two things outside the repository, created by hand once:
 - A trusted publisher on PyPI for this repository, workflow `publish.yml` and environment
   `pypi` (the project's Publishing settings on pypi.org, or a pending publisher before the first
   release). Remove it there. A version once published stays on PyPI; it can only be yanked.
+
+## Local decision models (evals)
+
+The Phase 3 bake-off (docs/evals.md) downloads open decision models into the Hugging Face cache
+and serves each one on the loopback address while it runs. Nothing keeps running afterwards.
+The files take about 40 GB: d1-2B (3.4 GB), d1-omni-600M (0.8 GB), JevK5 (26 GB), Laya
+(0.9 GB), Qwen3.5-4B (8.3 GB) and Kev (0.4 GB, plus its Python environment).
+
+```
+rm -rf ~/.cache/huggingface/hub/models--{LiquidAI--d1-2B-GGUF,LiquidAI--d1-2B-MLX-8bit,LiquidAI--d1-omni-600M-GGUF,alibiserikbay--JevK5-GGUF,ggml-org--Laya-GGUF,ggml-org--Qwen3.5-4B-GGUF,jaredpalmer--kev-0.8b,jaredpalmer--kev-4b}
+```
