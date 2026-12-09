@@ -18,6 +18,7 @@ from typesafe_computer_use.decide import (
 )
 from typesafe_computer_use.decider import ChoiceAnswer
 from typesafe_computer_use.models import AxNode, Field, Guidance, MenuItem, WindowRef, same_app
+from typesafe_computer_use.testing.world import Page, World, drive, scripted
 
 
 def answer(choice, confidence, probabilities=None):
@@ -27,6 +28,27 @@ def answer(choice, confidence, probabilities=None):
 def test_decision_click_uses_item_and_min_confidence():
     d = Decision(kind=answer("click_item", 0.9), item=answer("12", 0.6), site=answer("none", 1.0))
     assert d.clicking and d.chosen == "12" and d.confidence == 0.6 and not d.stops
+
+
+def test_a_click_kind_without_its_target_has_no_confidence():
+    d = Decision(kind=answer("double_click_item", 0.9), item=None, site=answer("none", 1.0))
+    assert not d.clicking and d.confidence == 0.0
+
+
+def test_a_click_the_model_names_no_item_for_stops_the_run(monkeypatch, tmp_path):
+    """GPT-6 Luna Decision may refuse the item question while choosing a click."""
+
+    class NoItem:
+        def __init__(self, inner):
+            self.inner, self.profile = inner, inner.profile
+
+        def system_one(self, **request):
+            reply = self.inner.system_one(**request)
+            return replace(reply, answers={k: v for k, v in reply.answers.items() if k != "item"})
+
+    world = World([Page(name="home", items=["Shows", "About"])])
+    state = drive(world, scripted(("double_click_item", "Shows")), monkeypatch=monkeypatch, tmp_path=tmp_path, decider=NoItem)
+    assert state.outcome == "low confidence"
 
 
 def test_decision_fixed_action_ignores_item():
