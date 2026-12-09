@@ -145,6 +145,7 @@ a one-command machine in Google Cloud.
 - [Security](docs/security.md): screen text as untrusted input, the closed action list, and the policy
 - [Library](docs/library.md): embed the engine in your own program, plug in a decision model, events and examples
 - [Decision models](docs/decision-models.md): jev, Liquid AI's d1, OpenCode Go's decision models, or a local open model
+- [Decision model results](evals/results/README.md): every model measured on the same records, with price per decision
 - [Decision evals](docs/evals.md): score a decision model offline on recorded decisions, and the gate a model must pass
 - [Layout](docs/layout.md): every module and what it owns
 - [Known limits](docs/known-limits.md)

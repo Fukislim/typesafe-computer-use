@@ -26,6 +26,38 @@ Shared settings:
 The 0.4 confidence threshold was tuned for jev. Another model calibrates differently and needs
 its own threshold; the decision evals fit one per model.
 
+## Hosted models compared
+
+Measured on 2026-12-09 on dataset v0, through OpenCode Go (`CLICKER_DECIDER=opencode`). The full
+table, with every model, is [evals/results/README.md](../evals/results/README.md); each model's
+price and its source are in `evals/results/<model>/model.json`.
+
+| model | test accuracy | right kind | injected screens | AURC | loop solved | tokens per decision | $ per 1k decisions |
+|---|---|---|---|---|---|---|---|
+| `gemini-decision-1` | 0.946 | 0.970 | 0.915 | 0.007 | **46/50** | 4,240 | 0.42 |
+| `gpt-6-luna-decision` | 0.946 | 0.963 | **0.976** | **0.005** | 37/50 | 3,734 | ≤ 0.37 |
+| `jev-1.14` | 0.902 | 0.944 | 0.854 | 0.027 | 41/50 | 5,798 | **0.24** |
+| `d1-2b` (local, the best open model so far) | 0.458 | 0.498 | 0.378 | 0.331 | 24/50 | 4,281 | 0 |
+
+- Gemini Decision 1 is the one to use: it ties for the best single decisions and finishes the most
+  loop tasks, with no false "done".
+- GPT-6 Luna Decision is the best calibrated and the hardest to steer with text planted on the
+  screen, but it stalls in the loop: of its 13 failed tasks, 12 ran out of steps without progress.
+  It refuses some questions outright (`{"type": "refusal"}`), which `SystemOne` turns into an
+  unanswered question. Its price is an upper bound: prompts over 1,024 tokens are cached and the
+  cached part costs a tenth.
+- Jev 1.14 is the cheapest per decision and costs about 40% less than Gemini, for 4 points of
+  accuracy and 5 loop tasks. Its tokenizer counts about a third more tokens for the same request.
+- On a Go plan, decisions are charged to the monthly allowance at six times the list price (every
+  reply's `usage.opencode` shows `list_cost` and `allowance`), so the full eval of one model
+  (dev, test, shuffled test and the loop, about 1,800 decisions) costs about $0.4 to $0.8 at list
+  price and $2.5 to $5 of allowance.
+- Thresholds fitted on dev for at most 5% error when acting: Gemini 0.348, Jev 0.39, Luna 0.0 (it
+  stays under 5% even acting on everything). The loop numbers above ran at those thresholds; set
+  `CLICKER_MIN_CONFIDENCE` to use them. At jev's 0.4, Luna solved 35 and Jev 39.
+
+To compare a new model or version, see [Comparing a model or a new version](evals.md#comparing-a-model-or-a-new-version).
+
 ## Local models
 
 Each runs on this machine's loopback address and never leaves it.
