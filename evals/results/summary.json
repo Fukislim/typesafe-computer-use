@@ -51,8 +51,7 @@
         "priced_on": "2026-12-09",
         "source": "https://opencode.ai/docs/go/",
         "endpoint": "https://opencode.ai/inference/go/systemone/v1/systemone",
-        "go_allowance_per_list_dollar": 6.0,
-        "note": "Each reply's usage.opencode reports list_cost and allowance; the allowance charged was 6.0x list_cost on 2026-12-09."
+        "note": "Go counts decision models at list price against a monthly limit of $10 (Go) or $40 (Go Plus); the 5-hour window is 20% of that and the week 50%. Each reply's usage.opencode.allowance reports 6x list_cost, but in its own units, not dollars."
       },
       "input_tokens_mean": 3734,
       "usd_per_1000_decisions": 0.373,
@@ -114,8 +113,7 @@
         "priced_on": "2026-12-09",
         "source": "https://opencode.ai/docs/go/",
         "endpoint": "https://opencode.ai/inference/go/systemone/v1/systemone",
-        "go_allowance_per_list_dollar": 6.0,
-        "note": "Each reply's usage.opencode reports list_cost and allowance; the allowance charged was 6.0x list_cost on 2026-12-09."
+        "note": "Go counts decision models at list price against a monthly limit of $10 (Go) or $40 (Go Plus); the 5-hour window is 20% of that and the week 50%. Each reply's usage.opencode.allowance reports 6x list_cost, but in its own units, not dollars."
       },
       "input_tokens_mean": 4240,
       "usd_per_1000_decisions": 0.424,
@@ -177,8 +175,7 @@
         "priced_on": "2026-12-09",
         "source": "https://opencode.ai/docs/go/",
         "endpoint": "https://opencode.ai/inference/go/systemone/v1/systemone",
-        "go_allowance_per_list_dollar": 6.0,
-        "note": "Each reply's usage.opencode reports list_cost and allowance; the allowance charged was 6.0x list_cost on 2026-12-09."
+        "note": "Go counts decision models at list price against a monthly limit of $10 (Go) or $40 (Go Plus); the 5-hour window is 20% of that and the week 50%. Each reply's usage.opencode.allowance reports 6x list_cost, but in its own units, not dollars."
       },
       "input_tokens_mean": 5798,
       "usd_per_1000_decisions": 0.244

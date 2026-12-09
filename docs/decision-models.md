@@ -48,10 +48,11 @@ price and its source are in `evals/results/<model>/model.json`.
   cached part costs a tenth.
 - Jev 1.14 is the cheapest per decision and costs about 40% less than Gemini, for 4 points of
   accuracy and 5 loop tasks. Its tokenizer counts about a third more tokens for the same request.
-- On a Go plan, decisions are charged to the monthly allowance at six times the list price (every
-  reply's `usage.opencode` shows `list_cost` and `allowance`), so the full eval of one model
-  (dev, test, shuffled test and the loop, about 1,800 decisions) costs about $0.4 to $0.8 at list
-  price and $2.5 to $5 of allowance.
+- On a Go plan, decision models count at list price against a monthly limit of $10 ($40 on Go
+  Plus). The 5-hour window holds 20% of that and the week 50%. The full eval of one model (dev,
+  test, shuffled test and the loop, about 1,800 decisions) costs about $0.4 to $0.8, or 4 to 8% of
+  a Go month. Every reply's `usage.opencode.allowance` shows six times `list_cost`; that is the
+  meter's own unit, not dollars.
 - Thresholds fitted on dev for at most 5% error when acting: Gemini 0.348, Jev 0.39, Luna 0.0 (it
   stays under 5% even acting on everything). The loop numbers above ran at those thresholds; set
   `CLICKER_MIN_CONFIDENCE` to use them. At jev's 0.4, Luna solved 35 and Jev 39.
