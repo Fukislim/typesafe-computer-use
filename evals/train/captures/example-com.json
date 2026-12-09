@@ -1,0 +1,76 @@
+{
+ "url": "https://example.com/",
+ "title": "Example Domain",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "Learn more",
+   "x": 713,
+   "y": 764,
+   "w": 91,
+   "h": 19,
+   "in_view": true,
+   "covered": false,
+   "href": "https://iana.org/help/example-domains",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 5.558915999984038,
+ "raw_count": 1,
+ "can_scroll": true,
+ "history_len": 50,
+ "field_count": 0,
+ "scroll_y": 0,
+ "scroll_max": 52,
+ "candidates": 1,
+ "below_fold": 0,
+ "text": [
+  {
+   "text": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+   "x": 505,
+   "y": 205,
+   "w": 416,
+   "h": 102
+  },
+  {
+   "text": "هذا النطاق مُخصص للاستخدام في أمثلة التوثيق دون الحاجة إلى إذن. هذه ليست خدمة، يُرجى تجنب الاعتماد عليها لأغراض الاختبار والمراقبة.",
+   "x": 505,
+   "y": 324,
+   "w": 416,
+   "h": 45
+  },
+  {
+   "text": "该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。",
+   "x": 505,
+   "y": 382,
+   "w": 416,
+   "h": 22
+  },
+  {
+   "text": "L’usage de ce domaine est réservé à des exemples de documentation, sans autorisation préalable. Il ne s’agit pas d’un service ; son utilisation à des fins de test ou de surveillance est à éviter.",
+   "x": 505,
+   "y": 419,
+   "w": 416,
+   "h": 90
+  },
+  {
+   "text": "Данный домен предназначен для использования в примерах документации без необходимости получения предварительного разрешения. Это не сервис; не рекомендуется его использование для тестирования и мониторинга.",
+   "x": 505,
+   "y": 522,
+   "w": 416,
+   "h": 112
+  },
+  {
+   "text": "Este dominio está destinado al uso en ejemplos de documentación sin necesidad de permiso. Esto no es un servicio; evitar utilizarlo para realizar pruebas o monitoreos.",
+   "x": 505,
+   "y": 648,
+   "w": 416,
+   "h": 90
+  }
+ ]
+}

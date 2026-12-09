@@ -1,0 +1,384 @@
+{
+ "url": "https://marginalia-search.com/",
+ "title": "Marginalia Search",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "Search",
+   "x": 68,
+   "y": 18,
+   "w": 64,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://marginalia-search.com/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "Sites",
+   "x": 133,
+   "y": 18,
+   "w": 50,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://marginalia-search.com/site",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "Explore",
+   "x": 201,
+   "y": 18,
+   "w": 69,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://marginalia-search.com/explore",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "About",
+   "x": 1375,
+   "y": 18,
+   "w": 57,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://about.marginalia-search.com/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "a",
+   "role": "",
+   "name": "Marginalia Search",
+   "x": 173,
+   "y": 81,
+   "w": 147,
+   "h": 22,
+   "in_view": true,
+   "covered": false,
+   "href": "https://marginalia-search.com/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "input",
+   "role": "text",
+   "name": "Search the web!",
+   "x": 573,
+   "y": 81,
+   "w": 546,
+   "h": 42,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "button",
+   "role": "",
+   "name": "Search",
+   "x": 913,
+   "y": 81,
+   "w": 118,
+   "h": 42,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 7,
+   "tag": "a",
+   "role": "",
+   "name": "here",
+   "x": 525,
+   "y": 178,
+   "w": 32,
+   "h": 16,
+   "in_view": true,
+   "covered": false,
+   "href": "https://old-search.marginalia.nu/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 8,
+   "tag": "a",
+   "role": "",
+   "name": "Privacy Statement",
+   "x": 993,
+   "y": 394,
+   "w": 110,
+   "h": 14,
+   "in_view": true,
+   "covered": false,
+   "href": "https://about.marginalia-search.com/article/privacy/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 9,
+   "tag": "a",
+   "role": "",
+   "name": "Git Repository",
+   "x": 669,
+   "y": 414,
+   "w": 85,
+   "h": 14,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git.marginalia.nu/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 10,
+   "tag": "a",
+   "role": "",
+   "name": "Project Discord",
+   "x": 784,
+   "y": 414,
+   "w": 90,
+   "h": 14,
+   "in_view": true,
+   "covered": false,
+   "href": "https://chat.marginalia.nu/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 11,
+   "tag": "a",
+   "role": "",
+   "name": "contact@marginalia-search.com",
+   "x": 844,
+   "y": 550,
+   "w": 227,
+   "h": 16,
+   "in_view": true,
+   "covered": false,
+   "href": "mailto:contact@marginalia-search.com",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 12,
+   "tag": "a",
+   "role": "",
+   "name": "https://lite.ip2location.com/",
+   "x": 1260,
+   "y": 550,
+   "w": 193,
+   "h": 16,
+   "in_view": true,
+   "covered": false,
+   "href": "https://lite.ip2location.com/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 13,
+   "tag": "a",
+   "role": "",
+   "name": "CC-BY-SA 4.0",
+   "x": 1114,
+   "y": 570,
+   "w": 90,
+   "h": 16,
+   "in_view": true,
+   "covered": false,
+   "href": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 14,
+   "tag": "a",
+   "role": "",
+   "name": "https://git.marginalia.nu/",
+   "x": 748,
+   "y": 666,
+   "w": 174,
+   "h": 16,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git.marginalia.nu/",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 7.096083000021736,
+ "raw_count": 15,
+ "can_scroll": false,
+ "history_len": 50,
+ "field_count": 1,
+ "scroll_y": 0,
+ "scroll_max": 0,
+ "candidates": 18,
+ "below_fold": 0,
+ "text": [
+  {
+   "text": "The old version of Marginalia Search remains available .",
+   "x": 105,
+   "y": 152,
+   "w": 1230,
+   "h": 52
+  },
+  {
+   "text": "Explore the Web",
+   "x": 373,
+   "y": 262,
+   "w": 165,
+   "h": 24
+  },
+  {
+   "text": "Open Source",
+   "x": 652,
+   "y": 262,
+   "w": 137,
+   "h": 24
+  },
+  {
+   "text": "Privacy by default",
+   "x": 894,
+   "y": 262,
+   "w": 179,
+   "h": 24
+  },
+  {
+   "text": "Prioritizes non-commercial content",
+   "x": 369,
+   "y": 298,
+   "w": 198,
+   "h": 40
+  },
+  {
+   "text": "Custom index and crawler software",
+   "x": 633,
+   "y": 298,
+   "w": 198,
+   "h": 40
+  },
+  {
+   "text": "Filter out tracking",
+   "x": 901,
+   "y": 298,
+   "w": 190,
+   "h": 20
+  },
+  {
+   "text": "No data shared with 3rd parties",
+   "x": 901,
+   "y": 318,
+   "w": 190,
+   "h": 20
+  },
+  {
+   "text": "Tools for both search and discovery",
+   "x": 369,
+   "y": 338,
+   "w": 198,
+   "h": 40
+  },
+  {
+   "text": "Simple technology, no AI",
+   "x": 633,
+   "y": 338,
+   "w": 198,
+   "h": 20
+  },
+  {
+   "text": "No long-term retention of IPs",
+   "x": 901,
+   "y": 338,
+   "w": 190,
+   "h": 20
+  },
+  {
+   "text": "AGPL license",
+   "x": 633,
+   "y": 358,
+   "w": 198,
+   "h": 20
+  },
+  {
+   "text": "Find lost old websites",
+   "x": 369,
+   "y": 378,
+   "w": 198,
+   "h": 20
+  },
+  {
+   "text": "Policies",
+   "x": 41,
+   "y": 480,
+   "w": 611,
+   "h": 24
+  },
+  {
+   "text": "This website complies with the GDPR by not collecting any personal information, and with the EU Cookie Directive by not using cookies for any purpose other than to provide service functionality. Access logs containing IP-addresses are retai",
+   "x": 41,
+   "y": 480,
+   "w": 611,
+   "h": 196
+  },
+  {
+   "text": "Contact",
+   "x": 660,
+   "y": 480,
+   "w": 355,
+   "h": 24
+  },
+  {
+   "text": "You can reach the webmaster of the search engine at . The search engine is open source with an AGPL license. The sources can be perused at .",
+   "x": 660,
+   "y": 480,
+   "w": 355,
+   "h": 196
+  },
+  {
+   "text": "Data",
+   "x": 1023,
+   "y": 480,
+   "w": 376,
+   "h": 24
+  },
+  {
+   "text": "IP geolocation is sourced from the IP2Location LITE data available from under .",
+   "x": 1023,
+   "y": 480,
+   "w": 376,
+   "h": 196
+  },
+  {
+   "text": "Sources",
+   "x": 660,
+   "y": 576,
+   "w": 355,
+   "h": 24
+  }
+ ]
+}

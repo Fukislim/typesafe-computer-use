@@ -1,0 +1,464 @@
+{
+ "url": "https://docs.rs/",
+ "title": "Docs.rs",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "Docs.rs",
+   "x": 182,
+   "y": 16,
+   "w": 99,
+   "h": 31,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "docs.rs",
+   "x": 969,
+   "y": 16,
+   "w": 96,
+   "h": 31,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/#",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "Rust",
+   "x": 1059,
+   "y": 16,
+   "w": 81,
+   "h": 31,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/#",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "input",
+   "role": "text",
+   "name": "Find crate by search query",
+   "x": 1209,
+   "y": 16,
+   "w": 168,
+   "h": 31,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "input",
+   "role": "text",
+   "name": "Find crate by search query",
+   "x": 713,
+   "y": 192,
+   "w": 468,
+   "h": 41,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "button",
+   "role": "",
+   "name": "Search",
+   "x": 632,
+   "y": 261,
+   "w": 83,
+   "h": 37,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "button",
+   "role": "",
+   "name": "I'm Feeling Lucky",
+   "x": 756,
+   "y": 261,
+   "w": 157,
+   "h": 37,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 7,
+   "tag": "a",
+   "role": "",
+   "name": "Recent Releases",
+   "x": 210,
+   "y": 451,
+   "w": 123,
+   "h": 19,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/releases",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 8,
+   "tag": "a",
+   "role": "",
+   "name": "Atom feed",
+   "x": 278,
+   "y": 451,
+   "w": 14,
+   "h": 19,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/releases/feed",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 9,
+   "tag": "a",
+   "role": "",
+   "name": "cadmio-sensors-0.3.5 Filesystem sensors for Cadmio (inotify on Linux, periodic scan elsewhere) 10 seconds ago",
+   "x": 713,
+   "y": 489,
+   "w": 1128,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/cadmio-sensors/0.3.5/cadmio_sensors/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 10,
+   "tag": "a",
+   "role": "",
+   "name": "cadmio-ebpf-0.3.5 Linux eBPF sensor loader for Cadmio (stubs on other Unix systems) 11 seconds ago",
+   "x": 713,
+   "y": 525,
+   "w": 1128,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/cadmio-ebpf/0.3.5/cadmio_ebpf/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 11,
+   "tag": "a",
+   "role": "",
+   "name": "cadmio-correlation-0.3.5 Multi-signal incident correlation for Cadmio 17 seconds ago",
+   "x": 713,
+   "y": 561,
+   "w": 1128,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/cadmio-correlation/0.3.5/cadmio_correlation/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 12,
+   "tag": "a",
+   "role": "",
+   "name": "cadmio-audit-0.3.5 Hash-chained audit records for Cadmio 20 seconds ago",
+   "x": 713,
+   "y": 597,
+   "w": 1128,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/cadmio-audit/0.3.5/cadmio_audit/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 13,
+   "tag": "a",
+   "role": "",
+   "name": "waf-enterprise-1.0.6 Light WAF data-plane binary with every component wired in: Redis state, managed TLS, threat intel, ",
+   "x": 713,
+   "y": 633,
+   "w": 1128,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/crate/waf-enterprise/1.0.6",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 14,
+   "tag": "a",
+   "role": "",
+   "name": "cadmio-storage-0.3.5 SQLite storage and migrations for Cadmio 26 seconds ago",
+   "x": 713,
+   "y": 670,
+   "w": 1128,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/cadmio-storage/0.3.5/cadmio_storage/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 15,
+   "tag": "a",
+   "role": "",
+   "name": "cadmio-inference-0.3.5 Local inference providers for Cadmio 30 seconds ago",
+   "x": 713,
+   "y": 706,
+   "w": 1128,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/cadmio-inference/0.3.5/cadmio_inference/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 16,
+   "tag": "a",
+   "role": "",
+   "name": "waf-tls-managed-1.0.6 Managed TLS for Light WAF: ACME certificates with hitless rotation (TLS-ALPN-01, DNS-01) and mTLS ",
+   "x": 713,
+   "y": 742,
+   "w": 1128,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://docs.rs/waf-tls-managed/1.0.6/waf_tls_managed/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 17,
+   "tag": "a",
+   "role": "",
+   "name": "cadmio-events-0.3.5 Normalized security events for Cadmio 51 seconds ago",
+   "x": 713,
+   "y": 778,
+   "w": 1128,
+   "h": 36,
+   "in_view": true,
+   "covered": true,
+   "href": "https://docs.rs/cadmio-events/0.3.5/cadmio_events/",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 5.008457999963412,
+ "raw_count": 18,
+ "can_scroll": true,
+ "history_len": 2,
+ "field_count": 2,
+ "scroll_y": 0,
+ "scroll_max": 305,
+ "candidates": 42,
+ "below_fold": 6,
+ "text": [
+  {
+   "text": "2,491,182,354 Documentation files hosted",
+   "x": 592,
+   "y": 316,
+   "w": 184,
+   "h": 59
+  },
+  {
+   "text": "cadmio-sensors-0.3.5",
+   "x": 149,
+   "y": 477,
+   "w": 235,
+   "h": 22
+  },
+  {
+   "text": "Filesystem sensors for Cadmio (inotify on Linux, periodic scan elsewhere)",
+   "x": 383,
+   "y": 477,
+   "w": 752,
+   "h": 22
+  },
+  {
+   "text": "10 seconds ago",
+   "x": 1135,
+   "y": 477,
+   "w": 141,
+   "h": 22
+  },
+  {
+   "text": "cadmio-ebpf-0.3.5",
+   "x": 149,
+   "y": 513,
+   "w": 235,
+   "h": 22
+  },
+  {
+   "text": "Linux eBPF sensor loader for Cadmio (stubs on other Unix systems)",
+   "x": 383,
+   "y": 513,
+   "w": 752,
+   "h": 22
+  },
+  {
+   "text": "11 seconds ago",
+   "x": 1135,
+   "y": 513,
+   "w": 141,
+   "h": 22
+  },
+  {
+   "text": "cadmio-correlation-0.3.5",
+   "x": 149,
+   "y": 549,
+   "w": 235,
+   "h": 22
+  },
+  {
+   "text": "Multi-signal incident correlation for Cadmio",
+   "x": 383,
+   "y": 549,
+   "w": 752,
+   "h": 22
+  },
+  {
+   "text": "17 seconds ago",
+   "x": 1135,
+   "y": 549,
+   "w": 141,
+   "h": 22
+  },
+  {
+   "text": "cadmio-audit-0.3.5",
+   "x": 149,
+   "y": 586,
+   "w": 235,
+   "h": 22
+  },
+  {
+   "text": "Hash-chained audit records for Cadmio",
+   "x": 383,
+   "y": 586,
+   "w": 752,
+   "h": 22
+  },
+  {
+   "text": "20 seconds ago",
+   "x": 1135,
+   "y": 586,
+   "w": 141,
+   "h": 22
+  },
+  {
+   "text": "waf-enterprise-1.0.6",
+   "x": 149,
+   "y": 622,
+   "w": 235,
+   "h": 22
+  },
+  {
+   "text": "Light WAF data-plane binary with every component wired in: Redis state, managed TLS, threat intel, advanced detection modules, request capture.",
+   "x": 383,
+   "y": 622,
+   "w": 752,
+   "h": 22
+  },
+  {
+   "text": "24 seconds ago",
+   "x": 1135,
+   "y": 622,
+   "w": 141,
+   "h": 22
+  },
+  {
+   "text": "cadmio-storage-0.3.5",
+   "x": 149,
+   "y": 658,
+   "w": 235,
+   "h": 22
+  },
+  {
+   "text": "SQLite storage and migrations for Cadmio",
+   "x": 383,
+   "y": 658,
+   "w": 752,
+   "h": 22
+  },
+  {
+   "text": "26 seconds ago",
+   "x": 1135,
+   "y": 658,
+   "w": 141,
+   "h": 22
+  },
+  {
+   "text": "cadmio-inference-0.3.5",
+   "x": 149,
+   "y": 694,
+   "w": 235,
+   "h": 22
+  },
+  {
+   "text": "Local inference providers for Cadmio",
+   "x": 383,
+   "y": 694,
+   "w": 752,
+   "h": 22
+  },
+  {
+   "text": "30 seconds ago",
+   "x": 1135,
+   "y": 694,
+   "w": 141,
+   "h": 22
+  },
+  {
+   "text": "waf-tls-managed-1.0.6",
+   "x": 149,
+   "y": 730,
+   "w": 235,
+   "h": 22
+  },
+  {
+   "text": "Managed TLS for Light WAF: ACME certificates with hitless rotation (TLS-ALPN-01, DNS-01) and mTLS client authentication.",
+   "x": 383,
+   "y": 730,
+   "w": 752,
+   "h": 22
+  },
+  {
+   "text": "33 seconds ago",
+   "x": 1135,
+   "y": 730,
+   "w": 141,
+   "h": 22
+  }
+ ]
+}

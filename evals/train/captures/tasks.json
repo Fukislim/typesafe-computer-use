@@ -1,0 +1,2882 @@
+[
+ {
+  "page": "apnews-com",
+  "goal": "Read the latest AP headlines",
+  "gold": "wait"
+ },
+ {
+  "page": "apnews-com",
+  "goal": "Look at the National Weather Service forecast for Chicago",
+  "gold": "navigate"
+ },
+ {
+  "page": "bun-sh",
+  "goal": "Show me the command to install Bun on Windows",
+  "gold": "click:Windows"
+ },
+ {
+  "page": "bun-sh",
+  "goal": "What was fixed in the latest Bun security release?",
+  "gold": "click:Bun v1.4.5 Security release*"
+ },
+ {
+  "page": "bun-sh",
+  "goal": "Join the Bun community chat",
+  "gold": "click:Discord"
+ },
+ {
+  "page": "bun-sh",
+  "goal": "How do I write tests with Bun's built-in runner?",
+  "gold": "click:bun test"
+ },
+ {
+  "page": "bun-sh",
+  "goal": "Look up Bun's API reference",
+  "gold": "click:Reference"
+ },
+ {
+  "page": "bun-sh",
+  "goal": "Open the Bun website",
+  "gold": "done"
+ },
+ {
+  "page": "crates-io",
+  "goal": "Which Rust crates are downloaded the most?",
+  "gold": "click:Most Downloaded"
+ },
+ {
+  "page": "crates-io",
+  "goal": "Show brand-new crates that were just published",
+  "gold": "click:New Crates"
+ },
+ {
+  "page": "crates-io",
+  "goal": "Sign in to crates.io",
+  "gold": "click:Log in with GitHub"
+ },
+ {
+  "page": "crates-io",
+  "goal": "How do I install Cargo?",
+  "gold": "click:Install Cargo"
+ },
+ {
+  "page": "crates-io",
+  "goal": "Switch crates.io to dark mode",
+  "gold": "click:Change color scheme*"
+ },
+ {
+  "page": "crates-io",
+  "goal": "Open the Rust crate registry",
+  "gold": "done"
+ },
+ {
+  "page": "demoqa-com-automation-practice-form",
+  "goal": "Fill in the first name Maria",
+  "gold": "type_text:First Name"
+ },
+ {
+  "page": "demoqa-com-automation-practice-form",
+  "goal": "Enter Jansen as the last name",
+  "gold": "type_text:Last Name"
+ },
+ {
+  "page": "demoqa-com-automation-practice-form",
+  "goal": "Put my email maria@example.org in the registration form",
+  "gold": "type_text:name@example.com"
+ },
+ {
+  "page": "demoqa-com-automation-practice-form",
+  "goal": "Enter my phone number 0612345678",
+  "gold": "type_text:Mobile Number"
+ },
+ {
+  "page": "demoqa-com-automation-practice-form",
+  "goal": "Fill in my address: Main Street 1, Utrecht",
+  "gold": "type_text:Current Address"
+ },
+ {
+  "page": "demoqa-com-automation-practice-form",
+  "goal": "Open the student registration form",
+  "gold": "done"
+ },
+ {
+  "page": "docs-rs",
+  "goal": "Find the documentation for the tokio crate",
+  "gold": "type_text:Find crate by search query"
+ },
+ {
+  "page": "docs-rs",
+  "goal": "Open the full list of recent releases",
+  "gold": "click:Recent Releases"
+ },
+ {
+  "page": "docs-rs",
+  "goal": "Follow docs.rs releases in my feed reader",
+  "gold": "click:Atom feed"
+ },
+ {
+  "page": "docs-rs",
+  "goal": "Open the docs for the cadmio-audit crate",
+  "gold": "click:cadmio-audit-0.3.5*"
+ },
+ {
+  "page": "docs-rs",
+  "goal": "Read about the managed TLS crate for Light WAF",
+  "gold": "click:waf-tls-managed-1.0.6*"
+ },
+ {
+  "page": "docs-rs",
+  "goal": "How many documentation files does docs.rs host?",
+  "gold": "done"
+ },
+ {
+  "page": "european-union-europa-eu-index-en",
+  "goal": "Allow only the necessary cookies",
+  "gold": "click:Accept only essential cookies"
+ },
+ {
+  "page": "european-union-europa-eu-index-en",
+  "goal": "Find out how to study in another EU country",
+  "gold": "click:Live, work, study"
+ },
+ {
+  "page": "european-union-europa-eu-index-en",
+  "goal": "Search the EU website for Erasmus",
+  "gold": "type_text:keys"
+ },
+ {
+  "page": "european-union-europa-eu-index-en",
+  "goal": "Show this site in French",
+  "gold": "click:Change language*"
+ },
+ {
+  "page": "european-union-europa-eu-index-en",
+  "goal": "Learn how the EU institutions and budget work",
+  "gold": "click:Institutions, law, budget"
+ },
+ {
+  "page": "european-union-europa-eu-index-en",
+  "goal": "Open the official European Union website",
+  "gold": "done"
+ },
+ {
+  "page": "flask-palletsprojects-com-en-stable",
+  "goal": "Search the Flask docs for blueprints",
+  "gold": "type_text:q"
+ },
+ {
+  "page": "flask-palletsprojects-com-en-stable",
+  "goal": "Report a bug in Flask",
+  "gold": "click:Issue Tracker"
+ },
+ {
+  "page": "flask-palletsprojects-com-en-stable",
+  "goal": "How do I set up a virtual environment for Flask?",
+  "gold": "click:Virtual environments"
+ },
+ {
+  "page": "flask-palletsprojects-com-en-stable",
+  "goal": "Which Python versions does Flask support?",
+  "gold": "click:Python Version"
+ },
+ {
+  "page": "flask-palletsprojects-com-en-stable",
+  "goal": "Open the Flask documentation",
+  "gold": "done"
+ },
+ {
+  "page": "flask-palletsprojects-com-en-stable",
+  "goal": "Read the Django documentation",
+  "gold": "navigate"
+ },
+ {
+  "page": "inkscape-org",
+  "goal": "Try the Inkscape 1.5 alpha",
+  "gold": "click:🎉 Inkscape 1.5alpha*"
+ },
+ {
+  "page": "inkscape-org",
+  "goal": "Download Inkscape",
+  "gold": "click:DOWNLOAD|click:Download Now!*"
+ },
+ {
+  "page": "inkscape-org",
+  "goal": "Look at artwork people made with Inkscape",
+  "gold": "click:Community Gallery*"
+ },
+ {
+  "page": "inkscape-org",
+  "goal": "Search the Inkscape site for clipping masks",
+  "gold": "type_text:Search website"
+ },
+ {
+  "page": "inkscape-org",
+  "goal": "Give money to the Inkscape project",
+  "gold": "click:SUPPORT US"
+ },
+ {
+  "page": "inkscape-org",
+  "goal": "Open the Inkscape website",
+  "gold": "done"
+ },
+ {
+  "page": "kotlinlang-org",
+  "goal": "Get rid of the promo banner at the top",
+  "gold": "click:Close"
+ },
+ {
+  "page": "kotlinlang-org",
+  "goal": "Take the Kotlin tour",
+  "gold": "click:Kotlin tour"
+ },
+ {
+  "page": "kotlinlang-org",
+  "goal": "See the release notes for Kotlin 2.5.0",
+  "gold": "click:v2.5.0"
+ },
+ {
+  "page": "kotlinlang-org",
+  "goal": "Read how companies use Kotlin in production",
+  "gold": "click:Case studies"
+ },
+ {
+  "page": "kotlinlang-org",
+  "goal": "Search the Kotlin site for coroutines",
+  "gold": "click:Search"
+ },
+ {
+  "page": "kotlinlang-org",
+  "goal": "Open the Kotlin language website",
+  "gold": "done"
+ },
+ {
+  "page": "letsencrypt-org",
+  "goal": "Ask a question in the Let's Encrypt community forum",
+  "gold": "click:Get Help"
+ },
+ {
+  "page": "letsencrypt-org",
+  "goal": "Show me the getting-started guide for certificates",
+  "gold": "click:Get Started"
+ },
+ {
+  "page": "letsencrypt-org",
+  "goal": "Become a corporate sponsor of Let's Encrypt",
+  "gold": "click:Sponsor"
+ },
+ {
+  "page": "letsencrypt-org",
+  "goal": "Read the 2026 annual report",
+  "gold": "click:Read the Annual Report →"
+ },
+ {
+  "page": "letsencrypt-org",
+  "goal": "Read this site in German",
+  "gold": "click:Languages"
+ },
+ {
+  "page": "letsencrypt-org",
+  "goal": "How many websites use Let's Encrypt certificates?",
+  "gold": "done"
+ },
+ {
+  "page": "matplotlib-org",
+  "goal": "Get the Matplotlib cheat sheets",
+  "gold": "click:Cheat Sheets"
+ },
+ {
+  "page": "matplotlib-org",
+  "goal": "Ask a question on the Matplotlib forum",
+  "gold": "click:Discourse"
+ },
+ {
+  "page": "matplotlib-org",
+  "goal": "Try Matplotlib online without installing it",
+  "gold": "click:Try Matplotlib (on Binder)"
+ },
+ {
+  "page": "matplotlib-org",
+  "goal": "How do I make a stem plot?",
+  "gold": "click:stem(x, y)"
+ },
+ {
+  "page": "matplotlib-org",
+  "goal": "Find packages that build on Matplotlib",
+  "gold": "click:third-party packages"
+ },
+ {
+  "page": "matplotlib-org",
+  "goal": "Open the Matplotlib homepage",
+  "gold": "done"
+ },
+ {
+  "page": "numpy-org",
+  "goal": "Set up NumPy on my laptop",
+  "gold": "click:Install"
+ },
+ {
+  "page": "numpy-org",
+  "goal": "Read the NumPy license",
+  "gold": "click:BSD license"
+ },
+ {
+  "page": "numpy-org",
+  "goal": "View the NumPy source code on GitHub",
+  "gold": "click:publicly on GitHub"
+ },
+ {
+  "page": "numpy-org",
+  "goal": "Show numpy.org in Japanese",
+  "gold": "click:Select language"
+ },
+ {
+  "page": "numpy-org",
+  "goal": "What is the latest NumPy release?",
+  "gold": "done"
+ },
+ {
+  "page": "numpy-org",
+  "goal": "Open the SciPy website",
+  "gold": "navigate"
+ },
+ {
+  "page": "openlibrary-org",
+  "goal": "Look up a book by scanning its barcode",
+  "gold": "click:Search by barcode"
+ },
+ {
+  "page": "openlibrary-org",
+  "goal": "Find some scary novels",
+  "gold": "click:Horror"
+ },
+ {
+  "page": "openlibrary-org",
+  "goal": "Which books are trending right now?",
+  "gold": "click:See all Trending"
+ },
+ {
+  "page": "openlibrary-org",
+  "goal": "Set a goal for how many books to read this year",
+  "gold": "click:Set a Yearly Reading Goal*"
+ },
+ {
+  "page": "openlibrary-org",
+  "goal": "Create an Open Library account",
+  "gold": "click:Sign Up"
+ },
+ {
+  "page": "openlibrary-org",
+  "goal": "Open the Open Library homepage",
+  "gold": "done"
+ },
+ {
+  "page": "practicesoftwaretesting-com",
+  "goal": "Sign in to the Toolshop",
+  "gold": "click:Sign in"
+ },
+ {
+  "page": "practicesoftwaretesting-com",
+  "goal": "Browse the hand tools",
+  "gold": "click:Categories"
+ },
+ {
+  "page": "practicesoftwaretesting-com",
+  "goal": "Read the Toolshop privacy policy",
+  "gold": "click:Privacy Policy"
+ },
+ {
+  "page": "practicesoftwaretesting-com",
+  "goal": "Chat with support",
+  "gold": "click:Open chat"
+ },
+ {
+  "page": "practicesoftwaretesting-com",
+  "goal": "Look at the source code of this practice app",
+  "gold": "click:GitHub Source code*"
+ },
+ {
+  "page": "practicesoftwaretesting-com",
+  "goal": "Open the Toolshop practice site",
+  "gold": "done"
+ },
+ {
+  "page": "scrapeme-live-shop",
+  "goal": "Search the shop for Pikachu",
+  "gold": "type_text:Search products…|type_text:Search …"
+ },
+ {
+  "page": "scrapeme-live-shop",
+  "goal": "Add Charmander to my basket",
+  "gold": "click:Add to basket: “Charmander*"
+ },
+ {
+  "page": "scrapeme-live-shop",
+  "goal": "Open the Venusaur product page",
+  "gold": "click:Venusaur £105.00"
+ },
+ {
+  "page": "scrapeme-live-shop",
+  "goal": "Jump to the last page of products",
+  "gold": "click:Page 48"
+ },
+ {
+  "page": "scrapeme-live-shop",
+  "goal": "Show what's in my basket",
+  "gold": "click:View your shopping basket"
+ },
+ {
+  "page": "scrapeme-live-shop",
+  "goal": "How many products does the shop have?",
+  "gold": "done"
+ },
+ {
+  "page": "text-npr-org",
+  "goal": "Which games did NPR pick as the best of 2026?",
+  "gold": "click:The best games of 2026*"
+ },
+ {
+  "page": "text-npr-org",
+  "goal": "Read about the CIA and Havana syndrome",
+  "gold": "click:House panel says CIA*"
+ },
+ {
+  "page": "text-npr-org",
+  "goal": "What happened with the Houthi strike in Riyadh?",
+  "gold": "click:Iran-backed Houthi rebels*"
+ },
+ {
+  "page": "text-npr-org",
+  "goal": "Open the full NPR website",
+  "gold": "click:Go To Full Site"
+ },
+ {
+  "page": "text-npr-org",
+  "goal": "Open NPR's text-only news",
+  "gold": "done"
+ },
+ {
+  "page": "text-npr-org",
+  "goal": "Check the Reuters front page",
+  "gold": "navigate"
+ },
+ {
+  "page": "uitestingplayground-com",
+  "goal": "Practice clicking a button whose id changes every load",
+  "gold": "click:Dynamic ID"
+ },
+ {
+  "page": "uitestingplayground-com",
+  "goal": "Practice with a page that takes a while to load",
+  "gold": "click:Load Delay"
+ },
+ {
+  "page": "uitestingplayground-com",
+  "goal": "Open the Text Input exercise",
+  "gold": "click:Text Input"
+ },
+ {
+  "page": "uitestingplayground-com",
+  "goal": "Find learning resources for test automation",
+  "gold": "click:Resources"
+ },
+ {
+  "page": "uitestingplayground-com",
+  "goal": "Practice with elements hidden behind other elements",
+  "gold": "click:Hidden Layers"
+ },
+ {
+  "page": "uitestingplayground-com",
+  "goal": "What is this playground website for?",
+  "gold": "done"
+ },
+ {
+  "page": "webscraper-io-test-sites-e-commerce-allinone",
+  "goal": "Decline the cookies",
+  "gold": "click:Decline"
+ },
+ {
+  "page": "webscraper-io-test-sites-e-commerce-allinone",
+  "goal": "How much does Web Scraper cost?",
+  "gold": "click:Pricing"
+ },
+ {
+  "page": "webscraper-io-test-sites-e-commerce-allinone",
+  "goal": "Look at the iPhone listing",
+  "gold": "click:Iphone"
+ },
+ {
+  "page": "webscraper-io-test-sites-e-commerce-allinone",
+  "goal": "Add the Web Scraper extension to Chrome",
+  "gold": "click:Install extension"
+ },
+ {
+  "page": "webscraper-io-test-sites-e-commerce-allinone",
+  "goal": "Log in to Web Scraper Cloud",
+  "gold": "click:Cloud login"
+ },
+ {
+  "page": "webscraper-io-test-sites-e-commerce-allinone",
+  "goal": "Show the items people are scraping right now",
+  "gold": "done"
+ },
+ {
+  "page": "www-allrecipes-com",
+  "goal": "Email Allrecipes support about being blocked",
+  "gold": "click:support@people.inc"
+ },
+ {
+  "page": "www-allrecipes-com",
+  "goal": "Find a banana bread recipe on BBC Good Food",
+  "gold": "navigate"
+ },
+ {
+  "page": "www-blender-org",
+  "goal": "Download Blender",
+  "gold": "click:Download|wait"
+ },
+ {
+  "page": "www-blender-org",
+  "goal": "Buy something in the Blender store",
+  "gold": "click:Store|wait"
+ },
+ {
+  "page": "www-craigslist-org-about-sites",
+  "goal": "Which craigslist cities are there in Europe?",
+  "gold": "click:Europe"
+ },
+ {
+  "page": "www-craigslist-org-about-sites",
+  "goal": "Open craigslist for Bozeman",
+  "gold": "click:bozeman"
+ },
+ {
+  "page": "www-craigslist-org-about-sites",
+  "goal": "Find local classifieds in Rhode Island",
+  "gold": "click:rhode island"
+ },
+ {
+  "page": "www-craigslist-org-about-sites",
+  "goal": "Show the craigslist sites in Africa",
+  "gold": "click:Africa"
+ },
+ {
+  "page": "www-craigslist-org-about-sites",
+  "goal": "Show the list of all craigslist sites",
+  "gold": "done"
+ },
+ {
+  "page": "www-craigslist-org-about-sites",
+  "goal": "Search eBay for a used road bike",
+  "gold": "navigate"
+ },
+ {
+  "page": "www-dw-com-en",
+  "goal": "Watch DW English live",
+  "gold": "click:Go to TV livestream - channel DW English"
+ },
+ {
+  "page": "www-dw-com-en",
+  "goal": "Read the profile of Ulrich Siegmund",
+  "gold": "click:Who is Ulrich Siegmund*"
+ },
+ {
+  "page": "www-dw-com-en",
+  "goal": "Follow the news on the war in Ukraine",
+  "gold": "click:Ukraine war"
+ },
+ {
+  "page": "www-dw-com-en",
+  "goal": "Listen to DW's latest audio reports",
+  "gold": "click:Latest audio"
+ },
+ {
+  "page": "www-dw-com-en",
+  "goal": "Search DW for climate news",
+  "gold": "click:Search DW"
+ },
+ {
+  "page": "www-dw-com-en",
+  "goal": "Show DW's top stories",
+  "gold": "done"
+ },
+ {
+  "page": "www-gimp-org",
+  "goal": "Find GIMP tutorials",
+  "gold": "click:TUTORIALS"
+ },
+ {
+  "page": "www-gimp-org",
+  "goal": "Search gimp.org for layer masks",
+  "gold": "type_text:Search GIMP.org"
+ },
+ {
+  "page": "www-gimp-org",
+  "goal": "What's new in GIMP 3.2.8?",
+  "gold": "click:GIMP 3.2.8 Released"
+ },
+ {
+  "page": "www-gimp-org",
+  "goal": "Read about the new shape tool in development",
+  "gold": "click:Development Update - Shape Tool"
+ },
+ {
+  "page": "www-gimp-org",
+  "goal": "Donate to GIMP with PayPal",
+  "gold": "click:Donate with PayPal"
+ },
+ {
+  "page": "www-gimp-org",
+  "goal": "Open the official GIMP website",
+  "gold": "done"
+ },
+ {
+  "page": "www-iana-org-domains-reserved",
+  "goal": "Learn about the .int top-level domain",
+  "gold": "click:.INT Registry"
+ },
+ {
+  "page": "www-iana-org-domains-reserved",
+  "goal": "Read RFC 6761",
+  "gold": "click:RFC 6761"
+ },
+ {
+  "page": "www-iana-org-domains-reserved",
+  "goal": "Get information about the DNSSEC root key",
+  "gold": "click:Root Key Signing Key (DNSSEC)"
+ },
+ {
+  "page": "www-iana-org-domains-reserved",
+  "goal": "How is the DNS root zone managed?",
+  "gold": "click:Root Zone Management"
+ },
+ {
+  "page": "www-iana-org-domains-reserved",
+  "goal": "Open the ICANN website",
+  "gold": "click:ICANN"
+ },
+ {
+  "page": "www-iana-org-domains-reserved",
+  "goal": "What is the A-label of the Russian test domain?",
+  "gold": "done"
+ },
+ {
+  "page": "www-loc-gov",
+  "goal": "Dismiss the fundraising popup",
+  "gold": "click:Close|press_escape"
+ },
+ {
+  "page": "www-loc-gov",
+  "goal": "Make a gift to the Library of Congress",
+  "gold": "click:Donate"
+ },
+ {
+  "page": "www-loc-gov",
+  "goal": "Search the Library of Congress for Civil War photos",
+  "gold": "click:Close|press_escape"
+ },
+ {
+  "page": "www-loc-gov",
+  "goal": "Read about the 2026 National Film Registry",
+  "gold": "click:Close|press_escape"
+ },
+ {
+  "page": "www-loc-gov",
+  "goal": "Open the Library of Congress menu",
+  "gold": "click:Close|press_escape"
+ },
+ {
+  "page": "www-nps-gov-index-htm",
+  "goal": "Which national parks are in Utah?",
+  "gold": "click:Parks By State|click:Find a Park"
+ },
+ {
+  "page": "www-nps-gov-index-htm",
+  "goal": "Read about Yellowstone",
+  "gold": "click:Yellowstone National Park"
+ },
+ {
+  "page": "www-nps-gov-index-htm",
+  "goal": "Plan a visit to a national park this winter",
+  "gold": "click:Plan Your Winter Trip"
+ },
+ {
+  "page": "www-nps-gov-index-htm",
+  "goal": "How can I tell this is an official government site?",
+  "gold": "click:About U.S. Government Websites"
+ },
+ {
+  "page": "www-nps-gov-index-htm",
+  "goal": "Open the site menu",
+  "gold": "click:Open Menu"
+ },
+ {
+  "page": "www-nps-gov-index-htm",
+  "goal": "Open the National Park Service homepage",
+  "gold": "done"
+ },
+ {
+  "page": "www-r-project-org",
+  "goal": "Report a bug in R",
+  "gold": "click:Reporting Bugs"
+ },
+ {
+  "page": "www-r-project-org",
+  "goal": "Find out about the R conference in Chile",
+  "gold": "click:useR! 2027"
+ },
+ {
+  "page": "www-r-project-org",
+  "goal": "Subscribe to an R mailing list",
+  "gold": "click:Get Involved: Mailing Lists"
+ },
+ {
+  "page": "www-r-project-org",
+  "goal": "Who sits on the R Foundation board?",
+  "gold": "click:Board"
+ },
+ {
+  "page": "www-r-project-org",
+  "goal": "Read the R FAQ",
+  "gold": "click:answers to frequently asked questions"
+ },
+ {
+  "page": "www-r-project-org",
+  "goal": "When was R 4.6.2 released?",
+  "gold": "done"
+ },
+ {
+  "page": "www-ruby-lang-org-en",
+  "goal": "Install Ruby on my computer",
+  "gold": "click:Install"
+ },
+ {
+  "page": "www-ruby-lang-org-en",
+  "goal": "Find Ruby gems and libraries",
+  "gold": "click:Libraries"
+ },
+ {
+  "page": "www-ruby-lang-org-en",
+  "goal": "Read the latest Ruby news",
+  "gold": "click:News"
+ },
+ {
+  "page": "www-ruby-lang-org-en",
+  "goal": "Search ruby-lang.org for fibers",
+  "gold": "click:search"
+ },
+ {
+  "page": "www-ruby-lang-org-en",
+  "goal": "Show the Ruby site in Japanese",
+  "gold": "click:English (en)"
+ },
+ {
+  "page": "www-ruby-lang-org-en",
+  "goal": "What is the latest Ruby version?",
+  "gold": "done"
+ },
+ {
+  "page": "www-speedtest-net",
+  "goal": "Test my internet speed",
+  "gold": "click:I Accept|click:Reject All"
+ },
+ {
+  "page": "www-speedtest-net",
+  "goal": "Say no to all tracking",
+  "gold": "click:Reject All"
+ },
+ {
+  "page": "www-speedtest-net",
+  "goal": "Choose which kinds of tracking to allow",
+  "gold": "click:More Options*"
+ },
+ {
+  "page": "www-speedtest-net",
+  "goal": "See my previous speed test results",
+  "gold": "click:I Accept|click:Reject All"
+ },
+ {
+  "page": "www-speedtest-net",
+  "goal": "Sign in to Speedtest",
+  "gold": "click:Sign In"
+ },
+ {
+  "page": "www-speedtest-net",
+  "goal": "What is my IP address?",
+  "gold": "done"
+ },
+ {
+  "page": "www-timeanddate-com",
+  "goal": "What's today's date?",
+  "gold": "done"
+ },
+ {
+  "page": "www-timeanddate-com",
+  "goal": "Find a meeting time that works for London and Tokyo",
+  "gold": "click:Meeting Planner*"
+ },
+ {
+  "page": "www-timeanddate-com",
+  "goal": "Convert 3pm New York time to Berlin time",
+  "gold": "click:Time Zone Converter*"
+ },
+ {
+  "page": "www-timeanddate-com",
+  "goal": "When do the clocks change for daylight saving?",
+  "gold": "click:DST changes worldwide"
+ },
+ {
+  "page": "www-timeanddate-com",
+  "goal": "When can I see the Geminid meteor shower?",
+  "gold": "click:Geminids 2026*"
+ },
+ {
+  "page": "www-timeanddate-com",
+  "goal": "Set a countdown timer",
+  "gold": "click:Timers"
+ },
+ {
+  "page": "www-usa-gov",
+  "goal": "My passport expires soon, how do I renew it?",
+  "gold": "click:Get or renew a passport"
+ },
+ {
+  "page": "www-usa-gov",
+  "goal": "Check if the government owes me money",
+  "gold": "click:Find unclaimed money"
+ },
+ {
+  "page": "www-usa-gov",
+  "goal": "Search USA.gov for Social Security",
+  "gold": "type_text:query"
+ },
+ {
+  "page": "www-usa-gov",
+  "goal": "How do I register to vote?",
+  "gold": "click:Voting and elections"
+ },
+ {
+  "page": "www-usa-gov",
+  "goal": "Apply for federal student aid",
+  "gold": "click:Complete the FAFSA"
+ },
+ {
+  "page": "www-usa-gov",
+  "goal": "Open USA.gov",
+  "gold": "done"
+ },
+ {
+  "page": "www-wikidata-org-wiki-wikidata-main-page",
+  "goal": "Search Wikidata for Albert Einstein",
+  "gold": "type_text:Search Wikidata"
+ },
+ {
+  "page": "www-wikidata-org-wiki-wikidata-main-page",
+  "goal": "Create a Wikidata account",
+  "gold": "click:You are encouraged to create an account*"
+ },
+ {
+  "page": "www-wikidata-org-wiki-wikidata-main-page",
+  "goal": "Hide the mobile editing announcement",
+  "gold": "click:dismiss"
+ },
+ {
+  "page": "www-wikidata-org-wiki-wikidata-main-page",
+  "goal": "How many items does Wikidata have?",
+  "gold": "click:Special:Statistics"
+ },
+ {
+  "page": "www-wikidata-org-wiki-wikidata-main-page",
+  "goal": "Ask the Wikidata community a question",
+  "gold": "click:Wikidata:Project chat"
+ },
+ {
+  "page": "www-wikidata-org-wiki-wikidata-main-page",
+  "goal": "Open the Wikidata main page",
+  "gold": "done"
+ },
+ {
+  "page": "archlinux-org",
+  "goal": "Download the Arch Linux installation ISO",
+  "gold": "click:Get Arch Linux"
+ },
+ {
+  "page": "archlinux-org",
+  "goal": "Search the official Arch packages for firefox",
+  "gold": "type_text:q|click:Arch Package Database"
+ },
+ {
+  "page": "archlinux-org",
+  "goal": "Show me how to install Arch step by step",
+  "gold": "click:Installation guide"
+ },
+ {
+  "page": "archlinux-org",
+  "goal": "Open the package details for sqlite from the core repo",
+  "gold": "click:Details for sqlite [core]"
+ },
+ {
+  "page": "archlinux-org",
+  "goal": "Read the full news post about the PHP remote code execution fix",
+  "gold": "click:View full article: Update to php*"
+ },
+ {
+  "page": "archlinux-org",
+  "goal": "How can I give money to the Arch project?",
+  "gold": "click:Help support Arch Linux"
+ },
+ {
+  "page": "archlinux-org",
+  "goal": "Buy an Arch Linux shirt",
+  "gold": "click:T-shirts"
+ },
+ {
+  "page": "archlinux-org",
+  "goal": "Find an Arch community that speaks Spanish",
+  "gold": "click:Arch communities in your native language"
+ },
+ {
+  "page": "archlinux-org",
+  "goal": "What is the newest version of the mise package listed on the Arch front page?",
+  "gold": "done"
+ },
+ {
+  "page": "caniuse-com",
+  "goal": "Check whether browsers support CSS nesting",
+  "gold": "type_text:search"
+ },
+ {
+  "page": "caniuse-com",
+  "goal": "See how well browsers handle AVIF images",
+  "gold": "click:AVIF|type_text:search"
+ },
+ {
+  "page": "caniuse-com",
+  "goal": "Compare feature support between two browsers side by side",
+  "gold": "click:Compare browsers"
+ },
+ {
+  "page": "caniuse-com",
+  "goal": "Show the full alphabetical list of features caniuse tracks",
+  "gold": "click:Index of features"
+ },
+ {
+  "page": "caniuse-com",
+  "goal": "What browser score does Safari get on caniuse?",
+  "gold": "done"
+ },
+ {
+  "page": "caniuse-com",
+  "goal": "Read MDN's documentation on the fetch API",
+  "gold": "navigate"
+ },
+ {
+  "page": "curl-se",
+  "goal": "Get the latest curl release",
+  "gold": "click:Download"
+ },
+ {
+  "page": "curl-se",
+  "goal": "Where can I ask for help with a curl problem?",
+  "gold": "click:Get Help"
+ },
+ {
+  "page": "curl-se",
+  "goal": "Which protocols does curl support?",
+  "gold": "done"
+ },
+ {
+  "page": "deno-com",
+  "goal": "Read the announcement about Deno joining Cloudflare",
+  "gold": "click:Learn more->"
+ },
+ {
+  "page": "deno-com",
+  "goal": "What's new in the latest Deno release?",
+  "gold": "click:v2.9 What’s new in Deno→"
+ },
+ {
+  "page": "deno-com",
+  "goal": "Look at Deno's source code",
+  "gold": "click:GitHub"
+ },
+ {
+  "page": "deno-com",
+  "goal": "Install Deno and write my first program",
+  "gold": "click:Get started|click:Docs"
+ },
+ {
+  "page": "deno-com",
+  "goal": "Close the Cloudflare announcement banner",
+  "gold": "click:Dismiss"
+ },
+ {
+  "page": "deno-com",
+  "goal": "Is Deno compatible with Node?",
+  "gold": "done"
+ },
+ {
+  "page": "elixir-lang-org",
+  "goal": "How do I install Elixir on my machine?",
+  "gold": "click:Install|click:Install now"
+ },
+ {
+  "page": "elixir-lang-org",
+  "goal": "Read the release announcement for Elixir 1.20",
+  "gold": "click:Elixir v1.20 released"
+ },
+ {
+  "page": "elixir-lang-org",
+  "goal": "Show the code example about pattern matching",
+  "gold": "click:Example 2: Control-flow with pattern matching"
+ },
+ {
+  "page": "elixir-lang-org",
+  "goal": "See which companies use Elixir in production",
+  "gold": "click:Case studies"
+ },
+ {
+  "page": "elixir-lang-org",
+  "goal": "Find books and courses for learning Elixir",
+  "gold": "click:Learning"
+ },
+ {
+  "page": "elixir-lang-org",
+  "goal": "What output does the word-frequency example produce?",
+  "gold": "done"
+ },
+ {
+  "page": "example-com",
+  "goal": "Read IANA's page about example domains",
+  "gold": "click:Learn more"
+ },
+ {
+  "page": "example-com",
+  "goal": "Open example.com",
+  "gold": "done"
+ },
+ {
+  "page": "example-com",
+  "goal": "Check the weather forecast for Amsterdam",
+  "gold": "navigate"
+ },
+ {
+  "page": "git-scm-com",
+  "goal": "Search the Git site for rebase",
+  "gold": "type_text:Type / to search entire site…"
+ },
+ {
+  "page": "git-scm-com",
+  "goal": "Install Git on my Linux machine",
+  "gold": "click:Install for Linux|click:Install Binary releases for all major platforms."
+ },
+ {
+  "page": "git-scm-com",
+  "goal": "Read the Pro Git book",
+  "gold": "click:Learn Pro Git book*"
+ },
+ {
+  "page": "git-scm-com",
+  "goal": "Find a graphical Git client",
+  "gold": "click:GUIs|click:Tools Command line*"
+ },
+ {
+  "page": "git-scm-com",
+  "goal": "What changed in the latest Git release?",
+  "gold": "click:Release Notes"
+ },
+ {
+  "page": "git-scm-com",
+  "goal": "What is the latest Git source release version?",
+  "gold": "done"
+ },
+ {
+  "page": "julialang-org",
+  "goal": "Install Julia",
+  "gold": "click:Install v1.13.4|click:Download"
+ },
+ {
+  "page": "julialang-org",
+  "goal": "Read the Julia manual section on multiple dispatch",
+  "gold": "click:multiple dispatch"
+ },
+ {
+  "page": "julialang-org",
+  "goal": "Support Julia financially through GitHub",
+  "gold": "click:Sponsor @JuliaLang on GitHub"
+ },
+ {
+  "page": "julialang-org",
+  "goal": "Switch the Julia site to a dark theme",
+  "gold": "click:Toggle dark mode"
+ },
+ {
+  "page": "julialang-org",
+  "goal": "Watch the talk about why multiple dispatch works so well",
+  "gold": "click:Unreasonable Effectiveness of Multiple Dispatch"
+ },
+ {
+  "page": "julialang-org",
+  "goal": "How many contributors does the Julia project have?",
+  "gold": "done"
+ },
+ {
+  "page": "kubernetes-io",
+  "goal": "Do the beginner tutorial for Kubernetes",
+  "gold": "click:Learn Kubernetes Basics"
+ },
+ {
+  "page": "kubernetes-io",
+  "goal": "Find Kubernetes certification courses",
+  "gold": "click:Training"
+ },
+ {
+  "page": "kubernetes-io",
+  "goal": "Search the Kubernetes docs for StatefulSet",
+  "gold": "type_text:Search this site"
+ },
+ {
+  "page": "kubernetes-io",
+  "goal": "Switch to the documentation of an older Kubernetes release",
+  "gold": "click:Versions"
+ },
+ {
+  "page": "kubernetes-io",
+  "goal": "Open the Kubernetes homepage",
+  "gold": "done"
+ },
+ {
+  "page": "kubernetes-io",
+  "goal": "Read the Docker Compose documentation",
+  "gold": "navigate"
+ },
+ {
+  "page": "lite-cnn-com",
+  "goal": "Will there be a government shutdown? Read CNN's explainer",
+  "gold": "click:Will the government shut down?*"
+ },
+ {
+  "page": "lite-cnn-com",
+  "goal": "Read how North Korea is funding its warships",
+  "gold": "click:Kim Jong Un turns to crowdfunding*"
+ },
+ {
+  "page": "lite-cnn-com",
+  "goal": "Read about Princess Diana's dress being auctioned",
+  "gold": "click:Princess Diana*"
+ },
+ {
+  "page": "lite-cnn-com",
+  "goal": "Open the story about the search for a Viking ship in Cuba",
+  "gold": "click:Museum hopes to resume search for Viking ship*"
+ },
+ {
+  "page": "lite-cnn-com",
+  "goal": "Show me today's CNN headlines",
+  "gold": "done"
+ },
+ {
+  "page": "lite-cnn-com",
+  "goal": "Check the current Premier League table",
+  "gold": "navigate"
+ },
+ {
+  "page": "nginx-org",
+  "goal": "Go to the nginx download page",
+  "gold": "click:download|click:nginx-1.*"
+ },
+ {
+  "page": "nginx-org",
+  "goal": "Read the beginner's guide to configuring nginx",
+  "gold": "click:Beginner's Guide"
+ },
+ {
+  "page": "nginx-org",
+  "goal": "Show the list of nginx security advisories",
+  "gold": "click:security"
+ },
+ {
+  "page": "nginx-org",
+  "goal": "Read the frequently asked questions about nginx",
+  "gold": "click:faq"
+ },
+ {
+  "page": "nginx-org",
+  "goal": "Browse the nginx source code",
+  "gold": "click:Code"
+ },
+ {
+  "page": "nginx-org",
+  "goal": "Find books about nginx",
+  "gold": "click:books"
+ },
+ {
+  "page": "nginx-org",
+  "goal": "Show this site in Russian",
+  "gold": "click:русский"
+ },
+ {
+  "page": "nginx-org",
+  "goal": "Get commercial support for nginx",
+  "gold": "click:available from F5, Inc.|click:enterprise"
+ },
+ {
+  "page": "nginx-org",
+  "goal": "When was the most recent nginx release?",
+  "gold": "done"
+ },
+ {
+  "page": "ocaml-org",
+  "goal": "Try OCaml in the browser without installing anything",
+  "gold": "click:Play|click:Try the Playground"
+ },
+ {
+  "page": "ocaml-org",
+  "goal": "Find an OCaml library for parsing JSON",
+  "gold": "type_text:Search OCaml packages|click:Packages"
+ },
+ {
+  "page": "ocaml-org",
+  "goal": "Install OCaml on my laptop",
+  "gold": "click:Install|click:Get Started"
+ },
+ {
+  "page": "ocaml-org",
+  "goal": "Read the release notes of the long-term support version",
+  "gold": "click:Long Term Support release: 4.14.5"
+ },
+ {
+  "page": "ocaml-org",
+  "goal": "Find the OCaml forums and meetups",
+  "gold": "click:Community"
+ },
+ {
+  "page": "ocaml-org",
+  "goal": "Which OCaml version is the latest release?",
+  "gold": "done"
+ },
+ {
+  "page": "packagist-org",
+  "goal": "Find the laravel/framework package",
+  "gold": "type_text:Search packages..."
+ },
+ {
+  "page": "packagist-org",
+  "goal": "Publish my PHP library on Packagist",
+  "gold": "click:Submit"
+ },
+ {
+  "page": "packagist-org",
+  "goal": "Log into Packagist",
+  "gold": "click:Sign in"
+ },
+ {
+  "page": "packagist-org",
+  "goal": "How do I get the Composer tool on my computer?",
+  "gold": "click:Install Composer"
+ },
+ {
+  "page": "packagist-org",
+  "goal": "Read the blog post about the Composer 2.11 release",
+  "gold": "click:Composer 2.11"
+ },
+ {
+  "page": "packagist-org",
+  "goal": "How many packages are published on Packagist?",
+  "gold": "done"
+ },
+ {
+  "page": "practice-expandtesting-com",
+  "goal": "Accept the data consent prompt",
+  "gold": "click:Consent"
+ },
+ {
+  "page": "practice-expandtesting-com",
+  "goal": "Look at the list of test cases",
+  "gold": "click:Consent"
+ },
+ {
+  "page": "practice-expandtesting-com",
+  "goal": "Practice writing XPath selectors",
+  "gold": "click:Consent"
+ },
+ {
+  "page": "practice-expandtesting-com",
+  "goal": "Search the examples for a login form",
+  "gold": "click:Consent"
+ },
+ {
+  "page": "practice-expandtesting-com",
+  "goal": "Choose which data the site may use instead of accepting everything",
+  "gold": "click:Manage options"
+ },
+ {
+  "page": "practice-expandtesting-com",
+  "goal": "See which advertising partners would get my data",
+  "gold": "click:List of partners."
+ },
+ {
+  "page": "react-dev",
+  "goal": "Start learning React from scratch",
+  "gold": "click:Learn|click:Learn React"
+ },
+ {
+  "page": "react-dev",
+  "goal": "Search the React docs for Suspense",
+  "gold": "click:Search Ctrl K"
+ },
+ {
+  "page": "react-dev",
+  "goal": "Open the API reference for React hooks",
+  "gold": "click:Reference|click:API Reference"
+ },
+ {
+  "page": "react-dev",
+  "goal": "Read the React docs in Japanese",
+  "gold": "click:Translations"
+ },
+ {
+  "page": "react-dev",
+  "goal": "Use dark mode on react.dev",
+  "gold": "click:Use Dark Mode"
+ },
+ {
+  "page": "react-dev",
+  "goal": "What is the current React version?",
+  "gold": "done"
+ },
+ {
+  "page": "search-marginalia-nu",
+  "goal": "Search for small websites about ham radio",
+  "gold": "type_text:Search the web!"
+ },
+ {
+  "page": "search-marginalia-nu",
+  "goal": "Use the old version of Marginalia Search",
+  "gold": "click:here"
+ },
+ {
+  "page": "search-marginalia-nu",
+  "goal": "Discover random interesting websites",
+  "gold": "click:Explore"
+ },
+ {
+  "page": "search-marginalia-nu",
+  "goal": "Chat with the Marginalia developers",
+  "gold": "click:Project Discord"
+ },
+ {
+  "page": "search-marginalia-nu",
+  "goal": "Open the full privacy statement of Marginalia",
+  "gold": "click:Privacy Statement"
+ },
+ {
+  "page": "search-marginalia-nu",
+  "goal": "Does Marginalia Search use AI?",
+  "gold": "done"
+ },
+ {
+  "page": "svelte-dev",
+  "goal": "Learn Svelte step by step with interactive lessons",
+  "gold": "click:Tutorial"
+ },
+ {
+  "page": "svelte-dev",
+  "goal": "Try out some Svelte code in the browser",
+  "gold": "click:Playground"
+ },
+ {
+  "page": "svelte-dev",
+  "goal": "Find add-on libraries made for Svelte",
+  "gold": "click:Packages"
+ },
+ {
+  "page": "svelte-dev",
+  "goal": "Join the Svelte Discord",
+  "gold": "click:Discord Chat"
+ },
+ {
+  "page": "svelte-dev",
+  "goal": "Search the Svelte docs for runes",
+  "gold": "type_text:Search"
+ },
+ {
+  "page": "svelte-dev",
+  "goal": "Which languages do I write Svelte components in?",
+  "gold": "done"
+ },
+ {
+  "page": "tildes-net",
+  "goal": "Log into Tildes",
+  "gold": "click:Log in"
+ },
+ {
+  "page": "tildes-net",
+  "goal": "Sort the topics by newest first",
+  "gold": "click:New"
+ },
+ {
+  "page": "tildes-net",
+  "goal": "Read the comments on the rebel canning article",
+  "gold": "click:45 comments"
+ },
+ {
+  "page": "tildes-net",
+  "goal": "Show only posts from the games group",
+  "gold": "click:~games"
+ },
+ {
+  "page": "tildes-net",
+  "goal": "Search Tildes for mechanical keyboards",
+  "gold": "type_text:q"
+ },
+ {
+  "page": "tildes-net",
+  "goal": "Open the article about building a theremin",
+  "gold": "click:Let’s make a theremin"
+ },
+ {
+  "page": "tildes-net",
+  "goal": "Read the news about Christian Eriksen retiring",
+  "gold": "click:Christian Eriksen*"
+ },
+ {
+  "page": "tildes-net",
+  "goal": "Browse the Advent of Code discussions",
+  "gold": "click:~comp.advent_of_code"
+ },
+ {
+  "page": "tildes-net",
+  "goal": "Open the Tildes home page with topics from all groups",
+  "gold": "done"
+ },
+ {
+  "page": "vuejs-org",
+  "goal": "Set up Vue in a new project",
+  "gold": "click:Install"
+ },
+ {
+  "page": "vuejs-org",
+  "goal": "Read the Vue guide from the beginning",
+  "gold": "click:Get Started"
+ },
+ {
+  "page": "vuejs-org",
+  "goal": "My app still runs Vue 2, where do I get security patches?",
+  "gold": "click:Get Security Updates for Vue 2"
+ },
+ {
+  "page": "vuejs-org",
+  "goal": "How can my company become a Vue sponsor?",
+  "gold": "click:Special Sponsor slot*"
+ },
+ {
+  "page": "vuejs-org",
+  "goal": "Find out why people choose Vue",
+  "gold": "click:Why Vue"
+ },
+ {
+  "page": "vuejs-org",
+  "goal": "Open the Vue.js homepage",
+  "gold": "done"
+ },
+ {
+  "page": "www-airbnb-com",
+  "goal": "Accept all cookies on Airbnb",
+  "gold": "click:Accept all"
+ },
+ {
+  "page": "www-airbnb-com",
+  "goal": "Allow only the cookies Airbnb needs to work",
+  "gold": "click:Only necessary"
+ },
+ {
+  "page": "www-airbnb-com",
+  "goal": "Book a cooking class with a local host",
+  "gold": "click:Experiences|click:Accept all|click:Only necessary"
+ },
+ {
+  "page": "www-airbnb-com",
+  "goal": "Find a hotel room on Airbnb",
+  "gold": "click:Hotels|click:Accept all|click:Only necessary"
+ },
+ {
+  "page": "www-airbnb-com",
+  "goal": "Create an Airbnb account",
+  "gold": "click:Log in or sign up|click:Accept all|click:Only necessary"
+ },
+ {
+  "page": "www-airbnb-com",
+  "goal": "Read Airbnb's cookie policy",
+  "gold": "click:Airbnb cookie policy"
+ },
+ {
+  "page": "www-cdc-gov",
+  "goal": "Read the current Ebola situation update",
+  "gold": "click:Ebola Situation Summary"
+ },
+ {
+  "page": "www-cdc-gov",
+  "goal": "Find CDC guidance on lead in children's toys",
+  "gold": "click:Lead in Toys"
+ },
+ {
+  "page": "www-cdc-gov",
+  "goal": "What is adenovirus?",
+  "gold": "click:About Adenovirus"
+ },
+ {
+  "page": "www-cdc-gov",
+  "goal": "View the CDC site in Spanish",
+  "gold": "click:Español"
+ },
+ {
+  "page": "www-cdc-gov",
+  "goal": "Search the CDC site for measles vaccine information",
+  "gold": "click:SEARCH"
+ },
+ {
+  "page": "www-cdc-gov",
+  "goal": "Open the CDC homepage",
+  "gold": "done"
+ },
+ {
+  "page": "www-decathlon-com",
+  "goal": "Keep shopping on the US Decathlon site",
+  "gold": "click:Stay on U.S. Site|press_escape"
+ },
+ {
+  "page": "www-decathlon-com",
+  "goal": "Switch to the Decathlon store for my own country",
+  "gold": "click:Select Your Country"
+ },
+ {
+  "page": "www-decathlon-com",
+  "goal": "Shop the Cyber Week deals",
+  "gold": "click:Stay on U.S. Site|press_escape"
+ },
+ {
+  "page": "www-decathlon-com",
+  "goal": "Find women's hiking jackets",
+  "gold": "click:Stay on U.S. Site|press_escape"
+ },
+ {
+  "page": "www-decathlon-com",
+  "goal": "Look at what's in my cart",
+  "gold": "click:Stay on U.S. Site|press_escape"
+ },
+ {
+  "page": "www-decathlon-com",
+  "goal": "Read Decathlon's privacy policy",
+  "gold": "click:Stay on U.S. Site|press_escape"
+ },
+ {
+  "page": "www-freebsd-org",
+  "goal": "Download the FreeBSD installer for a regular Intel PC",
+  "gold": "click:amd64"
+ },
+ {
+  "page": "www-freebsd-org",
+  "goal": "Get FreeBSD for a Raspberry Pi",
+  "gold": "click:aarch64"
+ },
+ {
+  "page": "www-freebsd-org",
+  "goal": "Read the FreeBSD 15.1 release notes",
+  "gold": "click:notes"
+ },
+ {
+  "page": "www-freebsd-org",
+  "goal": "Support FreeBSD with a donation",
+  "gold": "click:❤️ Donate"
+ },
+ {
+  "page": "www-freebsd-org",
+  "goal": "Search the FreeBSD website for jails",
+  "gold": "type_text:q"
+ },
+ {
+  "page": "www-freebsd-org",
+  "goal": "Which FreeBSD version is the newest release?",
+  "gold": "done"
+ },
+ {
+  "page": "www-gnu-org",
+  "goal": "Read the essays on free software philosophy",
+  "gold": "click:PHILOSOPHY"
+ },
+ {
+  "page": "www-gnu-org",
+  "goal": "Find the text of the GPL and other GNU licenses",
+  "gold": "click:LICENSES"
+ },
+ {
+  "page": "www-gnu-org",
+  "goal": "Find a fully free GNU/Linux distribution",
+  "gold": "click:DISTROS"
+ },
+ {
+  "page": "www-gnu-org",
+  "goal": "Donate to the Free Software Foundation",
+  "gold": "click:Donate|click:Our work begins by asking*"
+ },
+ {
+  "page": "www-gnu-org",
+  "goal": "Find a laptop that works with free software only",
+  "gold": "click:HARDWARE"
+ },
+ {
+  "page": "www-gnu-org",
+  "goal": "Open the GNU project homepage",
+  "gold": "done"
+ },
+ {
+  "page": "www-ikea-com-nl-en",
+  "goal": "Search IKEA for a Billy bookcase",
+  "gold": "type_text:Search for products, inspiration or new arrivals"
+ },
+ {
+  "page": "www-ikea-com-nl-en",
+  "goal": "Show me IKEA beds",
+  "gold": "click:Beds & mattresses"
+ },
+ {
+  "page": "www-ikea-com-nl-en",
+  "goal": "Choose my nearest IKEA store",
+  "gold": "click:Select store"
+ },
+ {
+  "page": "www-ikea-com-nl-en",
+  "goal": "Switch the IKEA site to Dutch",
+  "gold": "click:EN NL English*"
+ },
+ {
+  "page": "www-ikea-com-nl-en",
+  "goal": "Sign in to my IKEA account",
+  "gold": "click:Hej! Log in"
+ },
+ {
+  "page": "www-ikea-com-nl-en",
+  "goal": "How much discount do IKEA Family members get on dining tables?",
+  "gold": "done"
+ },
+ {
+  "page": "www-lua-org",
+  "goal": "Download the Lua source code",
+  "gold": "click:get a copy of Lua"
+ },
+ {
+  "page": "www-lua-org",
+  "goal": "Open the Lua reference manual and other documentation",
+  "gold": "click:read technical information"
+ },
+ {
+  "page": "www-lua-org",
+  "goal": "Show the Portuguese version of the Lua site",
+  "gold": "click:leia um resumo"
+ },
+ {
+  "page": "www-lua-org",
+  "goal": "Find Lua mailing lists and user groups",
+  "gold": "click:meet other Lua users"
+ },
+ {
+  "page": "www-lua-org",
+  "goal": "What's the latest news about Lua?",
+  "gold": "click:see what is happening with Lua"
+ },
+ {
+  "page": "www-lua-org",
+  "goal": "Find a JSON package on LuaRocks",
+  "gold": "navigate"
+ },
+ {
+  "page": "www-nasa-gov",
+  "goal": "Search NASA for Artemis II",
+  "gold": "type_text:Search"
+ },
+ {
+  "page": "www-nasa-gov",
+  "goal": "Watch NASA's streaming service",
+  "gold": "click:NASA+"
+ },
+ {
+  "page": "www-nasa-gov",
+  "goal": "See the first pictures from the Roman Space Telescope",
+  "gold": "click:Explore Roman's First Images"
+ },
+ {
+  "page": "www-nasa-gov",
+  "goal": "Listen to podcasts about the Roman telescope",
+  "gold": "click:Roman Podcast Series"
+ },
+ {
+  "page": "www-nasa-gov",
+  "goal": "Stop the slideshow from rotating",
+  "gold": "click:Pause slideshow"
+ },
+ {
+  "page": "www-nasa-gov",
+  "goal": "How many new images did NASA release from the Roman telescope?",
+  "gold": "done"
+ },
+ {
+  "page": "www-ns-nl-en",
+  "goal": "What changes with the new 2027 train timetable?",
+  "gold": "click:New timetable from 13 December*|click:Note: Timetable 2027*"
+ },
+ {
+  "page": "www-ns-nl-en",
+  "goal": "Show the NS site in Dutch",
+  "gold": "click:In het Nederlands"
+ },
+ {
+  "page": "www-ns-nl-en",
+  "goal": "Book an international train to Paris",
+  "gold": "click:NS International Open submenu"
+ },
+ {
+  "page": "www-ns-nl-en",
+  "goal": "Log into my NS account",
+  "gold": "click:Mijn NS Open submenu"
+ },
+ {
+  "page": "www-ns-nl-en",
+  "goal": "Arrange business travel for my company's employees",
+  "gold": "click:NS for business"
+ },
+ {
+  "page": "www-ns-nl-en",
+  "goal": "Is there a strike affecting how clean the trains are?",
+  "gold": "done"
+ },
+ {
+  "page": "www-reddit-com-r-programming",
+  "goal": "Show the newest posts on r/programming",
+  "gold": "wait"
+ },
+ {
+  "page": "www-reddit-com-r-programming",
+  "goal": "Read the top r/programming post of today",
+  "gold": "wait"
+ },
+ {
+  "page": "www-selenium-dev-selenium-web-web-form-html",
+  "goal": "Enter 'hello' in the text input",
+  "gold": "type_text:my-text"
+ },
+ {
+  "page": "www-selenium-dev-selenium-web-web-form-html",
+  "goal": "Write a longer message in the textarea",
+  "gold": "type_text:my-textarea"
+ },
+ {
+  "page": "www-selenium-dev-selenium-web-web-form-html",
+  "goal": "Fill in test123 as the password",
+  "gold": "type_text:my-password"
+ },
+ {
+  "page": "www-selenium-dev-selenium-web-web-form-html",
+  "goal": "Pick a city in the datalist dropdown by typing Seattle",
+  "gold": "type_text:Type to search..."
+ },
+ {
+  "page": "www-selenium-dev-selenium-web-web-form-html",
+  "goal": "Submit the form as it is",
+  "gold": "click:Submit"
+ },
+ {
+  "page": "www-selenium-dev-selenium-web-web-form-html",
+  "goal": "Go back to the list of Selenium test pages",
+  "gold": "click:Return to index"
+ },
+ {
+  "page": "www-swift-org",
+  "goal": "Install the Swift toolchain",
+  "gold": "click:Install (6.4.3)|click:Install"
+ },
+ {
+  "page": "www-swift-org",
+  "goal": "Which operating systems does Swift provide tools for?",
+  "gold": "done"
+ },
+ {
+  "page": "www-swift-org",
+  "goal": "Read the Kotlin coroutines guide",
+  "gold": "navigate"
+ },
+ {
+  "page": "www-torproject-org",
+  "goal": "Get the Tor Browser",
+  "gold": "click:Download Tor Browser"
+ },
+ {
+  "page": "www-torproject-org",
+  "goal": "Give money to the Tor Project",
+  "gold": "click:Donate|click:Donate now"
+ },
+ {
+  "page": "www-torproject-org",
+  "goal": "Get help when Tor won't connect",
+  "gold": "click:Support"
+ },
+ {
+  "page": "www-torproject-org",
+  "goal": "Read the history of the Tor Project",
+  "gold": "click:About"
+ },
+ {
+  "page": "www-torproject-org",
+  "goal": "Change the language of the Tor site",
+  "gold": "click:English (en)"
+ },
+ {
+  "page": "www-torproject-org",
+  "goal": "How many people donate to Tor every year?",
+  "gold": "done"
+ },
+ {
+  "page": "www-videolan-org-vlc",
+  "goal": "Download VLC media player",
+  "gold": "click:Download VLC"
+ },
+ {
+  "page": "www-videolan-org-vlc",
+  "goal": "Donate 10 euros to VideoLAN",
+  "gold": "type_text:amount"
+ },
+ {
+  "page": "www-videolan-org-vlc",
+  "goal": "Get help with a VLC playback problem",
+  "gold": "click:Support"
+ },
+ {
+  "page": "www-videolan-org-vlc",
+  "goal": "See the other software VideoLAN makes",
+  "gold": "click:Projects"
+ },
+ {
+  "page": "www-videolan-org-vlc",
+  "goal": "How can I contribute code to VLC?",
+  "gold": "click:Contribute"
+ },
+ {
+  "page": "www-videolan-org-vlc",
+  "goal": "How many times has VLC been downloaded?",
+  "gold": "done"
+ },
+ {
+  "page": "ziglang-org",
+  "goal": "Download the Zig compiler",
+  "gold": "click:Download & Documentation"
+ },
+ {
+  "page": "ziglang-org",
+  "goal": "Read the Zig developers' log",
+  "gold": "click:Devlog"
+ },
+ {
+  "page": "ziglang-org",
+  "goal": "Read the Rust book",
+  "gold": "navigate"
+ },
+ {
+  "page": "automationexercise-com",
+  "goal": "Agree to the site's data consent request",
+  "gold": "click:Consent"
+ },
+ {
+  "page": "automationexercise-com",
+  "goal": "Customise my consent choices instead of accepting everything",
+  "gold": "click:Manage options"
+ },
+ {
+  "page": "automationexercise-com",
+  "goal": "Show me what's in my shopping cart",
+  "gold": "click:Cart|click:Consent"
+ },
+ {
+  "page": "automationexercise-com",
+  "goal": "Create an account on this shop",
+  "gold": "click:Signup / Login|click:Consent"
+ },
+ {
+  "page": "automationexercise-com",
+  "goal": "Browse the women's clothing",
+  "gold": "click:WOMEN|click:Consent"
+ },
+ {
+  "page": "automationexercise-com",
+  "goal": "Open the Automation Exercise practice shop",
+  "gold": "done"
+ },
+ {
+  "page": "codeberg-org-explore-repos",
+  "goal": "Look up the Linux kernel repository on GitHub",
+  "gold": "navigate"
+ },
+ {
+  "page": "codeberg-org-explore-repos",
+  "goal": "Check GitHub's trending repositories today",
+  "gold": "navigate"
+ },
+ {
+  "page": "data-gov",
+  "goal": "Find datasets about wildfires",
+  "gold": "type_text:q"
+ },
+ {
+  "page": "data-gov",
+  "goal": "Which datasets do people look at the most?",
+  "gold": "click:Most Viewed Datasets"
+ },
+ {
+  "page": "data-gov",
+  "goal": "How do I use this site? Show me the guide",
+  "gold": "click:User Guide"
+ },
+ {
+  "page": "data-gov",
+  "goal": "Get in touch with the Data.gov team",
+  "gold": "click:CONTACT"
+ },
+ {
+  "page": "data-gov",
+  "goal": "Browse datasets grouped by the agency that publishes them",
+  "gold": "click:Datasets by Organization"
+ },
+ {
+  "page": "data-gov",
+  "goal": "How many datasets does Data.gov have?",
+  "gold": "done"
+ },
+ {
+  "page": "docs-djangoproject-com-en-stable",
+  "goal": "Begin the first part of the polls tutorial",
+  "gold": "click:Part 1: Requests and responses"
+ },
+ {
+  "page": "docs-djangoproject-com-en-stable",
+  "goal": "Read the docs page on installing Django",
+  "gold": "click:Installation"
+ },
+ {
+  "page": "docs-djangoproject-com-en-stable",
+  "goal": "Learn how to write tests for my app in the tutorial",
+  "gold": "click:Part 5: Testing"
+ },
+ {
+  "page": "docs-djangoproject-com-en-stable",
+  "goal": "Search the Django docs for QuerySet",
+  "gold": "type_text:Search (Ctrl+K)"
+ },
+ {
+  "page": "docs-djangoproject-com-en-stable",
+  "goal": "Report a bug I found in Django",
+  "gold": "click:ISSUES|click:ticket tracker"
+ },
+ {
+  "page": "docs-djangoproject-com-en-stable",
+  "goal": "Switch the docs to dark mode",
+  "gold": "click:Toggle theme (current theme: auto)"
+ },
+ {
+  "page": "docs-djangoproject-com-en-stable",
+  "goal": "Read the Django documentation in French",
+  "gold": "click:Language: en"
+ },
+ {
+  "page": "docs-djangoproject-com-en-stable",
+  "goal": "Make a personal donation to the Django Software Foundation",
+  "gold": "click:♥ DONATE|click:Orlando Divorce Lawyer*"
+ },
+ {
+  "page": "docs-djangoproject-com-en-stable",
+  "goal": "Open the Django documentation home page",
+  "gold": "done"
+ },
+ {
+  "page": "en-wikivoyage-org-wiki-main-page",
+  "goal": "Find the travel guide for Lisbon",
+  "gold": "type_text:Where would you like to travel?|type_text:Search Wikivoyage"
+ },
+ {
+  "page": "en-wikivoyage-org-wiki-main-page",
+  "goal": "Read the guide for Vienna's old city center",
+  "gold": "click:Vienna/Innere Stadt"
+ },
+ {
+  "page": "en-wikivoyage-org-wiki-main-page",
+  "goal": "Ask other travellers a question",
+  "gold": "click:Wikivoyage:Travel forum"
+ },
+ {
+  "page": "en-wikivoyage-org-wiki-main-page",
+  "goal": "Make an account on Wikivoyage",
+  "gold": "click:You are encouraged to create an account*"
+ },
+ {
+  "page": "en-wikivoyage-org-wiki-main-page",
+  "goal": "Browse suggested multi-day travel routes",
+  "gold": "click:Itineraries"
+ },
+ {
+  "page": "en-wikivoyage-org-wiki-main-page",
+  "goal": "Open the Wikivoyage main page",
+  "gold": "done"
+ },
+ {
+  "page": "fedoraproject-org",
+  "goal": "Read the announcement of the new Fedora release",
+  "gold": "click:Fedora Linux 45 released!"
+ },
+ {
+  "page": "fedoraproject-org",
+  "goal": "Find out about Fedora's contributor conference",
+  "gold": "click:EVENTS: Flock"
+ },
+ {
+  "page": "fedoraproject-org",
+  "goal": "What does it mean that Fedora is a Digital Public Good?",
+  "gold": "click:A Registered Digital Public Good"
+ },
+ {
+  "page": "fedoraproject-org",
+  "goal": "Open the Fedora Project homepage",
+  "gold": "done"
+ },
+ {
+  "page": "fedoraproject-org",
+  "goal": "Download Linux Mint",
+  "gold": "navigate"
+ },
+ {
+  "page": "gitlab-com-explore-projects",
+  "goal": "Filter the explore list to projects named terraform",
+  "gold": "type_text:Search|click:Search or go to… /"
+ },
+ {
+  "page": "gitlab-com-explore-projects",
+  "goal": "How much does GitLab cost?",
+  "gold": "click:Pricing"
+ },
+ {
+  "page": "gitlab-com-explore-projects",
+  "goal": "Log in to my GitLab account",
+  "gold": "click:Sign in"
+ },
+ {
+  "page": "gitlab-com-explore-projects",
+  "goal": "Show projects that are no longer being worked on",
+  "gold": "click:Inactive"
+ },
+ {
+  "page": "gitlab-com-explore-projects",
+  "goal": "Browse projects by topic",
+  "gold": "click:Topics"
+ },
+ {
+  "page": "gitlab-com-explore-projects",
+  "goal": "Show the active public projects on GitLab",
+  "gold": "done"
+ },
+ {
+  "page": "jupyter-org",
+  "goal": "Try Jupyter in my browser without installing anything",
+  "gold": "click:Try"
+ },
+ {
+  "page": "jupyter-org",
+  "goal": "How do I install JupyterLab on my computer?",
+  "gold": "click:Install"
+ },
+ {
+  "page": "jupyter-org",
+  "goal": "Report a security vulnerability in Jupyter",
+  "gold": "click:Security"
+ },
+ {
+  "page": "jupyter-org",
+  "goal": "Read about Jupyter Day and the 25 years celebration",
+  "gold": "click:Celebrating 25 years of Jupyter*"
+ },
+ {
+  "page": "jupyter-org",
+  "goal": "What's new in myst-theme 2.0?",
+  "gold": "click:New release: myst-theme 2.0*"
+ },
+ {
+  "page": "jupyter-org",
+  "goal": "Open the Project Jupyter homepage",
+  "gold": "done"
+ },
+ {
+  "page": "learn-microsoft-com-en-us",
+  "goal": "Decline the optional cookies",
+  "gold": "click:Reject"
+ },
+ {
+  "page": "learn-microsoft-com-en-us",
+  "goal": "Look up how to create an Azure storage account",
+  "gold": "type_text:Search Microsoft Learn|click:Open search"
+ },
+ {
+  "page": "learn-microsoft-com-en-us",
+  "goal": "Find training courses and hands-on labs",
+  "gold": "click:Training & Labs"
+ },
+ {
+  "page": "learn-microsoft-com-en-us",
+  "goal": "Ask the community a technical question",
+  "gold": "click:Q&A"
+ },
+ {
+  "page": "learn-microsoft-com-en-us",
+  "goal": "Sign in with my Microsoft account",
+  "gold": "click:Sign in"
+ },
+ {
+  "page": "learn-microsoft-com-en-us",
+  "goal": "Open Microsoft Learn",
+  "gold": "done"
+ },
+ {
+  "page": "lobste-rs",
+  "goal": "See the most recent submissions",
+  "gold": "click:Recent"
+ },
+ {
+  "page": "lobste-rs",
+  "goal": "Search Lobsters for posts about Nix",
+  "gold": "click:Search"
+ },
+ {
+  "page": "lobste-rs",
+  "goal": "Show all stories tagged rust",
+  "gold": "click:Tag rust"
+ },
+ {
+  "page": "lobste-rs",
+  "goal": "Read the discussion about making rustc faster",
+  "gold": "click:16 comments"
+ },
+ {
+  "page": "lobste-rs",
+  "goal": "Read the article on Goldilocks and elliptic curves",
+  "gold": "click:Goldilocks and Elliptic Curve Cryptography"
+ },
+ {
+  "page": "lobste-rs",
+  "goal": "Look at the profile of the user who posted the OCaml bootstrap story",
+  "gold": "click:tjammer"
+ },
+ {
+  "page": "lobste-rs",
+  "goal": "Read the PDF of Gödel's letter to von Neumann",
+  "gold": "click:Gödel’s letter to von Neumann (1956)"
+ },
+ {
+  "page": "lobste-rs",
+  "goal": "Sign in to Lobsters",
+  "gold": "click:Login"
+ },
+ {
+  "page": "lobste-rs",
+  "goal": "Show me the Lobsters front page",
+  "gold": "done"
+ },
+ {
+  "page": "nos-nl",
+  "goal": "Show the sports news",
+  "gold": "click:Sport"
+ },
+ {
+  "page": "nos-nl",
+  "goal": "Read teletext",
+  "gold": "click:Teletekst"
+ },
+ {
+  "page": "nos-nl",
+  "goal": "Wat is er nieuw in de politiek?",
+  "gold": "click:Politiek"
+ },
+ {
+  "page": "nos-nl",
+  "goal": "Read the story about Eriksen ending his football career",
+  "gold": "click:48 min. geleden • Voetbal Eriksen*"
+ },
+ {
+  "page": "nos-nl",
+  "goal": "Zoek op NOS naar artikelen over de woningmarkt",
+  "gold": "click:Zoeken"
+ },
+ {
+  "page": "nos-nl",
+  "goal": "Open the NOS front page",
+  "gold": "done"
+ },
+ {
+  "page": "ocw-mit-edu",
+  "goal": "Find free MIT courses on linear algebra",
+  "gold": "type_text:Search"
+ },
+ {
+  "page": "ocw-mit-edu",
+  "goal": "I'm a teacher looking for course materials to use in class",
+  "gold": "click:Educators Start Here"
+ },
+ {
+  "page": "ocw-mit-edu",
+  "goal": "I've never used OCW, where should I begin?",
+  "gold": "click:Get Started"
+ },
+ {
+  "page": "ocw-mit-edu",
+  "goal": "Send a question to the OCW staff",
+  "gold": "click:CONTACT US"
+ },
+ {
+  "page": "ocw-mit-edu",
+  "goal": "Donate to MIT OpenCourseWare",
+  "gold": "click:Give Now - Donate to MIT OpenCourseWare|click:Make a gift by December 31."
+ },
+ {
+  "page": "ocw-mit-edu",
+  "goal": "Do I need to register to use the lecture notes?",
+  "gold": "done"
+ },
+ {
+  "page": "pandas-pydata-org",
+  "goal": "Browse the full list of pandas functions and classes",
+  "gold": "click:API reference"
+ },
+ {
+  "page": "pandas-pydata-org",
+  "goal": "What changed in the latest pandas release?",
+  "gold": "click:What's new in 3.1.2|click:Release notes"
+ },
+ {
+  "page": "pandas-pydata-org",
+  "goal": "Experiment with pandas in the browser without installing it",
+  "gold": "click:Try pandas online"
+ },
+ {
+  "page": "pandas-pydata-org",
+  "goal": "Post a pandas question on Stack Overflow",
+  "gold": "click:Ask a question"
+ },
+ {
+  "page": "pandas-pydata-org",
+  "goal": "What is the latest pandas version?",
+  "gold": "done"
+ },
+ {
+  "page": "pandas-pydata-org",
+  "goal": "Open the NumPy documentation",
+  "gold": "navigate"
+ },
+ {
+  "page": "practice-expandtesting-com-login",
+  "goal": "Accept the consent request",
+  "gold": "click:Consent"
+ },
+ {
+  "page": "practice-expandtesting-com-login",
+  "goal": "Register a new account on the practice site",
+  "gold": "click:here|click:Consent"
+ },
+ {
+  "page": "practice-expandtesting-com-login",
+  "goal": "Buy the site owners a coffee",
+  "gold": "click:Buy us a coffee|click:Consent"
+ },
+ {
+  "page": "practice-expandtesting-com-login",
+  "goal": "Choose which data uses I allow",
+  "gold": "click:Manage options"
+ },
+ {
+  "page": "practice-expandtesting-com-login",
+  "goal": "See the list of vendors that would get my data",
+  "gold": "click:List of partners."
+ },
+ {
+  "page": "practice-expandtesting-com-login",
+  "goal": "What password should I use on this practice login page?",
+  "gold": "done"
+ },
+ {
+  "page": "rubygems-org",
+  "goal": "Find the rails gem",
+  "gold": "type_text:Search Gems…"
+ },
+ {
+  "page": "rubygems-org",
+  "goal": "Create a RubyGems account",
+  "gold": "click:Sign up"
+ },
+ {
+  "page": "rubygems-org",
+  "goal": "Download the RubyGems package manager",
+  "gold": "click:Install RubyGems"
+ },
+ {
+  "page": "rubygems-org",
+  "goal": "Which gems are downloaded the most?",
+  "gold": "click:stats"
+ },
+ {
+  "page": "rubygems-org",
+  "goal": "Read RubyGems news",
+  "gold": "click:blog"
+ },
+ {
+  "page": "rubygems-org",
+  "goal": "How many gem downloads has RubyGems served in total?",
+  "gold": "done"
+ },
+ {
+  "page": "signal-org",
+  "goal": "Download Signal for my phone",
+  "gold": "click:Get Signal"
+ },
+ {
+  "page": "signal-org",
+  "goal": "I need help with Signal",
+  "gold": "click:Help"
+ },
+ {
+  "page": "signal-org",
+  "goal": "Donate to Signal",
+  "gold": "click:Give Now|click:Give Today!"
+ },
+ {
+  "page": "signal-org",
+  "goal": "Read Signal's documentation on its protocol",
+  "gold": "click:Developers"
+ },
+ {
+  "page": "signal-org",
+  "goal": "View this site in Spanish",
+  "gold": "click:Change Language"
+ },
+ {
+  "page": "signal-org",
+  "goal": "Is Signal run by a nonprofit?",
+  "gold": "done"
+ },
+ {
+  "page": "testpages-eviltester-com-styled-index-html",
+  "goal": "Try the AI chatbot practice app",
+  "gold": "click:AI Chat Bot App"
+ },
+ {
+  "page": "testpages-eviltester-com-styled-index-html",
+  "goal": "Find practice pages about handling alerts",
+  "gold": "click:Alerts2"
+ },
+ {
+  "page": "testpages-eviltester-com-styled-index-html",
+  "goal": "Join the site's Patreon",
+  "gold": "click:Learn more|click:Learn More|click:Support These Pages"
+ },
+ {
+  "page": "testpages-eviltester-com-styled-index-html",
+  "goal": "Practice the infinite scroll synchronization challenge",
+  "gold": "click:Server Side Infinite Scroll challenge"
+ },
+ {
+  "page": "testpages-eviltester-com-styled-index-html",
+  "goal": "Watch the overview video",
+  "gold": "click:Overview Video"
+ },
+ {
+  "page": "testpages-eviltester-com-styled-index-html",
+  "goal": "Open the Software Testing Practice Pages home",
+  "gold": "done"
+ },
+ {
+  "page": "ubuntu-com",
+  "goal": "Allow all cookies on the Ubuntu site",
+  "gold": "click:Accept all"
+ },
+ {
+  "page": "ubuntu-com",
+  "goal": "Download Ubuntu desktop",
+  "gold": "click:Download Ubuntu|click:Get Ubuntu"
+ },
+ {
+  "page": "ubuntu-com",
+  "goal": "Find a job at Canonical",
+  "gold": "click:Careers"
+ },
+ {
+  "page": "ubuntu-com",
+  "goal": "Log in to my Ubuntu One account",
+  "gold": "click:Sign in"
+ },
+ {
+  "page": "ubuntu-com",
+  "goal": "Search ubuntu.com for Livepatch",
+  "gold": "click:Search"
+ },
+ {
+  "page": "ubuntu-com",
+  "goal": "Open ubuntu.com",
+  "gold": "done"
+ },
+ {
+  "page": "web-dev",
+  "goal": "Dismiss the cookie banner",
+  "gold": "click:OK, got it"
+ },
+ {
+  "page": "web-dev",
+  "goal": "Find articles about Core Web Vitals",
+  "gold": "type_text:Search"
+ },
+ {
+  "page": "web-dev",
+  "goal": "Learn how to apply Baseline in my project",
+  "gold": "click:How to use Baseline"
+ },
+ {
+  "page": "web-dev",
+  "goal": "Read about Modern Web Guidance becoming stable",
+  "gold": "click:Read the announcement"
+ },
+ {
+  "page": "web-dev",
+  "goal": "Sign in with my Google account",
+  "gold": "click:Sign in"
+ },
+ {
+  "page": "web-dev",
+  "goal": "Open web.dev",
+  "gold": "done"
+ },
+ {
+  "page": "www-aljazeera-com",
+  "goal": "Reject the tracking cookies",
+  "gold": "click:Reject all"
+ },
+ {
+  "page": "www-aljazeera-com",
+  "goal": "Watch Al Jazeera live",
+  "gold": "click:link to live stream video player"
+ },
+ {
+  "page": "www-aljazeera-com",
+  "goal": "Read the latest news from Africa",
+  "gold": "click:Africa"
+ },
+ {
+  "page": "www-aljazeera-com",
+  "goal": "Read opinion pieces",
+  "gold": "click:Opinion"
+ },
+ {
+  "page": "www-aljazeera-com",
+  "goal": "Why is Pakistan short of wheat?",
+  "gold": "click:Why Pakistan is battling a wheat crisis despite being a major producer"
+ },
+ {
+  "page": "www-aljazeera-com",
+  "goal": "Search Al Jazeera for articles about Sudan",
+  "gold": "click:Click here to search"
+ },
+ {
+  "page": "www-aljazeera-com",
+  "goal": "Read the explainer on the new US sanctions on Iranian oil",
+  "gold": "click:New US sanctions on Iran*"
+ },
+ {
+  "page": "www-aljazeera-com",
+  "goal": "See the latest sports news",
+  "gold": "click:Sport"
+ },
+ {
+  "page": "www-aljazeera-com",
+  "goal": "Open Al Jazeera's homepage",
+  "gold": "done"
+ },
+ {
+  "page": "www-bing-com",
+  "goal": "Search the web for cheap flights to Lisbon",
+  "gold": "type_text:Enter your search term"
+ },
+ {
+  "page": "www-bing-com",
+  "goal": "Open Bing Maps",
+  "gold": "click:Maps"
+ },
+ {
+  "page": "www-bing-com",
+  "goal": "Switch Bing to Dutch",
+  "gold": "click:Nederlands"
+ },
+ {
+  "page": "www-bing-com",
+  "goal": "Generate an image with AI",
+  "gold": "click:Create images and text with AI"
+ },
+ {
+  "page": "www-bing-com",
+  "goal": "Open the Bing search page",
+  "gold": "done"
+ },
+ {
+  "page": "www-bing-com",
+  "goal": "Go to DuckDuckGo",
+  "gold": "navigate"
+ },
+ {
+  "page": "www-coursera-org",
+  "goal": "Find courses on machine learning",
+  "gold": "type_text:Search catalog"
+ },
+ {
+  "page": "www-coursera-org",
+  "goal": "Create a free Coursera account",
+  "gold": "click:Join for Free|click:Join for free"
+ },
+ {
+  "page": "www-coursera-org",
+  "goal": "Get Coursera for my company's employees",
+  "gold": "click:For Businesses|click:Try Coursera for Teams"
+ },
+ {
+  "page": "www-coursera-org",
+  "goal": "Show the courses everyone is taking",
+  "gold": "click:Most popular"
+ },
+ {
+  "page": "www-coursera-org",
+  "goal": "Look for an online degree program",
+  "gold": "click:Degrees"
+ },
+ {
+  "page": "www-coursera-org",
+  "goal": "How many learners use Coursera?",
+  "gold": "done"
+ },
+ {
+  "page": "www-demoblaze-com",
+  "goal": "Browse laptops",
+  "gold": "click:Laptops"
+ },
+ {
+  "page": "www-demoblaze-com",
+  "goal": "What's in my cart?",
+  "gold": "click:Cart"
+ },
+ {
+  "page": "www-demoblaze-com",
+  "goal": "Create a store account",
+  "gold": "click:Sign up"
+ },
+ {
+  "page": "www-demoblaze-com",
+  "goal": "Send the store a message",
+  "gold": "click:Contact"
+ },
+ {
+  "page": "www-demoblaze-com",
+  "goal": "Open the product store's home page",
+  "gold": "done"
+ },
+ {
+  "page": "www-demoblaze-com",
+  "goal": "Look up this phone's price on amazon.com",
+  "gold": "navigate"
+ },
+ {
+  "page": "www-fsf-org",
+  "goal": "Close the fundraising popup",
+  "gold": "press_escape"
+ },
+ {
+  "page": "www-fsf-org",
+  "goal": "Become an FSF member",
+  "gold": "click:Join"
+ },
+ {
+  "page": "www-fsf-org",
+  "goal": "Give money to the FSF",
+  "gold": "click:Donate"
+ },
+ {
+  "page": "www-fsf-org",
+  "goal": "Read the full fundraising appeal",
+  "gold": "click:Read more"
+ },
+ {
+  "page": "www-fsf-org",
+  "goal": "Read about software licensing at the FSF",
+  "gold": "press_escape|click:Licensing"
+ },
+ {
+  "page": "www-fsf-org",
+  "goal": "What is the FSF's fundraising goal?",
+  "gold": "done"
+ },
+ {
+  "page": "www-haskell-org",
+  "goal": "Install GHC on my laptop",
+  "gold": "click:Downloads|click:Get started"
+ },
+ {
+  "page": "www-haskell-org",
+  "goal": "Run some Haskell code in the browser",
+  "gold": "click:Playground|click:Try in the Playground"
+ },
+ {
+  "page": "www-haskell-org",
+  "goal": "Read the Haskell blog",
+  "gold": "click:Blog"
+ },
+ {
+  "page": "www-haskell-org",
+  "goal": "Report a security issue in a Haskell package",
+  "gold": "click:Security"
+ },
+ {
+  "page": "www-haskell-org",
+  "goal": "Why should I use Haskell?",
+  "gold": "done"
+ },
+ {
+  "page": "www-haskell-org",
+  "goal": "Check the latest OCaml release",
+  "gold": "navigate"
+ },
+ {
+  "page": "www-libreoffice-org",
+  "goal": "Get LibreOffice for my Mac",
+  "gold": "click:Download|click:DOWNLOAD NOW"
+ },
+ {
+  "page": "www-libreoffice-org",
+  "goal": "Find help with a problem in LibreOffice Writer",
+  "gold": "click:Get Help"
+ },
+ {
+  "page": "www-libreoffice-org",
+  "goal": "Volunteer for the LibreOffice project",
+  "gold": "click:Community|click:JOIN OUR COMMUNITY"
+ },
+ {
+  "page": "www-libreoffice-org",
+  "goal": "Search the LibreOffice website",
+  "gold": "click:Search"
+ },
+ {
+  "page": "www-libreoffice-org",
+  "goal": "Donate to LibreOffice",
+  "gold": "click:DONATE"
+ },
+ {
+  "page": "www-libreoffice-org",
+  "goal": "Is LibreOffice open source?",
+  "gold": "done"
+ },
+ {
+  "page": "www-merriam-webster-com",
+  "goal": "Look up the definition of serendipity on Merriam-Webster",
+  "gold": "wait"
+ },
+ {
+  "page": "www-merriam-webster-com",
+  "goal": "See today's word of the day",
+  "gold": "wait"
+ },
+ {
+  "page": "www-noaa-gov",
+  "goal": "Check the weather forecast for my town",
+  "gold": "click:Find your local weather|click:Weather"
+ },
+ {
+  "page": "www-noaa-gov",
+  "goal": "Search NOAA for the hurricane season outlook",
+  "gold": "type_text:Enter Search Terms"
+ },
+ {
+  "page": "www-noaa-gov",
+  "goal": "Learn about national marine sanctuaries",
+  "gold": "click:Sanctuaries"
+ },
+ {
+  "page": "www-noaa-gov",
+  "goal": "Read the story about NOAA's new fire detection",
+  "gold": "click:NOAA advances the future of fire detection"
+ },
+ {
+  "page": "www-noaa-gov",
+  "goal": "Find out about the El Niño ocean forecast",
+  "gold": "click:As El Nino menaces*"
+ },
+ {
+  "page": "www-noaa-gov",
+  "goal": "Open NOAA's homepage",
+  "gold": "done"
+ },
+ {
+  "page": "www-php-net",
+  "goal": "Download the latest PHP",
+  "gold": "click:Download|click:Downloads|click:8.6.0"
+ },
+ {
+  "page": "www-php-net",
+  "goal": "Get PHP 8.2 for an old server",
+  "gold": "click:8.2.36"
+ },
+ {
+  "page": "www-php-net",
+  "goal": "What features does PHP 8.6 add?",
+  "gold": "click:What's new in 8.6|click:PHP 8.6.0 Released!"
+ },
+ {
+  "page": "www-php-net",
+  "goal": "Look up the str_contains function in the manual",
+  "gold": "click:Search docs|click:Documentation"
+ },
+ {
+  "page": "www-php-net",
+  "goal": "Learn about the foundation that funds PHP's development",
+  "gold": "click:The PHP Foundation"
+ },
+ {
+  "page": "www-php-net",
+  "goal": "When was PHP 8.6.0 released?",
+  "gold": "done"
+ },
+ {
+  "page": "www-rijksoverheid-nl",
+  "goal": "Hoe hoog is het minimumloon volgend jaar?",
+  "gold": "click:Bedragen minimumloon 2027"
+ },
+ {
+  "page": "www-rijksoverheid-nl",
+  "goal": "What are the requirements for a passport photo?",
+  "gold": "click:Eisen pasfoto voor paspoort of ID"
+ },
+ {
+  "page": "www-rijksoverheid-nl",
+  "goal": "Search the site for the rules on flying drones",
+  "gold": "type_text:q"
+ },
+ {
+  "page": "www-rijksoverheid-nl",
+  "goal": "I want information about renting a home",
+  "gold": "click:Bouwen en wonen*"
+ },
+ {
+  "page": "www-rijksoverheid-nl",
+  "goal": "Wat is de boete voor illegaal vuurwerk?",
+  "gold": "click:Boetes en straffen voor verboden vuurwerk"
+ },
+ {
+  "page": "www-rijksoverheid-nl",
+  "goal": "Open de homepage van de Rijksoverheid",
+  "gold": "done"
+ },
+ {
+  "page": "www-si-edu",
+  "goal": "See what's on at the Smithsonian museums this week",
+  "gold": "wait"
+ },
+ {
+  "page": "www-si-edu",
+  "goal": "Plan a visit to the Air and Space Museum",
+  "gold": "wait"
+ },
+ {
+  "page": "www-thunderbird-net-en-us",
+  "goal": "Download Thunderbird for my computer",
+  "gold": "click:Download|click:Find the latest version of Thunderbird.|click:Download and languages options"
+ },
+ {
+  "page": "www-thunderbird-net-en-us",
+  "goal": "Get Thunderbird in German",
+  "gold": "click:Download and languages options"
+ },
+ {
+  "page": "www-thunderbird-net-en-us",
+  "goal": "Support Thunderbird financially",
+  "gold": "click:Donate"
+ },
+ {
+  "page": "www-thunderbird-net-en-us",
+  "goal": "Sign up for Thunderbird's own email service",
+  "gold": "click:Thundermail"
+ },
+ {
+  "page": "www-thunderbird-net-en-us",
+  "goal": "Find out how to contribute to Thunderbird",
+  "gold": "click:Contribute"
+ },
+ {
+  "page": "www-thunderbird-net-en-us",
+  "goal": "Does Thunderbird cost anything?",
+  "gold": "done"
+ },
+ {
+  "page": "www-typescriptlang-org",
+  "goal": "Write some TypeScript in the browser to experiment",
+  "gold": "click:Playground"
+ },
+ {
+  "page": "www-typescriptlang-org",
+  "goal": "Read the TypeScript handbook",
+  "gold": "click:Handbook"
+ },
+ {
+  "page": "www-typescriptlang-org",
+  "goal": "Read the TypeScript 7.0 announcement",
+  "gold": "click:TypeScript 7.0"
+ },
+ {
+  "page": "www-typescriptlang-org",
+  "goal": "Search the TypeScript site for utility types",
+  "gold": "type_text:Search the TypeScript site"
+ },
+ {
+  "page": "www-typescriptlang-org",
+  "goal": "Show how TypeScript works with JSX",
+  "gold": "click:JSX"
+ },
+ {
+  "page": "www-typescriptlang-org",
+  "goal": "What is TypeScript?",
+  "gold": "done"
+ },
+ {
+  "page": "www-who-int",
+  "goal": "Read the new WHO report on water and sanitation",
+  "gold": "click:Learn more"
+ },
+ {
+  "page": "www-who-int",
+  "goal": "Find WHO information about measles",
+  "gold": "click:Health topics|type_text:Search Input"
+ },
+ {
+  "page": "www-who-int",
+  "goal": "Read WHO's latest press releases",
+  "gold": "click:Newsroom"
+ },
+ {
+  "page": "www-who-int",
+  "goal": "View the WHO website in French",
+  "gold": "click:English"
+ },
+ {
+  "page": "www-who-int",
+  "goal": "See the WHO's current emergency responses",
+  "gold": "click:Emergencies"
+ },
+ {
+  "page": "www-who-int",
+  "goal": "Open the WHO homepage",
+  "gold": "done"
+ }
+]

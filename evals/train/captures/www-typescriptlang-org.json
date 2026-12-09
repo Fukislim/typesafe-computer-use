@@ -1,0 +1,449 @@
+{
+ "url": "https://www.typescriptlang.org/",
+ "title": "TypeScript: JavaScript With Syntax For Types.",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "TypeScript Home Page",
+   "x": 100,
+   "y": 24,
+   "w": 200,
+   "h": 48,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.typescriptlang.org/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "Download",
+   "x": 245,
+   "y": 24,
+   "w": 90,
+   "h": 49,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.typescriptlang.org/download/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "Docs",
+   "x": 316,
+   "y": 24,
+   "w": 51,
+   "h": 49,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.typescriptlang.org/docs/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "Handbook",
+   "x": 388,
+   "y": 24,
+   "w": 92,
+   "h": 49,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.typescriptlang.org/docs/handbook/intro.html",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "a",
+   "role": "",
+   "name": "Community",
+   "x": 484,
+   "y": 24,
+   "w": 101,
+   "h": 49,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.typescriptlang.org/community/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "a",
+   "role": "",
+   "name": "Playground",
+   "x": 584,
+   "y": 24,
+   "w": 99,
+   "h": 49,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.typescriptlang.org/play/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "a",
+   "role": "",
+   "name": "Tools",
+   "x": 660,
+   "y": 24,
+   "w": 53,
+   "h": 49,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.typescriptlang.org/tools/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 7,
+   "tag": "input",
+   "role": "search",
+   "name": "Search the TypeScript site",
+   "x": 1350,
+   "y": 24,
+   "w": 150,
+   "h": 48,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 8,
+   "tag": "li",
+   "role": "tab",
+   "name": "Editor Checks",
+   "x": 782,
+   "y": 150,
+   "w": 104,
+   "h": 40,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 9,
+   "tag": "li",
+   "role": "tab",
+   "name": "Auto-complete",
+   "x": 891,
+   "y": 150,
+   "w": 113,
+   "h": 40,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 10,
+   "tag": "li",
+   "role": "tab",
+   "name": "Interfaces",
+   "x": 987,
+   "y": 150,
+   "w": 80,
+   "h": 40,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 11,
+   "tag": "li",
+   "role": "tab",
+   "name": "JSX",
+   "x": 1047,
+   "y": 150,
+   "w": 41,
+   "h": 40,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 12,
+   "tag": "a",
+   "role": "button",
+   "name": "Try TypeScript Now Online or via npm",
+   "x": 308,
+   "y": 375,
+   "w": 239,
+   "h": 61,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.typescriptlang.org/download",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 13,
+   "tag": "a",
+   "role": "button",
+   "name": "Show code sample",
+   "x": 1220,
+   "y": 423,
+   "w": 36,
+   "h": 36,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.typescriptlang.org/#",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 14,
+   "tag": "a",
+   "role": "",
+   "name": "TypeScript 7.0",
+   "x": 498,
+   "y": 505,
+   "w": 118,
+   "h": 26,
+   "in_view": true,
+   "covered": false,
+   "href": "https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 15,
+   "tag": "a",
+   "role": "",
+   "name": "7.1",
+   "x": 717,
+   "y": 505,
+   "w": 25,
+   "h": 26,
+   "in_view": true,
+   "covered": false,
+   "href": "https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-rc/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 16,
+   "tag": "div",
+   "role": "",
+   "name": "Skip to main content TypeScript Download Docs Handbook Community Playground Tools TypeScript is JavaScript with syntax f",
+   "x": 700,
+   "y": 3225,
+   "w": 1425,
+   "h": 6450,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 7.278042000052665,
+ "raw_count": 17,
+ "can_scroll": true,
+ "history_len": 26,
+ "field_count": 1,
+ "scroll_y": 0,
+ "scroll_max": 5693,
+ "candidates": 66,
+ "below_fold": 31,
+ "text": [
+  {
+   "text": "TypeScript is JavaScript with syntax for types.",
+   "x": 189,
+   "y": 128,
+   "w": 508,
+   "h": 90
+  },
+  {
+   "text": "const = {",
+   "x": 743,
+   "y": 183,
+   "w": 464,
+   "h": 16
+  },
+  {
+   "text": "Property 'name' does not exist on type '{ firstName: string; lastName: string; role: string; }'. Property 'name' does not exist on type '{ firstName: string; lastName: string; role: string; }'.",
+   "x": 743,
+   "y": 183,
+   "w": 464,
+   "h": 184
+  },
+  {
+   "text": "user",
+   "x": 792,
+   "y": 183,
+   "w": 33,
+   "h": 17
+  },
+  {
+   "text": ": \"Angela\" ,",
+   "x": 743,
+   "y": 199,
+   "w": 464,
+   "h": 16
+  },
+  {
+   "text": "firstName",
+   "x": 759,
+   "y": 199,
+   "w": 74,
+   "h": 17
+  },
+  {
+   "text": ": \"Davis\" ,",
+   "x": 743,
+   "y": 215,
+   "w": 464,
+   "h": 16
+  },
+  {
+   "text": "lastName",
+   "x": 759,
+   "y": 215,
+   "w": 66,
+   "h": 17
+  },
+  {
+   "text": ": \"Professor\" ,",
+   "x": 743,
+   "y": 231,
+   "w": 464,
+   "h": 16
+  },
+  {
+   "text": "role",
+   "x": 759,
+   "y": 231,
+   "w": 33,
+   "h": 17
+  },
+  {
+   "text": "TypeScript is a strongly typed programming language that builds on JavaScript, giving you better tooling at any scale.",
+   "x": 189,
+   "y": 244,
+   "w": 508,
+   "h": 81
+  },
+  {
+   "text": "console",
+   "x": 743,
+   "y": 279,
+   "w": 57,
+   "h": 17
+  },
+  {
+   "text": ". ( . )",
+   "x": 743,
+   "y": 279,
+   "w": 464,
+   "h": 16
+  },
+  {
+   "text": "log",
+   "x": 808,
+   "y": 279,
+   "w": 25,
+   "h": 17
+  },
+  {
+   "text": "name",
+   "x": 882,
+   "y": 279,
+   "w": 33,
+   "h": 17
+  },
+  {
+   "text": "Try TypeScript Now",
+   "x": 205,
+   "y": 352,
+   "w": 141,
+   "h": 22
+  },
+  {
+   "text": "Online or via npm",
+   "x": 205,
+   "y": 375,
+   "w": 141,
+   "h": 22
+  },
+  {
+   "text": "is now available , has a release candidate to try.",
+   "x": 32,
+   "y": 492,
+   "w": 1361,
+   "h": 27
+  },
+  {
+   "text": "What is TypeScript?",
+   "x": 173,
+   "y": 594,
+   "w": 1080,
+   "h": 40
+  },
+  {
+   "text": "JavaScript and More",
+   "x": 189,
+   "y": 683,
+   "w": 328,
+   "h": 26
+  },
+  {
+   "text": "A Result You Can Trust",
+   "x": 549,
+   "y": 683,
+   "w": 328,
+   "h": 26
+  },
+  {
+   "text": "Safety at Scale",
+   "x": 909,
+   "y": 683,
+   "w": 328,
+   "h": 26
+  },
+  {
+   "text": "TypeScript adds additional syntax to JavaScript to support a tighter integration with your editor . Catch errors early in your editor.",
+   "x": 189,
+   "y": 749,
+   "w": 328,
+   "h": 108
+  },
+  {
+   "text": "TypeScript code converts to JavaScript, which runs anywhere JavaScript runs : In a browser, on Node.js, Deno, Bun and in your apps.",
+   "x": 549,
+   "y": 749,
+   "w": 328,
+   "h": 108
+  },
+  {
+   "text": "TypeScript understands JavaScript and uses type inference to give you great tooling without additional code.",
+   "x": 909,
+   "y": 749,
+   "w": 328,
+   "h": 108
+  }
+ ]
+}

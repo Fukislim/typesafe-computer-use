@@ -16,3 +16,4 @@ infra/gcp/*.tfstate*
 /evals/teachers/
 evals/results/*/*.jsonl
 evals/results/*/*.log
+/evals/datasets/train*/

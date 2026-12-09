@@ -276,10 +276,14 @@ otherwise.
 7. **Distilling a hosted model into d1-2B.** System One replies carry every option's probability,
    which suits distillation, but Google's and OpenAI's API terms have barred using outputs to
    build competing models. Recommended: the maintainer checks the Gemini Decision and OpenCode Go
-   terms first; then fix the kind question (Phase 11 step 2), and only then a pilot of about
-   3,000 training decisions from new scenarios (never dataset v0) with a LoRA on this Mac or the
-   maintainer's RTX 5060 Ti 16 GB, kept only if d1-2B's test accuracy moves clearly from 0.458
-   toward 0.7. `clicker-eval teachers` builds the rows. Measured on v0 test (2026-12-09): in 179
+   terms first, and Anthropic's for the training inputs (`evals/train/`, 3,061 decisions written
+   by Claude agents, built on 2026-12-09); then fix the kind question (Phase 11 step 2), and only
+   then a pilot with a LoRA on this Mac or the maintainer's RTX 5060 Ti 16 GB, kept only if
+   d1-2B's accuracy moves clearly from 0.458 toward 0.7 on captured test as well as generated
+   test, since the generated training screens come from the same generator. Teacher answers
+   collected before the kind fix still map onto it by kind name; review the training records
+   where Jev and Gemini disagree with the gold before training. `clicker-eval teachers` builds
+   the rows. Measured on v0 test (2026-12-09): in 179
    of d1-2B's 343 misses it answers kind `none` where `click_item` is right, which the kind fix
    may cure without training; on the 9 records all three hosted models miss, d1-2B misses too, so
    its own answers add no labels; Gemini returns full-precision probabilities while Luna and Jev

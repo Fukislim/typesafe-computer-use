@@ -1,0 +1,108 @@
+{
+ "url": "https://www.reddit.com/r/programming/",
+ "title": "Reddit - Prove your humanity",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "Reddit, Inc. © \"2026\". All rights reserved.",
+   "x": 139,
+   "y": 725,
+   "w": 250,
+   "h": 14,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.redditinc.com/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "User Agreement",
+   "x": 1110,
+   "y": 725,
+   "w": 98,
+   "h": 14,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.reddit.com/help/useragreement",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "Privacy Policy",
+   "x": 1224,
+   "y": 725,
+   "w": 82,
+   "h": 14,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.reddit.com/help/privacypolicy",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "Content Policy",
+   "x": 1332,
+   "y": 725,
+   "w": 86,
+   "h": 14,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.reddit.com/help/contentpolicy",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "a",
+   "role": "",
+   "name": "Help",
+   "x": 1412,
+   "y": 725,
+   "w": 27,
+   "h": 14,
+   "in_view": true,
+   "covered": false,
+   "href": "https://support.reddithelp.com/hc/en-us",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 1.4413750000130676,
+ "raw_count": 5,
+ "can_scroll": false,
+ "history_len": 50,
+ "field_count": 0,
+ "scroll_y": 0,
+ "scroll_max": 0,
+ "candidates": 8,
+ "below_fold": 0,
+ "text": [
+  {
+   "text": "Prove your humanity",
+   "x": 578,
+   "y": 160,
+   "w": 283,
+   "h": 28
+  },
+  {
+   "text": "We’re committed to safety and security. But not for bots. Complete the challenge below and let us know you’re a real person.",
+   "x": 494,
+   "y": 220,
+   "w": 452,
+   "h": 57
+  }
+ ]
+}
