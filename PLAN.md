@@ -260,8 +260,14 @@ otherwise.
    which suits distillation, but Google's and OpenAI's API terms have barred using outputs to
    build competing models. Recommended: the maintainer checks the Gemini Decision and OpenCode Go
    terms first; then fix the kind question (Phase 11 step 2), and only then a pilot of about
-   3,000 training decisions from new scenarios (never dataset v0) with a LoRA on this Mac, kept
-   only if d1-2B's test accuracy moves clearly from 0.458 toward 0.7.
+   3,000 training decisions from new scenarios (never dataset v0) with a LoRA on this Mac or the
+   maintainer's RTX 5060 Ti 16 GB, kept only if d1-2B's test accuracy moves clearly from 0.458
+   toward 0.7. `clicker-eval teachers` builds the rows. Measured on v0 test (2026-12-09): in 179
+   of d1-2B's 343 misses it answers kind `none` where `click_item` is right, which the kind fix
+   may cure without training; on the 9 records all three hosted models miss, d1-2B misses too, so
+   its own answers add no labels; Gemini returns full-precision probabilities while Luna and Jev
+   round to 0.01, so Gemini is the better soft teacher. Self-training on d1-2B's own answers that
+   match gold needs no provider's permission.
 
 ## Risks
 
