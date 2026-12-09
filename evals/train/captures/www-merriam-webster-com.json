@@ -1,0 +1,84 @@
+{
+ "url": "https://www.merriam-webster.com/",
+ "title": "Just a moment...",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "Cloudflare, opens in a new tab",
+   "x": 778,
+   "y": 732,
+   "w": 61,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "Privacy, opens in a new tab",
+   "x": 849,
+   "y": 732,
+   "w": 43,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.cloudflare.com/privacypolicy/",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 1.8240419999528967,
+ "raw_count": 2,
+ "can_scroll": false,
+ "history_len": 50,
+ "field_count": 0,
+ "scroll_y": 0,
+ "scroll_max": 0,
+ "candidates": 5,
+ "below_fold": 0,
+ "text": [
+  {
+   "text": "www.merriam-webster.com",
+   "x": 328,
+   "y": 128,
+   "w": 616,
+   "h": 50
+  },
+  {
+   "text": "Performing security verification",
+   "x": 272,
+   "y": 186,
+   "w": 896,
+   "h": 30
+  },
+  {
+   "text": "This website uses a security service to protect against malicious bots. This page is displayed while the website verifies you are not a bot.",
+   "x": 272,
+   "y": 224,
+   "w": 896,
+   "h": 48
+  },
+  {
+   "text": "Ray ID: a67469026e96a462",
+   "x": 570,
+   "y": 705,
+   "w": 301,
+   "h": 18
+  },
+  {
+   "text": "Performance and Security by",
+   "x": 570,
+   "y": 723,
+   "w": 301,
+   "h": 18
+  }
+ ]
+}

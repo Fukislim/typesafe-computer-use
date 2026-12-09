@@ -1,0 +1,370 @@
+{
+ "url": "https://git-scm.com/",
+ "title": "Git",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "input",
+   "role": "text",
+   "name": "Type / to search entire site…",
+   "x": 1006,
+   "y": 40,
+   "w": 238,
+   "h": 20,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "free and open source",
+   "x": 409,
+   "y": 111,
+   "w": 193,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/about/#free-and-open-source",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "lightning fast",
+   "x": 357,
+   "y": 211,
+   "w": 122,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/about",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "GUIs",
+   "x": 715,
+   "y": 211,
+   "w": 46,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/tools/guis",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "a",
+   "role": "",
+   "name": "hosting services",
+   "x": 316,
+   "y": 238,
+   "w": 148,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/tools/hosting",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "a",
+   "role": "",
+   "name": "command-line tools",
+   "x": 531,
+   "y": 238,
+   "w": 178,
+   "h": 21,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/tools/command-line",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "a",
+   "role": "",
+   "name": "About Git's performance and ecosystem",
+   "x": 383,
+   "y": 447,
+   "w": 280,
+   "h": 79,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/about",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 7,
+   "tag": "a",
+   "role": "",
+   "name": "Learn Pro Git book, videos, tutorials, and cheat sheet",
+   "x": 703,
+   "y": 447,
+   "w": 280,
+   "h": 79,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/learn",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 8,
+   "tag": "a",
+   "role": "",
+   "name": "Release Notes",
+   "x": 1051,
+   "y": 505,
+   "w": 87,
+   "h": 14,
+   "in_view": true,
+   "covered": false,
+   "href": "https://gitlab.com/git-scm/git/-/blob/HEAD/Documentation/RelNotes/2.56.1.adoc",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 9,
+   "tag": "a",
+   "role": "",
+   "name": "Tools Command line tools, GUIs, and hosting services",
+   "x": 383,
+   "y": 546,
+   "w": 280,
+   "h": 79,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/tools",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 10,
+   "tag": "a",
+   "role": "",
+   "name": "Reference Git's reference documentation",
+   "x": 703,
+   "y": 546,
+   "w": 280,
+   "h": 79,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/docs",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 11,
+   "tag": "a",
+   "role": "",
+   "name": "Install for Linux",
+   "x": 1035,
+   "y": 599,
+   "w": 255,
+   "h": 46,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/install/linux",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 12,
+   "tag": "a",
+   "role": "",
+   "name": "Install Binary releases for all major platforms.",
+   "x": 383,
+   "y": 645,
+   "w": 280,
+   "h": 79,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/install/linux",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 13,
+   "tag": "a",
+   "role": "",
+   "name": "Community Get involved! Bug reporting, mailing list, chat, development and more.",
+   "x": 703,
+   "y": 654,
+   "w": 280,
+   "h": 97,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/community",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 14,
+   "tag": "a",
+   "role": "",
+   "name": "Source code",
+   "x": 1035,
+   "y": 656,
+   "w": 255,
+   "h": 48,
+   "in_view": true,
+   "covered": false,
+   "href": "https://git-scm.com/install/source",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 3.182749999950829,
+ "raw_count": 15,
+ "can_scroll": true,
+ "history_len": 16,
+ "field_count": 1,
+ "scroll_y": 0,
+ "scroll_max": 200,
+ "candidates": 21,
+ "below_fold": 5,
+ "text": [
+  {
+   "text": "--everything-is-local",
+   "x": 243,
+   "y": 0,
+   "w": 940,
+   "h": 78
+  },
+  {
+   "text": "Git is a distributed version control system designed to handle everything from small to very large projects with speed and efficiency.",
+   "x": 243,
+   "y": 98,
+   "w": 558,
+   "h": 79
+  },
+  {
+   "text": "Git is and has a huge ecosystem of , , and .",
+   "x": 243,
+   "y": 199,
+   "w": 558,
+   "h": 53
+  },
+  {
+   "text": "About",
+   "x": 333,
+   "y": 407,
+   "w": 190,
+   "h": 33
+  },
+  {
+   "text": "Learn",
+   "x": 653,
+   "y": 407,
+   "w": 190,
+   "h": 33
+  },
+  {
+   "text": "2.56.1",
+   "x": 908,
+   "y": 421,
+   "w": 255,
+   "h": 137
+  },
+  {
+   "text": "Latest source release",
+   "x": 1008,
+   "y": 421,
+   "w": 155,
+   "h": 44
+  },
+  {
+   "text": "Git's performance and ecosystem",
+   "x": 333,
+   "y": 440,
+   "w": 190,
+   "h": 35
+  },
+  {
+   "text": "Pro Git book, videos, tutorials, and cheat sheet",
+   "x": 653,
+   "y": 440,
+   "w": 190,
+   "h": 35
+  },
+  {
+   "text": "Tools",
+   "x": 333,
+   "y": 506,
+   "w": 190,
+   "h": 33
+  },
+  {
+   "text": "Reference",
+   "x": 653,
+   "y": 506,
+   "w": 190,
+   "h": 33
+  },
+  {
+   "text": "(2026-10-26)",
+   "x": 1008,
+   "y": 498,
+   "w": 150,
+   "h": 37
+  },
+  {
+   "text": "Command line tools, GUIs, and hosting services",
+   "x": 333,
+   "y": 539,
+   "w": 190,
+   "h": 35
+  },
+  {
+   "text": "Git's reference documentation",
+   "x": 653,
+   "y": 539,
+   "w": 190,
+   "h": 35
+  },
+  {
+   "text": "Install",
+   "x": 333,
+   "y": 605,
+   "w": 190,
+   "h": 33
+  },
+  {
+   "text": "Community",
+   "x": 653,
+   "y": 605,
+   "w": 190,
+   "h": 33
+  },
+  {
+   "text": "Binary releases for all major platforms.",
+   "x": 333,
+   "y": 638,
+   "w": 190,
+   "h": 35
+  },
+  {
+   "text": "Get involved! Bug reporting, mailing list, chat, development and more.",
+   "x": 653,
+   "y": 638,
+   "w": 190,
+   "h": 53
+  }
+ ]
+}

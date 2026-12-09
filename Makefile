@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help check lint test eval eval-loop eval-browser docs run build clean
+.PHONY: help check lint test eval eval-loop eval-browser train-data docs run build clean
 
 help: ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-13s %s\n", $$1, $$2}'
@@ -28,6 +28,9 @@ eval-loop: ## run the decision model in CLICKER_DECIDER through the simulated lo
 eval-browser: ## run the browser loop on the fixture page inside the sandbox container as NAME=<name>
 	@test -n "$(NAME)" || { echo "usage: make eval-browser NAME=<model name>"; exit 2; }
 	scripts/sandbox run clicker-bench loop --fixture --out evals/results/$(NAME)/browser.json
+
+train-data: ## build the training inputs (never dataset v0) into evals/datasets/train0
+	uv run python -m typesafe_computer_use.evals.train evals/datasets/train0
 
 docs: ## write the API reference, generated from the docstrings, to site/
 	uv run --with pdoc pdoc -o site typesafe_computer_use typesafe_computer_use.browser typesafe_computer_use.testing

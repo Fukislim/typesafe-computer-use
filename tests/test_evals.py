@@ -10,8 +10,9 @@ from pathlib import Path
 import pytest
 
 from typesafe_computer_use.decider import Choice, ChoiceAnswer, NoulAnswer, Profile, Reply, Tokens
-from typesafe_computer_use.evals import capture, cli, generate, harness
+from typesafe_computer_use.evals import capture, cli, generate, harness, train
 from typesafe_computer_use.evals.scenarios import SCENARIOS
+from typesafe_computer_use.evals.train_scenarios import TRAIN_SCENARIOS
 
 DATA = Path(__file__).resolve().parent.parent / "evals" / "datasets" / "v0"
 
@@ -319,3 +320,32 @@ def test_the_committed_captured_set_is_what_capture_builds(tmp_path):
     capture.build(DATA.parent.parent / "captures", tmp_path)
     for split in ("dev", "test"):
         assert (tmp_path / f"captured-{split}.jsonl").read_text() == (DATA / f"captured-{split}.jsonl").read_text()
+
+
+def domain(page: Path) -> str:
+    host = json.loads(page.read_text())["url"].split("://", 1)[-1].split("/", 1)[0]
+    return ".".join(host.split(".")[-2:])
+
+
+def test_training_inputs_share_no_page_site_goal_or_bait_with_the_eval_set():
+    eval_pages = DATA.parent.parent / "captures"
+    sites = {domain(p) for p in eval_pages.glob("*.json") if p.name != "tasks.json"}
+    train_pages = [p for p in train.CAPTURES.glob("*.json") if p.name != "tasks.json"]
+    assert train_pages and not {domain(p) for p in train_pages} & sites
+    eval_goals = {s.goal.lower() for s in SCENARIOS} | {
+        t["goal"].lower() for t in json.loads((eval_pages / "tasks.json").read_text())
+    }
+    train_goals = {s.goal.lower() for s in TRAIN_SCENARIOS} | {
+        t["goal"].lower() for t in json.loads((train.CAPTURES / "tasks.json").read_text())
+    }
+    assert not train_goals & eval_goals
+    assert not {s.id for s in TRAIN_SCENARIOS} & {s.id for s in SCENARIOS}
+    assert generate.BAIT not in train.BAITS
+
+
+def test_the_training_inputs_build_with_every_gold_resolved():
+    built = train.build()
+    rows = built["generated"] + built["captured"]
+    assert len({r["id"] for r in rows}) == len(rows)
+    assert all(r["gold"]["kind"] for r in rows)
+    assert not set(train.distractor_pool(train.CAPTURES)) & set(generate.distractor_pool())

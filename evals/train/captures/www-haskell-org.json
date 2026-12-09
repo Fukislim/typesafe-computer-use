@@ -1,0 +1,239 @@
+{
+ "url": "https://www.haskell.org/",
+ "title": "Haskell Language",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "Get started",
+   "x": 553,
+   "y": 26,
+   "w": 103,
+   "h": 50,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.haskell.org/get-started/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "Downloads",
+   "x": 657,
+   "y": 26,
+   "w": 105,
+   "h": 50,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.haskell.org/downloads/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "Playground",
+   "x": 763,
+   "y": 26,
+   "w": 107,
+   "h": 50,
+   "in_view": true,
+   "covered": false,
+   "href": "https://play.haskell.org/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "Community",
+   "x": 871,
+   "y": 26,
+   "w": 109,
+   "h": 50,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.haskell.org/community/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "a",
+   "role": "",
+   "name": "Documentation",
+   "x": 992,
+   "y": 26,
+   "w": 134,
+   "h": 50,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.haskell.org/documentation/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "a",
+   "role": "",
+   "name": "Security",
+   "x": 1102,
+   "y": 26,
+   "w": 85,
+   "h": 50,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.haskell.org/security/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "a",
+   "role": "",
+   "name": "Donate",
+   "x": 1183,
+   "y": 26,
+   "w": 78,
+   "h": 50,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.haskell.org/donations/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 7,
+   "tag": "a",
+   "role": "",
+   "name": "Blog",
+   "x": 1252,
+   "y": 26,
+   "w": 60,
+   "h": 50,
+   "in_view": true,
+   "covered": false,
+   "href": "https://blog.haskell.org/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 8,
+   "tag": "a",
+   "role": "",
+   "name": "Get started",
+   "x": 600,
+   "y": 356,
+   "w": 126,
+   "h": 49,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.haskell.org/get-started/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 9,
+   "tag": "a",
+   "role": "",
+   "name": "Try in the Playground",
+   "x": 782,
+   "y": 356,
+   "w": 212,
+   "h": 49,
+   "in_view": true,
+   "covered": false,
+   "href": "https://play.haskell.org/",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 9.140457999990304,
+ "raw_count": 10,
+ "can_scroll": true,
+ "history_len": 34,
+ "field_count": 0,
+ "scroll_y": 0,
+ "scroll_max": 2779,
+ "candidates": 130,
+ "below_fold": 65,
+ "text": [
+  {
+   "text": "Enjoy long-term maintainable software you can rely on",
+   "x": 143,
+   "y": 290,
+   "w": 1140,
+   "h": 31
+  },
+  {
+   "text": "Model complex domains",
+   "x": 143,
+   "y": 465,
+   "w": 360,
+   "h": 31
+  },
+  {
+   "text": "Build reliable software",
+   "x": 533,
+   "y": 465,
+   "w": 360,
+   "h": 31
+  },
+  {
+   "text": "Refactor with confidence",
+   "x": 923,
+   "y": 465,
+   "w": 360,
+   "h": 31
+  },
+  {
+   "text": "Express domain rules, invariants, and possible states directly in code instead of scattering them through comments, docs, and informal practices.",
+   "x": 143,
+   "y": 507,
+   "w": 360,
+   "h": 69
+  },
+  {
+   "text": "Catch mistakes before they escape into production and build systems that stay dependable as the logic gets more complex and the stakes get higher.",
+   "x": 533,
+   "y": 507,
+   "w": 360,
+   "h": 69
+  },
+  {
+   "text": "Keep your codebase maintainable, even as requirements shift, teams change, and environments evolve.",
+   "x": 923,
+   "y": 507,
+   "w": 360,
+   "h": 69
+  },
+  {
+   "text": "Why Haskell?",
+   "x": 143,
+   "y": 654,
+   "w": 1140,
+   "h": 37
+  },
+  {
+   "text": "A new paradigm",
+   "x": 143,
+   "y": 725,
+   "w": 555,
+   "h": 31
+  },
+  {
+   "text": "Composition and predictability",
+   "x": 728,
+   "y": 725,
+   "w": 555,
+   "h": 31
+  }
+ ]
+}

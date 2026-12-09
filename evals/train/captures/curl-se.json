@@ -1,0 +1,165 @@
+{
+ "url": "https://curl.se/",
+ "title": "curl",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "curl home",
+   "x": 33,
+   "y": 24,
+   "w": 44,
+   "h": 44,
+   "in_view": true,
+   "covered": false,
+   "href": "https://curl.se/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "summary",
+   "role": "",
+   "name": "Download",
+   "x": 425,
+   "y": 24,
+   "w": 136,
+   "h": 46,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "summary",
+   "role": "",
+   "name": "Documentation",
+   "x": 588,
+   "y": 24,
+   "w": 190,
+   "h": 46,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "summary",
+   "role": "",
+   "name": "libcurl",
+   "x": 729,
+   "y": 24,
+   "w": 91,
+   "h": 46,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "summary",
+   "role": "",
+   "name": "Get Help",
+   "x": 836,
+   "y": 24,
+   "w": 124,
+   "h": 46,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "summary",
+   "role": "",
+   "name": "Development",
+   "x": 983,
+   "y": 24,
+   "w": 170,
+   "h": 46,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 11.899709000033454,
+ "raw_count": 6,
+ "can_scroll": true,
+ "history_len": 15,
+ "field_count": 0,
+ "scroll_y": 0,
+ "scroll_max": 1149,
+ "candidates": 86,
+ "below_fold": 19,
+ "text": [
+  {
+   "text": "command line tool and library for transferring data with URLs",
+   "x": 363,
+   "y": 331,
+   "w": 700,
+   "h": 94
+  },
+  {
+   "text": "Top Sponsors",
+   "x": 1013,
+   "y": 425,
+   "w": 200,
+   "h": 444
+  },
+  {
+   "text": "What is curl used for?",
+   "x": 213,
+   "y": 450,
+   "w": 1000,
+   "h": 34
+  },
+  {
+   "text": "curl is used in command lines or scripts to transfer data. curl is also libcurl , used in cars, television sets, routers, printers, audio equipment, mobile phones, tablets, medical devices, settop boxes, computer games, media players and is",
+   "x": 213,
+   "y": 509,
+   "w": 1000,
+   "h": 92
+  },
+  {
+   "text": "curl is used daily by virtually every Internet-using human on the globe.",
+   "x": 213,
+   "y": 621,
+   "w": 1000,
+   "h": 23
+  },
+  {
+   "text": "curl supports",
+   "x": 213,
+   "y": 669,
+   "w": 1000,
+   "h": 34
+  },
+  {
+   "text": "Protocols",
+   "x": 213,
+   "y": 728,
+   "w": 188,
+   "h": 71
+  },
+  {
+   "text": "DICT, FILE, FTP, FTPS, GOPHER, GOPHERS, HTTP, HTTPS, IMAP, IMAPS, LDAP, LDAPS, MQTT, MQTTS, POP3, POP3S, RTSP, SCP, SFTP, SMTP, SMTPS, TELNET, TFTP, WS, WSS",
+   "x": 401,
+   "y": 728,
+   "w": 572,
+   "h": 71
+  }
+ ]
+}

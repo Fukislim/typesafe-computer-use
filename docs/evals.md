@@ -111,6 +111,23 @@ These rows are what a small model would be distilled on. Never train on the v0 r
 the eval set, so a model trained on them scores what it memorised. Training data needs records
 from new scenarios or captures, and the provider's terms must allow training on its outputs.
 
+## Training inputs
+
+The training inputs are new screens and pages that never appear in v0, described in
+[evals/train/README.md](../evals/train/README.md). They are built, not committed:
+
+```
+make train-data
+uv run clicker-eval --data evals/datasets/train0 run gemini-decision-1 --split train --workers 4
+uv run clicker-eval --data evals/datasets/train0 teachers gemini-decision-1 --split train \
+  --out evals/teachers/train0.jsonl
+```
+
+The sources are committed (`typesafe_computer_use/evals/train_scenarios.py`,
+`evals/train/captures/`), so a change to the requests, such as a new kind question, only needs
+`make train-data` again. A model's answers belong to the request it saw, so collect them again
+after such a change.
+
 ## The gate
 
 A model is supported when, on test, its error among acted-on decisions is at most 2 points above

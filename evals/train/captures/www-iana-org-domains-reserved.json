@@ -1,0 +1,511 @@
+{
+ "url": "https://www.iana.org/domains/reserved",
+ "title": "IANA-managed Reserved Domains",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "Domains",
+   "x": 989,
+   "y": 52,
+   "w": 79,
+   "h": 30,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/domains",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "Protocols",
+   "x": 1074,
+   "y": 52,
+   "w": 82,
+   "h": 30,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/protocols",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "Numbers",
+   "x": 1160,
+   "y": 52,
+   "w": 82,
+   "h": 30,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/numbers",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "About",
+   "x": 1234,
+   "y": 52,
+   "w": 57,
+   "h": 30,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/about",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "a",
+   "role": "",
+   "name": "Overview",
+   "x": 202,
+   "y": 279,
+   "w": 57,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/domains",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "a",
+   "role": "",
+   "name": "Root Zone Management",
+   "x": 247,
+   "y": 301,
+   "w": 148,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/domains/root",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "a",
+   "role": "",
+   "name": ".INT Registry",
+   "x": 213,
+   "y": 323,
+   "w": 78,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/domains/int",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 7,
+   "tag": "a",
+   "role": "",
+   "name": ".ARPA Registry",
+   "x": 218,
+   "y": 345,
+   "w": 88,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/domains/arpa",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 8,
+   "tag": "a",
+   "role": "",
+   "name": "RFC 2606",
+   "x": 565,
+   "y": 345,
+   "w": 69,
+   "h": 22,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/go/rfc2606",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 9,
+   "tag": "a",
+   "role": "",
+   "name": "RFC 6761",
+   "x": 671,
+   "y": 345,
+   "w": 69,
+   "h": 22,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/go/rfc6761",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 10,
+   "tag": "a",
+   "role": "",
+   "name": "IDN Practices Repository",
+   "x": 249,
+   "y": 367,
+   "w": 150,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/domains/idn-tables",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 11,
+   "tag": "a",
+   "role": "",
+   "name": "Label Generation Rulesets",
+   "x": 253,
+   "y": 389,
+   "w": 159,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/domains/lgrs",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 12,
+   "tag": "a",
+   "role": "",
+   "name": "Root Key Signing Key (DNSSEC)",
+   "x": 268,
+   "y": 411,
+   "w": 188,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/dnssec",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 13,
+   "tag": "a",
+   "role": "",
+   "name": "Reserved Domains",
+   "x": 234,
+   "y": 433,
+   "w": 120,
+   "h": 18,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.iana.org/domains/reserved",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 14,
+   "tag": "a",
+   "role": "",
+   "name": "IDN Evaluation",
+   "x": 918,
+   "y": 488,
+   "w": 112,
+   "h": 22,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.icann.org/en/announcements/details/successful-evaluations-of-test-idn-tlds-31-1-2008-en",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 15,
+   "tag": "a",
+   "role": "",
+   "name": "ICANN",
+   "x": 1108,
+   "y": 488,
+   "w": 50,
+   "h": 22,
+   "in_view": true,
+   "covered": false,
+   "href": "http://www.icann.org/",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 6.36841599998661,
+ "raw_count": 16,
+ "can_scroll": true,
+ "history_len": 50,
+ "field_count": 0,
+ "scroll_y": 0,
+ "scroll_max": 786,
+ "candidates": 60,
+ "below_fold": 25,
+ "text": [
+  {
+   "text": "IANA-managed Reserved Domains",
+   "x": 413,
+   "y": 178,
+   "w": 850,
+   "h": 39
+  },
+  {
+   "text": "Domain Names",
+   "x": 164,
+   "y": 229,
+   "w": 225,
+   "h": 27
+  },
+  {
+   "text": "Certain domains are set aside, and nominally registered to “IANA”, for specific policy or technical purposes.",
+   "x": 413,
+   "y": 236,
+   "w": 850,
+   "h": 22
+  },
+  {
+   "text": "Example domains",
+   "x": 413,
+   "y": 282,
+   "w": 850,
+   "h": 33
+  },
+  {
+   "text": "As described in and , a number of domains such as example.com and example.org are maintained for documentation purposes. These domains may be used as illustrative examples in documents without prior coordination with us. They are not availa",
+   "x": 413,
+   "y": 334,
+   "w": 850,
+   "h": 66
+  },
+  {
+   "text": "Test IDN top-level domains",
+   "x": 413,
+   "y": 424,
+   "w": 850,
+   "h": 33
+  },
+  {
+   "text": "These domains were temporarily delegated by IANA for the conducted by .",
+   "x": 413,
+   "y": 477,
+   "w": 850,
+   "h": 22
+  },
+  {
+   "text": "Domain",
+   "x": 414,
+   "y": 519,
+   "w": 134,
+   "h": 41
+  },
+  {
+   "text": "Domain (A-label)",
+   "x": 548,
+   "y": 519,
+   "w": 230,
+   "h": 41
+  },
+  {
+   "text": "Language",
+   "x": 778,
+   "y": 519,
+   "w": 224,
+   "h": 41
+  },
+  {
+   "text": "Script",
+   "x": 1002,
+   "y": 519,
+   "w": 260,
+   "h": 41
+  },
+  {
+   "text": "إختبار",
+   "x": 414,
+   "y": 559,
+   "w": 134,
+   "h": 31
+  },
+  {
+   "text": "xn--kgbechtv",
+   "x": 548,
+   "y": 559,
+   "w": 230,
+   "h": 31
+  },
+  {
+   "text": "Arabic",
+   "x": 778,
+   "y": 559,
+   "w": 224,
+   "h": 31
+  },
+  {
+   "text": "آزمایشی",
+   "x": 414,
+   "y": 590,
+   "w": 134,
+   "h": 30
+  },
+  {
+   "text": "xn--hgbk6aj7f53bba",
+   "x": 548,
+   "y": 590,
+   "w": 230,
+   "h": 30
+  },
+  {
+   "text": "Persian",
+   "x": 778,
+   "y": 590,
+   "w": 224,
+   "h": 30
+  },
+  {
+   "text": "测试",
+   "x": 414,
+   "y": 620,
+   "w": 134,
+   "h": 30
+  },
+  {
+   "text": "xn--0zwm56d",
+   "x": 548,
+   "y": 620,
+   "w": 230,
+   "h": 30
+  },
+  {
+   "text": "Chinese",
+   "x": 778,
+   "y": 620,
+   "w": 224,
+   "h": 30
+  },
+  {
+   "text": "Han (Simplified variant)",
+   "x": 1002,
+   "y": 620,
+   "w": 260,
+   "h": 30
+  },
+  {
+   "text": "測試",
+   "x": 414,
+   "y": 650,
+   "w": 134,
+   "h": 30
+  },
+  {
+   "text": "xn--g6w251d",
+   "x": 548,
+   "y": 650,
+   "w": 230,
+   "h": 30
+  },
+  {
+   "text": "Han (Traditional variant)",
+   "x": 1002,
+   "y": 650,
+   "w": 260,
+   "h": 30
+  },
+  {
+   "text": "испытание",
+   "x": 414,
+   "y": 680,
+   "w": 134,
+   "h": 30
+  },
+  {
+   "text": "xn--80akhbyknj4f",
+   "x": 548,
+   "y": 680,
+   "w": 230,
+   "h": 30
+  },
+  {
+   "text": "Russian",
+   "x": 778,
+   "y": 680,
+   "w": 224,
+   "h": 30
+  },
+  {
+   "text": "Cyrillic",
+   "x": 1002,
+   "y": 680,
+   "w": 260,
+   "h": 30
+  },
+  {
+   "text": "परीक्षा",
+   "x": 414,
+   "y": 710,
+   "w": 134,
+   "h": 30
+  },
+  {
+   "text": "xn--11b5bs3a9aj6g",
+   "x": 548,
+   "y": 710,
+   "w": 230,
+   "h": 30
+  },
+  {
+   "text": "Hindi",
+   "x": 778,
+   "y": 710,
+   "w": 224,
+   "h": 30
+  },
+  {
+   "text": "Devanagari (Nagari)",
+   "x": 1002,
+   "y": 710,
+   "w": 260,
+   "h": 30
+  },
+  {
+   "text": "δοκιμή",
+   "x": 414,
+   "y": 740,
+   "w": 134,
+   "h": 30
+  },
+  {
+   "text": "xn--jxalpdlp",
+   "x": 548,
+   "y": 740,
+   "w": 230,
+   "h": 30
+  },
+  {
+   "text": "Greek, Modern (1453-)",
+   "x": 778,
+   "y": 740,
+   "w": 224,
+   "h": 30
+  },
+  {
+   "text": "Greek",
+   "x": 1002,
+   "y": 740,
+   "w": 260,
+   "h": 30
+  }
+ ]
+}

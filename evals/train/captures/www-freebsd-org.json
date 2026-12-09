@@ -1,0 +1,252 @@
+{
+ "url": "https://www.freebsd.org/",
+ "title": "The FreeBSD Project",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "input",
+   "role": "text",
+   "name": "q",
+   "x": 1158,
+   "y": 36,
+   "w": 116,
+   "h": 25,
+   "in_view": true,
+   "covered": false,
+   "href": "",
+   "field": true,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "❤️ Donate",
+   "x": 1338,
+   "y": 36,
+   "w": 99,
+   "h": 48,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.freebsd.org/donations",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "amd64",
+   "x": 647,
+   "y": 440,
+   "w": 63,
+   "h": 26,
+   "in_view": true,
+   "covered": false,
+   "href": "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/15.1/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "aarch64",
+   "x": 718,
+   "y": 440,
+   "w": 71,
+   "h": 26,
+   "in_view": true,
+   "covered": false,
+   "href": "https://download.freebsd.org/releases/arm64/aarch64/ISO-IMAGES/15.1/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "a",
+   "role": "",
+   "name": "other",
+   "x": 784,
+   "y": 440,
+   "w": 52,
+   "h": 26,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.freebsd.org/where/#download",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "a",
+   "role": "",
+   "name": "announcement",
+   "x": 688,
+   "y": 469,
+   "w": 106,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.freebsd.org/releases/15.1R/announce/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "a",
+   "role": "",
+   "name": "notes",
+   "x": 770,
+   "y": 469,
+   "w": 39,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://www.freebsd.org/releases/15.1R/relnotes/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 7,
+   "tag": "a",
+   "role": "",
+   "name": "OpenZFS",
+   "x": 187,
+   "y": 613,
+   "w": 69,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://openzfs.github.io/openzfs-docs/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 8,
+   "tag": "a",
+   "role": "",
+   "name": "bhyve",
+   "x": 557,
+   "y": 613,
+   "w": 43,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://bhyve.org/",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 5.5230830000141395,
+ "raw_count": 9,
+ "can_scroll": true,
+ "history_len": 18,
+ "field_count": 1,
+ "scroll_y": 0,
+ "scroll_max": 1262,
+ "candidates": 117,
+ "below_fold": 52,
+ "text": [
+  {
+   "text": "About",
+   "x": 214,
+   "y": 10,
+   "w": 54,
+   "h": 52
+  },
+  {
+   "text": "Get FreeBSD",
+   "x": 283,
+   "y": 10,
+   "w": 97,
+   "h": 52
+  },
+  {
+   "text": "Documentation",
+   "x": 396,
+   "y": 10,
+   "w": 111,
+   "h": 52
+  },
+  {
+   "text": "Community",
+   "x": 523,
+   "y": 10,
+   "w": 88,
+   "h": 52
+  },
+  {
+   "text": "Developers",
+   "x": 627,
+   "y": 10,
+   "w": 86,
+   "h": 52
+  },
+  {
+   "text": "Support",
+   "x": 729,
+   "y": 10,
+   "w": 66,
+   "h": 52
+  },
+  {
+   "text": "The Power to Serve",
+   "x": 153,
+   "y": 308,
+   "w": 1120,
+   "h": 34
+  },
+  {
+   "text": "Download FreeBSD 15.1",
+   "x": 575,
+   "y": 392,
+   "w": 275,
+   "h": 31
+  },
+  {
+   "text": "Native ZFS",
+   "x": 153,
+   "y": 551,
+   "w": 353,
+   "h": 34
+  },
+  {
+   "text": "Virtualization",
+   "x": 536,
+   "y": 551,
+   "w": 353,
+   "h": 34
+  },
+  {
+   "text": "Jails",
+   "x": 919,
+   "y": 551,
+   "w": 353,
+   "h": 34
+  },
+  {
+   "text": "combines the roles of a filesystem and volume manager into a single, reliable storage platform. In FreeBSD, it is fully integrated into the operating system.",
+   "x": 153,
+   "y": 601,
+   "w": 353,
+   "h": 144
+  },
+  {
+   "text": "is FreeBSD’s modern hypervisor, with support for virtio, PCI passthrough, and fast NVMe emulation.",
+   "x": 536,
+   "y": 601,
+   "w": 353,
+   "h": 96
+  },
+  {
+   "text": "FreeBSD jails provide isolation for services and applications. Each jail can run with its own filesystem, networking, and configuration.",
+   "x": 919,
+   "y": 601,
+   "w": 353,
+   "h": 120
+  }
+ ]
+}

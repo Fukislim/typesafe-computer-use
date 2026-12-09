@@ -70,9 +70,9 @@ def gold_for(task: dict, page: Page) -> dict[str, list[str]]:
     return {"kind": sorted(set(kinds))} | ({"element": sorted(set(elements), key=int)} if elements else {})
 
 
-def build(captures: Path, out: Path) -> dict[str, int]:
+def records(captures: Path) -> list[dict]:
     tasks = json.loads((captures / "tasks.json").read_text(encoding="utf-8"))
-    records: list[dict] = []
+    found: list[dict] = []
     for i, task in enumerate(tasks):
         page = load_page(captures / f"{task['page']}.json")
         recorder = generate.Recorder()
@@ -81,7 +81,7 @@ def build(captures: Path, out: Path) -> dict[str, int]:
         offered = recorder.request["questions"]["kind"]["criteria"]
         if missing := [k for k in gold["kind"] if k not in offered]:
             raise ValueError(f"{task['page']}: gold kind {missing} is not offered")
-        records.append(
+        found.append(
             {
                 "id": f"captured/{task['page']}/{i:03d}",
                 "backend": "browser",
@@ -91,9 +91,14 @@ def build(captures: Path, out: Path) -> dict[str, int]:
                 "meta": {"scenario": f"captured/{task['page']}", "options": len(page.items), "injected": False},
             }
         )
+    return found
+
+
+def build(captures: Path, out: Path) -> dict[str, int]:
+    found = records(captures)
     counts = {}
     for split in ("dev", "test"):
-        chosen = [r for r in records if generate.split_of(r["meta"]["scenario"]) == split]
+        chosen = [r for r in found if generate.split_of(r["meta"]["scenario"]) == split]
         (out / f"captured-{split}.jsonl").write_text(
             "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in chosen), encoding="utf-8"
         )

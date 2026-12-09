@@ -1,0 +1,229 @@
+{
+ "url": "https://ziglang.org/",
+ "title": "Home ⚡ Zig Programming Language",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "Download & Documentation",
+   "x": 317,
+   "y": 131,
+   "w": 208,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://ziglang.org/download/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "Introduction",
+   "x": 472,
+   "y": 131,
+   "w": 94,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://ziglang.org/intro/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "News",
+   "x": 548,
+   "y": 131,
+   "w": 50,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://ziglang.org/news/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "a",
+   "role": "",
+   "name": "Zig Software Foundation",
+   "x": 670,
+   "y": 131,
+   "w": 184,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://ziglang.org/zsf/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "a",
+   "role": "",
+   "name": "Devlog",
+   "x": 797,
+   "y": 131,
+   "w": 60,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://ziglang.org/devlog/2026/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "a",
+   "role": "",
+   "name": "Source",
+   "x": 869,
+   "y": 131,
+   "w": 76,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://codeberg.org/ziglang/zig",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "a",
+   "role": "",
+   "name": "Community",
+   "x": 956,
+   "y": 131,
+   "w": 91,
+   "h": 17,
+   "in_view": true,
+   "covered": false,
+   "href": "https://ziglang.org/community",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 8.430916999998317,
+ "raw_count": 7,
+ "can_scroll": true,
+ "history_len": 41,
+ "field_count": 0,
+ "scroll_y": 0,
+ "scroll_max": 2845,
+ "candidates": 43,
+ "below_fold": 26,
+ "text": [
+  {
+   "text": "Zig is a general-purpose programming language and toolchain for maintaining robust , optimal and reusable software.",
+   "x": 218,
+   "y": 157,
+   "w": 790,
+   "h": 79
+  },
+  {
+   "text": "⚡ A Simple Language",
+   "x": 213,
+   "y": 276,
+   "w": 480,
+   "h": 38
+  },
+  {
+   "text": "index.zig",
+   "x": 722,
+   "y": 291,
+   "w": 62,
+   "h": 16
+  },
+  {
+   "text": "const std = @import ( \"std\" ); const parseInt = std.fmt.parseInt; test \"parse integers\" { const input = \"123 67 89,99\" ; const gpa = std.testing.allocator; var list: std.ArrayList( u32 ) = .empty; // Ensure the list is freed at scope exit. ",
+   "x": 715,
+   "y": 310,
+   "w": 498,
+   "h": 472
+  },
+  {
+   "text": "Focus on debugging your application rather than debugging your programming language knowledge.",
+   "x": 213,
+   "y": 330,
+   "w": 480,
+   "h": 46
+  },
+  {
+   "text": "No hidden control flow.",
+   "x": 253,
+   "y": 393,
+   "w": 440,
+   "h": 23
+  },
+  {
+   "text": "No hidden memory allocations.",
+   "x": 253,
+   "y": 416,
+   "w": 440,
+   "h": 23
+  },
+  {
+   "text": "No preprocessor, no macros.",
+   "x": 253,
+   "y": 439,
+   "w": 440,
+   "h": 23
+  },
+  {
+   "text": "⚡ Comptime",
+   "x": 213,
+   "y": 488,
+   "w": 480,
+   "h": 38
+  },
+  {
+   "text": "A fresh approach to metaprogramming based on compile-time code execution and lazy evaluation.",
+   "x": 213,
+   "y": 542,
+   "w": 480,
+   "h": 46
+  },
+  {
+   "text": "Call any function at compile-time.",
+   "x": 253,
+   "y": 605,
+   "w": 440,
+   "h": 23
+  },
+  {
+   "text": "Manipulate types as values without runtime overhead.",
+   "x": 253,
+   "y": 628,
+   "w": 440,
+   "h": 23
+  },
+  {
+   "text": "Comptime emulates the target architecture.",
+   "x": 253,
+   "y": 651,
+   "w": 440,
+   "h": 23
+  },
+  {
+   "text": "⚡ Maintain it with Zig",
+   "x": 213,
+   "y": 700,
+   "w": 480,
+   "h": 38
+  },
+  {
+   "text": "Incrementally improve your C/C++/Zig codebase.",
+   "x": 213,
+   "y": 754,
+   "w": 480,
+   "h": 23
+  }
+ ]
+}

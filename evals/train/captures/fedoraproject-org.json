@@ -1,0 +1,318 @@
+{
+ "url": "https://fedoraproject.org/",
+ "title": "Fedora Linux | The Fedora Project",
+ "vw": 1440,
+ "vh": 757,
+ "items": [
+  {
+   "index": 0,
+   "tag": "a",
+   "role": "",
+   "name": "Start of Main Content",
+   "x": 699,
+   "y": 15,
+   "w": 1425,
+   "h": 32,
+   "in_view": true,
+   "covered": true,
+   "href": "https://fedoraproject.org/#main",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 1,
+   "tag": "a",
+   "role": "",
+   "name": "Skip to Main Content",
+   "x": 26,
+   "y": 26,
+   "w": 48,
+   "h": 48,
+   "in_view": true,
+   "covered": true,
+   "href": "https://fedoraproject.org/#main",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 2,
+   "tag": "a",
+   "role": "",
+   "name": "Return to main index page",
+   "x": 80,
+   "y": 27,
+   "w": 143,
+   "h": 48,
+   "in_view": true,
+   "covered": false,
+   "href": "https://fedoraproject.org/",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 3,
+   "tag": "input",
+   "role": "radio",
+   "name": "lock0",
+   "x": 1001,
+   "y": 27,
+   "w": 88,
+   "h": 54,
+   "in_view": true,
+   "covered": true,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 4,
+   "tag": "input",
+   "role": "radio",
+   "name": "lock0",
+   "x": 1094,
+   "y": 27,
+   "w": 99,
+   "h": 54,
+   "in_view": true,
+   "covered": true,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 5,
+   "tag": "input",
+   "role": "radio",
+   "name": "lock0",
+   "x": 1192,
+   "y": 27,
+   "w": 97,
+   "h": 54,
+   "in_view": true,
+   "covered": true,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 6,
+   "tag": "input",
+   "role": "radio",
+   "name": "lock0",
+   "x": 1264,
+   "y": 27,
+   "w": 46,
+   "h": 54,
+   "in_view": true,
+   "covered": true,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 7,
+   "tag": "input",
+   "role": "radio",
+   "name": "lock0",
+   "x": 1330,
+   "y": 27,
+   "w": 86,
+   "h": 54,
+   "in_view": true,
+   "covered": true,
+   "href": "",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 8,
+   "tag": "a",
+   "role": "",
+   "name": "Fedora Linux 45 released!",
+   "x": 1226,
+   "y": 158,
+   "w": 228,
+   "h": 24,
+   "in_view": true,
+   "covered": false,
+   "href": "https://fedoramagazine.org/announcing-fedora-linux-45",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 9,
+   "tag": "a",
+   "role": "",
+   "name": "Latest Release 45",
+   "x": 713,
+   "y": 548,
+   "w": 192,
+   "h": 192,
+   "in_view": true,
+   "covered": false,
+   "href": "https://fedoraproject.org/#editions",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 10,
+   "tag": "a",
+   "role": "",
+   "name": "EVENTS: Flock",
+   "x": 132,
+   "y": 706,
+   "w": 104,
+   "h": 92,
+   "in_view": true,
+   "covered": false,
+   "href": "https://fedoraproject.org/flock",
+   "field": false,
+   "secret": false
+  },
+  {
+   "index": 11,
+   "tag": "a",
+   "role": "",
+   "name": "A Registered Digital Public Good",
+   "x": 1169,
+   "y": 706,
+   "w": 352,
+   "h": 92,
+   "in_view": true,
+   "covered": false,
+   "href": "https://digitalpublicgoods.net/",
+   "field": false,
+   "secret": false
+  }
+ ],
+ "elapsed_ms": 8.663749999982429,
+ "raw_count": 12,
+ "can_scroll": true,
+ "history_len": 21,
+ "field_count": 0,
+ "scroll_y": 0,
+ "scroll_max": 3778,
+ "candidates": 474,
+ "below_fold": 72,
+ "text": [
+  {
+   "text": "Get Fedora",
+   "x": 956,
+   "y": 17,
+   "w": 88,
+   "h": 20
+  },
+  {
+   "text": "Contributors",
+   "x": 1045,
+   "y": 17,
+   "w": 99,
+   "h": 20
+  },
+  {
+   "text": "Connections",
+   "x": 1144,
+   "y": 17,
+   "w": 97,
+   "h": 20
+  },
+  {
+   "text": "Help",
+   "x": 1241,
+   "y": 17,
+   "w": 46,
+   "h": 20
+  },
+  {
+   "text": "Languages",
+   "x": 1287,
+   "y": 17,
+   "w": 86,
+   "h": 20
+  },
+  {
+   "text": "CHANNELS:",
+   "x": 32,
+   "y": 76,
+   "w": 137,
+   "h": 32
+  },
+  {
+   "text": "Matrix",
+   "x": 154,
+   "y": 108,
+   "w": 86,
+   "h": 16
+  },
+  {
+   "text": "Mastodon",
+   "x": 170,
+   "y": 108,
+   "w": 134,
+   "h": 16
+  },
+  {
+   "text": "LinkedIn",
+   "x": 220,
+   "y": 108,
+   "w": 114,
+   "h": 16
+  },
+  {
+   "text": "Instagram",
+   "x": 249,
+   "y": 108,
+   "w": 135,
+   "h": 16
+  },
+  {
+   "text": "YouTube",
+   "x": 298,
+   "y": 108,
+   "w": 117,
+   "h": 16
+  },
+  {
+   "text": "🎉",
+   "x": 1085,
+   "y": 144,
+   "w": 256,
+   "h": 28
+  },
+  {
+   "text": "It's Your Operating System",
+   "x": 73,
+   "y": 204,
+   "w": 1280,
+   "h": 60
+  },
+  {
+   "text": "Fedora Linux is an innovative platform for hardware, clouds, and containers, built with love by you.",
+   "x": 286,
+   "y": 296,
+   "w": 853,
+   "h": 72
+  },
+  {
+   "text": "100% Free & Open Source",
+   "x": 73,
+   "y": 392,
+   "w": 1280,
+   "h": 28
+  },
+  {
+   "text": "EVENTS:",
+   "x": 80,
+   "y": 692,
+   "w": 104,
+   "h": 32
+  },
+  {
+   "text": "Flock",
+   "x": 80,
+   "y": 724,
+   "w": 104,
+   "h": 28
+  }
+ ]
+}
