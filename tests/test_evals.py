@@ -26,6 +26,11 @@ def test_the_committed_set_is_what_the_generator_builds(built):
     assert sorted(committed, key=lambda r: r["id"]) == sorted(built, key=lambda r: r["id"])
 
 
+def test_opening_a_file_accepts_a_click_or_a_double_click_on_it(built):
+    record = next(r for r in built if r["id"] == "finder-file/base")
+    assert record["gold"] == {"kind": ["click_item", "double_click_item"], "item": ["1"]}
+
+
 def test_every_record_is_well_formed_and_one_scenario_never_spans_splits(built):
     assert len({r["id"] for r in built}) == len(built)
     assert len({s.id for s in SCENARIOS}) == len(SCENARIOS)
