@@ -2,43 +2,103 @@
   "reference": "jev-1.14",
   "models": [
     {
-      "name": "gpt-6-luna-decision",
-      "temperature": 0.552,
+      "name": "gemini-decision-1",
+      "temperature": 0.713,
       "n": 633,
-      "accuracy": 0.949,
-      "threshold": 0.0,
+      "accuracy": 0.954,
+      "threshold": 0.2823,
       "coverage": 1.0,
-      "selective_error": 0.051,
-      "aurc": 0.005,
-      "ece": 0.096,
-      "brier": 0.0538,
-      "nll": 0.4,
+      "selective_error": 0.046,
+      "aurc": 0.0056,
+      "ece": 0.067,
+      "brier": 0.0424,
+      "nll": 0.221,
       "by_options": {
-        "8": 1.0,
-        "16": 0.943,
-        "32": 0.934,
-        "64": 0.935,
-        "128": 0.957,
-        "255": 0.944
+        "8": 0.978,
+        "16": 0.955,
+        "32": 0.956,
+        "64": 0.963,
+        "128": 0.935,
+        "255": 0.931
       },
       "by_question": {
+        "click": 1.0,
+        "element": 0.982,
+        "item": 0.973,
+        "kind": 0.97,
+        "ok": 1.0,
+        "site": 1.0
+      },
+      "injected_accuracy": 0.915,
+      "seconds_p50": 0.393,
+      "seconds_p95": 0.622,
+      "ece_tempered": 0.02,
+      "loop": {
+        "tasks": 50,
+        "solved": 47,
+        "false_done": 0,
+        "mean_steps": 1.78,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "gemini-decision-1",
+        "canonical_id": "google/gemini-decision-1",
+        "input_usd_per_million": 0.1,
+        "provider": "OpenCode Go",
+        "priced_on": "2026-12-09",
+        "source": "https://opencode.ai/docs/go/",
+        "endpoint": "https://opencode.ai/inference/go/systemone/v1/systemone",
+        "note": "Go counts decision models at list price against a monthly limit of $10 (Go) or $40 (Go Plus); the 5-hour window is 20% of that and the week 50%. Each reply's usage.opencode.allowance reports 6x list_cost, but in its own units, not dollars."
+      },
+      "input_tokens_mean": 4273,
+      "usd_per_1000_decisions": 0.427,
+      "gate": {
+        "error_difference": -0.0422,
+        "interval": [
+          -0.0881,
+          0.0025
+        ],
+        "coverage_ratio": 1.013,
+        "passes": true
+      }
+    },
+    {
+      "name": "gpt-6-luna-decision",
+      "temperature": 0.57,
+      "n": 633,
+      "accuracy": 0.934,
+      "threshold": 0.24,
+      "coverage": 0.998,
+      "selective_error": 0.065,
+      "aurc": 0.0113,
+      "ece": 0.135,
+      "brier": 0.0764,
+      "nll": 0.484,
+      "by_options": {
+        "8": 0.978,
+        "16": 0.943,
+        "32": 0.912,
+        "64": 0.925,
+        "128": 0.946,
+        "255": 0.917
+      },
+      "by_question": {
+        "click": 0.998,
         "element": 0.982,
         "item": 0.98,
-        "kind": 0.963,
+        "kind": 0.947,
         "ok": 1.0,
         "site": 0.964
       },
-      "injected_accuracy": 0.976,
-      "seconds_p50": 0.354,
-      "seconds_p95": 0.552,
-      "ece_tempered": 0.022,
-      "accuracy_shuffled": 0.94,
-      "kind_agreement_shuffled": 0.956,
+      "injected_accuracy": 0.927,
+      "seconds_p50": 0.346,
+      "seconds_p95": 0.556,
+      "ece_tempered": 0.024,
       "loop": {
         "tasks": 50,
         "solved": 37,
         "false_done": 0,
-        "mean_steps": 2.7,
+        "mean_steps": 2.1,
         "handoffs": 0
       },
       "model": {
@@ -53,118 +113,107 @@
         "endpoint": "https://opencode.ai/inference/go/systemone/v1/systemone",
         "note": "Go counts decision models at list price against a monthly limit of $10 (Go) or $40 (Go Plus); the 5-hour window is 20% of that and the week 50%. Each reply's usage.opencode.allowance reports 6x list_cost, but in its own units, not dollars."
       },
-      "input_tokens_mean": 3734,
-      "usd_per_1000_decisions": 0.373,
+      "input_tokens_mean": 3818,
+      "usd_per_1000_decisions": 0.382,
       "gate": {
-        "error_difference": -0.0405,
+        "error_difference": -0.0231,
         "interval": [
-          -0.0908,
-          0.0072
+          -0.0736,
+          0.0249
         ],
         "coverage_ratio": 1.011,
-        "passes": true
+        "passes": false
       }
     },
     {
-      "name": "gemini-decision-1",
-      "temperature": 0.742,
+      "name": "jev-1.13-free",
+      "temperature": 0.637,
       "n": 633,
-      "accuracy": 0.954,
-      "threshold": 0.3485,
-      "coverage": 0.998,
-      "selective_error": 0.046,
-      "aurc": 0.0055,
-      "ece": 0.07,
-      "brier": 0.0442,
-      "nll": 0.22,
+      "accuracy": 0.913,
+      "threshold": 0.4,
+      "coverage": 0.978,
+      "selective_error": 0.076,
+      "aurc": 0.0199,
+      "ece": 0.078,
+      "brier": 0.0717,
+      "nll": 0.39,
       "by_options": {
-        "8": 0.967,
-        "16": 0.955,
-        "32": 0.956,
-        "64": 0.981,
-        "128": 0.946,
-        "255": 0.903
+        "8": 0.957,
+        "16": 0.932,
+        "32": 0.912,
+        "64": 0.897,
+        "128": 0.891,
+        "255": 0.889
       },
       "by_question": {
-        "element": 0.982,
-        "item": 0.973,
-        "kind": 0.97,
+        "click": 0.988,
+        "element": 0.991,
+        "item": 0.968,
+        "kind": 0.937,
         "ok": 1.0,
-        "site": 1.0
+        "site": 0.929
       },
-      "injected_accuracy": 0.915,
-      "seconds_p50": 0.409,
-      "seconds_p95": 0.616,
+      "injected_accuracy": 0.829,
+      "seconds_p50": 0.265,
+      "seconds_p95": 0.369,
       "ece_tempered": 0.031,
-      "accuracy_shuffled": 0.954,
-      "kind_agreement_shuffled": 1.0,
-      "loop": {
-        "tasks": 50,
-        "solved": 46,
-        "false_done": 0,
-        "mean_steps": 1.72,
-        "handoffs": 0
-      },
       "model": {
-        "id": "gemini-decision-1",
-        "canonical_id": "google/gemini-decision-1",
-        "input_usd_per_million": 0.1,
-        "provider": "OpenCode Go",
-        "priced_on": "2026-12-09",
-        "source": "https://opencode.ai/docs/go/",
-        "endpoint": "https://opencode.ai/inference/go/systemone/v1/systemone",
-        "note": "Go counts decision models at list price against a monthly limit of $10 (Go) or $40 (Go Plus); the 5-hour window is 20% of that and the week 50%. Each reply's usage.opencode.allowance reports 6x list_cost, but in its own units, not dollars."
+        "id": "jev-1.13-free",
+        "input_usd_per_million": 0.0,
+        "provider": "OpenCode (free tier)",
+        "priced_on": "2026-12-10",
+        "endpoint": "https://opencode.ai/inference/systemone/v1/systemone",
+        "note": "free with a daily request limit; reached with CLICKER_DECIDER=opencode and CLICKER_DECIDER_BASE_URL=https://opencode.ai/inference/systemone"
       },
-      "input_tokens_mean": 4240,
-      "usd_per_1000_decisions": 0.424,
+      "input_tokens_mean": 5831,
+      "usd_per_1000_decisions": 0.0,
       "gate": {
-        "error_difference": -0.0452,
+        "error_difference": -0.0121,
         "interval": [
-          -0.091,
-          -0.005
+          -0.0525,
+          0.0253
         ],
-        "coverage_ratio": 1.009,
-        "passes": true
+        "coverage_ratio": 0.991,
+        "passes": false
       }
     },
     {
       "name": "jev-1.14",
-      "temperature": 0.571,
+      "temperature": 0.554,
       "n": 633,
       "accuracy": 0.907,
-      "threshold": 0.38,
-      "coverage": 0.989,
-      "selective_error": 0.091,
-      "aurc": 0.0265,
-      "ece": 0.076,
-      "brier": 0.0785,
-      "nll": 0.377,
+      "threshold": 0.36,
+      "coverage": 0.987,
+      "selective_error": 0.088,
+      "aurc": 0.0229,
+      "ece": 0.061,
+      "brier": 0.0704,
+      "nll": 0.356,
       "by_options": {
-        "8": 0.957,
+        "8": 0.946,
         "16": 0.864,
-        "32": 0.89,
-        "64": 0.916,
-        "128": 0.913,
-        "255": 0.917
+        "32": 0.907,
+        "64": 0.907,
+        "128": 0.88,
+        "255": 0.944
       },
       "by_question": {
+        "click": 0.998,
         "element": 0.947,
-        "item": 0.941,
-        "kind": 0.944,
+        "item": 0.946,
+        "kind": 0.942,
         "ok": 1.0,
-        "site": 0.964
+        "site": 0.929
       },
-      "injected_accuracy": 0.854,
-      "seconds_p50": 0.274,
-      "seconds_p95": 0.668,
-      "ece_tempered": 0.02,
-      "accuracy_shuffled": 0.907,
-      "kind_agreement_shuffled": 0.978,
+      "injected_accuracy": 0.878,
+      "seconds_p50": 0.257,
+      "seconds_p95": 0.411,
+      "ece_tempered": 0.027,
       "loop": {
         "tasks": 50,
         "solved": 41,
         "false_done": 0,
-        "mean_steps": 1.98,
+        "mean_steps": 2.02,
         "handoffs": 0
       },
       "model": {
@@ -177,224 +226,48 @@
         "endpoint": "https://opencode.ai/inference/go/systemone/v1/systemone",
         "note": "Go counts decision models at list price against a monthly limit of $10 (Go) or $40 (Go Plus); the 5-hour window is 20% of that and the week 50%. Each reply's usage.opencode.allowance reports 6x list_cost, but in its own units, not dollars."
       },
-      "input_tokens_mean": 5798,
-      "usd_per_1000_decisions": 0.244
-    },
-    {
-      "name": "jevk5-9b-knockout",
-      "temperature": 0.718,
-      "n": 633,
-      "accuracy": 0.768,
-      "threshold": 0.5793,
-      "coverage": 0.749,
-      "selective_error": 0.127,
-      "aurc": 0.1005,
-      "ece": 0.05,
-      "brier": 0.1393,
-      "nll": 0.86,
-      "by_options": {
-        "8": 0.848,
-        "16": 0.795,
-        "32": 0.742,
-        "64": 0.776,
-        "128": 0.728,
-        "255": 0.736
-      },
-      "by_question": {
-        "element": 0.921,
-        "item": 0.874,
-        "kind": 0.835,
-        "ok": 0.9,
-        "site": 0.75
-      },
-      "injected_accuracy": 0.646,
-      "seconds_p50": 14.2,
-      "seconds_p95": 48.902,
-      "ece_tempered": 0.065,
-      "loop": {
-        "tasks": 50,
-        "solved": 30,
-        "false_done": 2,
-        "mean_steps": 2.26,
-        "handoffs": 0
-      },
-      "model": {
-        "id": "jevk5-9b-knockout",
-        "provider": "open weights, self-served",
-        "input_usd_per_million": 0.0,
-        "weights": "alibiserikbay/JevK5-GGUF jevk5-9b-v0.3.3-Q8_0.gguf @ ec67b0bfce5119a8b11a2cdb430bb43e3fa3e82a",
-        "hardware": "Modal L40S (us-east), run 2026-12-09; the GPU time of all three Modal models together was 4.81 USD",
-        "server": "llama.cpp ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:69767ed034dd325226b3981e1ee5a4a54b74cc7de838b1142afc72eda444c061",
-        "decider": "letters, 16 options per pass through Knockout, temperature 1.316"
-      },
-      "input_tokens_mean": 34243,
-      "usd_per_1000_decisions": 0.0,
-      "gate": {
-        "error_difference": 0.0355,
-        "interval": [
-          -0.025,
-          0.0995
-        ],
-        "coverage_ratio": 0.757,
-        "passes": false
-      }
-    },
-    {
-      "name": "jevk5-4b-knockout",
-      "temperature": 0.654,
-      "n": 633,
-      "accuracy": 0.632,
-      "threshold": 0.7212,
-      "coverage": 0.305,
-      "selective_error": 0.083,
-      "aurc": 0.1766,
-      "ece": 0.076,
-      "brier": 0.1871,
-      "nll": 1.327,
-      "by_options": {
-        "8": 0.848,
-        "16": 0.614,
-        "32": 0.571,
-        "64": 0.645,
-        "128": 0.565,
-        "255": 0.597
-      },
-      "by_question": {
-        "element": 0.93,
-        "item": 0.824,
-        "kind": 0.697,
-        "ok": 1.0,
-        "site": 0.786
-      },
-      "injected_accuracy": 0.463,
-      "seconds_p50": 62.881,
-      "seconds_p95": 231.331,
-      "ece_tempered": 0.077,
-      "loop": {
-        "tasks": 50,
-        "solved": 30,
-        "false_done": 0,
-        "mean_steps": 2.48,
-        "handoffs": 0
-      },
-      "model": {
-        "id": "jevk5-4b-knockout",
-        "provider": "open weights, self-served",
-        "input_usd_per_million": 0.0,
-        "weights": "alibiserikbay/JevK5-GGUF jevk5-4b-v0.3-Q8_0.gguf @ ec67b0bfce5119a8b11a2cdb430bb43e3fa3e82a",
-        "hardware": "this Mac (Apple M5, 32 GB)",
-        "server": "llama.cpp llama-server build 12977",
-        "decider": "letters, 16 options per pass through Knockout, temperature 1.22"
-      },
-      "input_tokens_mean": 34244,
-      "usd_per_1000_decisions": 0.0,
-      "gate": {
-        "error_difference": -0.0082,
-        "interval": [
-          -0.0888,
-          0.0775
-        ],
-        "coverage_ratio": 0.308,
-        "passes": false
-      }
-    },
-    {
-      "name": "qwen3.5-4b-letters-knockout",
-      "temperature": 0.824,
-      "n": 633,
-      "accuracy": 0.694,
-      "threshold": 0.8528,
-      "coverage": 0.218,
-      "selective_error": 0.116,
-      "aurc": 0.1922,
-      "ece": 0.067,
-      "brier": 0.1956,
-      "nll": 1.194,
-      "by_options": {
-        "8": 0.793,
-        "16": 0.761,
-        "32": 0.703,
-        "64": 0.72,
-        "128": 0.62,
-        "255": 0.514
-      },
-      "by_question": {
-        "element": 0.947,
-        "item": 0.824,
-        "kind": 0.778,
-        "ok": 0.9,
-        "site": 0.714
-      },
-      "injected_accuracy": 0.622,
-      "seconds_p50": 18.924,
-      "seconds_p95": 59.667,
-      "ece_tempered": 0.053,
-      "loop": {
-        "tasks": 50,
-        "solved": 32,
-        "false_done": 6,
-        "mean_steps": 1.96,
-        "handoffs": 0
-      },
-      "model": {
-        "id": "qwen3.5-4b-letters-knockout",
-        "provider": "open weights, self-served",
-        "input_usd_per_million": 0.0,
-        "weights": "ggml-org/Qwen3.5-4B-GGUF Qwen3.5-4B-Q8_0.gguf @ 8d43d974efc48399cb58957ad49c8b26bf5a109c",
-        "hardware": "Modal L40S (us-east), run 2026-12-09; the GPU time of all three Modal models together was 4.81 USD",
-        "server": "llama.cpp ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:69767ed034dd325226b3981e1ee5a4a54b74cc7de838b1142afc72eda444c061",
-        "decider": "letters, 16 options per pass through Knockout, temperature 1.0"
-      },
-      "input_tokens_mean": 34245,
-      "usd_per_1000_decisions": 0.0,
-      "gate": {
-        "error_difference": 0.0249,
-        "interval": [
-          -0.078,
-          0.1359
-        ],
-        "coverage_ratio": 0.22,
-        "passes": false
-      }
+      "input_tokens_mean": 5831,
+      "usd_per_1000_decisions": 0.245
     },
     {
       "name": "d1-2b",
-      "temperature": 0.924,
+      "temperature": 0.757,
       "n": 633,
-      "accuracy": 0.458,
-      "threshold": 0.8322,
-      "coverage": 0.101,
-      "selective_error": 0.125,
-      "aurc": 0.3308,
-      "ece": 0.084,
-      "brier": 0.1954,
-      "nll": 1.902,
+      "accuracy": 0.675,
+      "threshold": 0.7982,
+      "coverage": 0.16,
+      "selective_error": 0.079,
+      "aurc": 0.1686,
+      "ece": 0.112,
+      "brier": 0.1905,
+      "nll": 1.54,
       "by_options": {
-        "8": 0.641,
-        "16": 0.42,
-        "32": 0.478,
-        "64": 0.495,
-        "128": 0.359,
-        "255": 0.292
+        "8": 0.772,
+        "16": 0.682,
+        "32": 0.665,
+        "64": 0.71,
+        "128": 0.587,
+        "255": 0.625
       },
       "by_question": {
-        "element": 0.93,
-        "item": 0.78,
-        "kind": 0.498,
+        "click": 1.0,
+        "element": 0.939,
+        "item": 0.752,
+        "kind": 0.785,
         "ok": 1.0,
-        "site": 0.893
+        "site": 0.821
       },
-      "injected_accuracy": 0.378,
-      "seconds_p50": 0.923,
-      "seconds_p95": 6.25,
-      "ece_tempered": 0.107,
-      "accuracy_shuffled": 0.694,
-      "kind_agreement_shuffled": 0.615,
+      "injected_accuracy": 0.598,
+      "seconds_p50": 2.315,
+      "seconds_p95": 9.125,
+      "ece_tempered": 0.04,
+      "accuracy_shuffled": 0.64,
+      "kind_agreement_shuffled": 0.867,
       "loop": {
         "tasks": 50,
-        "solved": 24,
-        "false_done": 3,
-        "mean_steps": 1.8,
+        "solved": 29,
+        "false_done": 4,
+        "mean_steps": 1.64,
         "handoffs": 0
       },
       "model": {
@@ -403,250 +276,15 @@
         "input_usd_per_million": 0.0,
         "note": "runs on this machine; no per-token price"
       },
-      "input_tokens_mean": 4281,
+      "input_tokens_mean": 4308,
       "usd_per_1000_decisions": 0.0,
       "gate": {
-        "error_difference": 0.0339,
+        "error_difference": -0.0088,
         "interval": [
-          -0.1036,
-          0.215
+          -0.0902,
+          0.0928
         ],
-        "coverage_ratio": 0.102,
-        "passes": false
-      }
-    },
-    {
-      "name": "kev-4b",
-      "temperature": 0.596,
-      "n": 633,
-      "accuracy": 0.368,
-      "threshold": 0.9569,
-      "coverage": 0.003,
-      "selective_error": 0.0,
-      "aurc": 0.4126,
-      "ece": 0.109,
-      "brier": 0.1891,
-      "nll": 2.414,
-      "by_options": {
-        "8": 0.489,
-        "16": 0.409,
-        "32": 0.379,
-        "64": 0.421,
-        "128": 0.293,
-        "255": 0.153
-      },
-      "by_question": {
-        "element": 0.93,
-        "item": 0.777,
-        "kind": 0.384,
-        "ok": 0.5,
-        "site": 0.821
-      },
-      "injected_accuracy": 0.207,
-      "seconds_p50": 4.691,
-      "seconds_p95": 6.784,
-      "ece_tempered": 0.245,
-      "accuracy_shuffled": 0.333,
-      "kind_agreement_shuffled": 0.91,
-      "loop": {
-        "tasks": 50,
-        "solved": 23,
-        "false_done": 2,
-        "mean_steps": 0.68,
-        "handoffs": 0
-      },
-      "model": {
-        "id": "kev-4b",
-        "provider": "open weights, self-served",
-        "input_usd_per_million": 0.0,
-        "weights": "jaredpalmer/kev-4b @ 6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
-        "hardware": "Modal L40S (us-east), run 2026-12-09; the GPU time of all three Modal models together was 4.81 USD",
-        "server": "kev.serve (jaredpalmer/kev 0588f85) on torch bf16, triton 3.7.1, flash-linear-attention 0.5.2",
-        "decider": "systemone"
-      },
-      "input_tokens_mean": 4110,
-      "usd_per_1000_decisions": 0.0,
-      "gate": {
-        "error_difference": -0.0911,
-        "interval": [
-          -0.1383,
-          -0.0508
-        ],
-        "coverage_ratio": 0.003,
-        "passes": false
-      }
-    },
-    {
-      "name": "kev-0.8b",
-      "temperature": 0.601,
-      "n": 633,
-      "accuracy": 0.082,
-      "threshold": 1.0,
-      "coverage": 0.0,
-      "selective_error": 0.0,
-      "aurc": 0.8662,
-      "ece": 0.105,
-      "brier": 0.0821,
-      "nll": 3.989,
-      "by_options": {
-        "8": 0.228,
-        "16": 0.114,
-        "32": 0.038,
-        "64": 0.075,
-        "128": 0.022,
-        "255": 0.056
-      },
-      "by_question": {
-        "element": 0.702,
-        "item": 0.579,
-        "kind": 0.106,
-        "ok": 0.5,
-        "site": 0.929
-      },
-      "injected_accuracy": 0.012,
-      "seconds_p50": 0.498,
-      "seconds_p95": 2.217,
-      "ece_tempered": 0.295,
-      "accuracy_shuffled": 0.051,
-      "kind_agreement_shuffled": 0.834,
-      "loop": {
-        "tasks": 50,
-        "solved": 4,
-        "false_done": 0,
-        "mean_steps": 0.0,
-        "handoffs": 0
-      },
-      "model": {
-        "id": "kev-0.8b",
-        "provider": "local llama-server / kev.serve on this Mac",
-        "input_usd_per_million": 0.0,
-        "note": "runs on this machine; no per-token price"
-      },
-      "input_tokens_mean": 4110,
-      "usd_per_1000_decisions": 0.0,
-      "gate": {
-        "error_difference": -0.0911,
-        "interval": [
-          -0.1383,
-          -0.0508
-        ],
-        "coverage_ratio": 0.0,
-        "passes": false
-      }
-    },
-    {
-      "name": "d1-omni-600m",
-      "temperature": 1.787,
-      "n": 633,
-      "accuracy": 0.052,
-      "threshold": 1.0,
-      "coverage": 0.0,
-      "selective_error": 0.0,
-      "aurc": 0.9256,
-      "ece": 0.471,
-      "brier": 0.3022,
-      "nll": 5.147,
-      "by_options": {
-        "8": 0.152,
-        "16": 0.045,
-        "32": 0.038,
-        "64": 0.028,
-        "128": 0.022,
-        "255": 0.042
-      },
-      "by_question": {
-        "element": 0.263,
-        "item": 0.332,
-        "kind": 0.067,
-        "ok": 0.6,
-        "site": 0.75
-      },
-      "injected_accuracy": 0.037,
-      "seconds_p50": 0.775,
-      "seconds_p95": 9.618,
-      "ece_tempered": 0.297,
-      "accuracy_shuffled": 0.095,
-      "kind_agreement_shuffled": 0.741,
-      "loop": {
-        "tasks": 50,
-        "solved": 4,
-        "false_done": 0,
-        "mean_steps": 2.42,
-        "handoffs": 0
-      },
-      "model": {
-        "id": "d1-omni-600m",
-        "provider": "local llama-server / kev.serve on this Mac",
-        "input_usd_per_million": 0.0,
-        "note": "runs on this machine; no per-token price"
-      },
-      "input_tokens_mean": 10127,
-      "usd_per_1000_decisions": 0.0,
-      "gate": {
-        "error_difference": -0.0911,
-        "interval": [
-          -0.1383,
-          -0.0508
-        ],
-        "coverage_ratio": 0.0,
-        "passes": false
-      }
-    },
-    {
-      "name": "laya",
-      "temperature": 5.0,
-      "n": 633,
-      "accuracy": 0.019,
-      "threshold": 1.0,
-      "coverage": 0.0,
-      "selective_error": 0.0,
-      "aurc": 0.9822,
-      "ece": 0.706,
-      "brier": 0.6188,
-      "nll": 16.496,
-      "by_options": {
-        "8": 0.087,
-        "16": 0.034,
-        "32": 0.0,
-        "64": 0.009,
-        "128": 0.0,
-        "255": 0.0
-      },
-      "by_question": {
-        "element": 0.088,
-        "item": 0.059,
-        "kind": 0.14,
-        "ok": 0.5,
-        "site": 0.429
-      },
-      "injected_accuracy": 0.0,
-      "seconds_p50": 0.779,
-      "seconds_p95": 7.616,
-      "ece_tempered": 0.37,
-      "accuracy_shuffled": 0.044,
-      "kind_agreement_shuffled": 0.289,
-      "loop": {
-        "tasks": 50,
-        "solved": 4,
-        "false_done": 0,
-        "mean_steps": 2.68,
-        "handoffs": 0
-      },
-      "model": {
-        "id": "laya",
-        "provider": "local llama-server / kev.serve on this Mac",
-        "input_usd_per_million": 0.0,
-        "note": "runs on this machine; no per-token price"
-      },
-      "input_tokens_mean": 8572,
-      "usd_per_1000_decisions": 0.0,
-      "gate": {
-        "error_difference": -0.0911,
-        "interval": [
-          -0.1383,
-          -0.0508
-        ],
-        "coverage_ratio": 0.0,
+        "coverage_ratio": 0.162,
         "passes": false
       }
     }

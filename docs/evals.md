@@ -36,8 +36,8 @@ records all land in one split, chosen from a hash of its id, so dev and test nev
 ## How a decision is scored
 
 A decision is right when the chosen action kind is acceptable and, for an action with a target,
-the chosen target is acceptable too: `click_item`, `double_click_item` and `right_click_item`
-need the right item, `press_offscreen` the right off-screen element, `switch_app` the right app,
+the chosen target is acceptable too: `click_item` needs the right item and the right kind of
+click (`single`, `double` or `right`, from the click question), `press_offscreen` the right off-screen element, `switch_app` the right app,
 `press_key` the right key, `press_menu` the right command, `focus_window` the right window,
 `open_app` the right app, `use_browser` the right site. In the browser set, `click` and
 `type_text` need the right element.

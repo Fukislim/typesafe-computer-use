@@ -127,14 +127,18 @@ default open model and jev stays the reference. The best is `jevk5-9b-knockout`:
 0.768 against jev-1.14's 0.907, error when acting 0.127 against 0.091 at 0.749 coverage against
 0.989, 30 of 50 loop tasks against 41, and 14 s per decision at p50 on an L40S because Knockout
 takes many passes over 16 options each. `jevk5-4b-knockout` (0.632, 62.9 s p50 on this Mac) and
-the plain Qwen3.5-4B letters baseline (0.694, 6 false dones) follow; d1-2b is 0.458. jevk5-9b,
+the plain Qwen3.5-4B letters baseline (0.694, 6 false dones) follow; d1-2b is 0.458, and 0.675
+with 29 of 50 loop tasks after the kind fix (2026-12-10). jevk5-9b,
 qwen3.5-4b and kev-4b ran on Modal L40S GPUs for 4.81 USD of credit; the secret and volume are
 deleted. Prompts with 255 items and dates need 32k context per server slot.
 
 Left in Phase 3:
 
-- Jev 1.13 Free (OpenCode, free tier): dev 0.913; test, shuffled test and loop rerun once the
-  free limit allows, from the `jev-113` worktree, then join the table.
+- Rerun on the new kind question (2026-12-10) and in the table: Gemini, Luna, Jev 1.14, Jev 1.13
+  Free and d1-2b. The Knockout models, Kev, Laya and d1-omni were measured on the old request and
+  left the table; their old rows are in `evals/results/README.md` at cc04c17. Rerun them, and the
+  shuffled test of every hosted model, when the Go week allows (it resets Monday 00:00 UTC).
+- The Jev 1.13 Free loop: the free tier's rate limit slowed it to about one task a minute.
 - Shuffled test for the three Knockout models, so the `shuffled` column is filled for them.
 - CUA-S1-4B-0.2 through llama.cpp with its GGUF LoRA, and d1-2B MLX 8-bit next to the GGUF row.
 
@@ -221,17 +225,12 @@ the best local model as proof, against the bake-off numbers.
 1. Settle on a stable screen instead of the fixed 2 s wait: poll the thumbnail diff, at least
    0.3 s, at most 2 s. OSWorld A/B against the 2 s wait before it becomes the default, since the
    no-wait branches lost there.
-2. *request* The kind question. d1-2b picks the last option, `none`, in 205 of 512 generated test
-   records in the given order and 8 when shuffled (kind accuracy 0.39 against 0.77). Put the stop
-   kinds first or ask "done?" as its own Noul question; ask double and right click only after
-   `click_item` wins; send the screen items once instead of in both the state and the item
-   question (a median 53% of request bytes). Fit `min_confidence` per model from the dev split.
-3. *request* Eval coverage for `press_menu`, `focus_window` and `open_app`: scenarios with a menu
+2. *request* Eval coverage for `press_menu`, `focus_window` and `open_app`: scenarios with a menu
    bar, windows and apps in dataset v0.
-4. Evals in a macOS VM: Lume (MIT) with a golden image whose TCC grants are seeded the way cua's
+3. Evals in a macOS VM: Lume (MIT) with a golden image whose TCC grants are seeded the way cua's
    `seed-tcc.sh` does, telemetry off, reset per task; then the loop eval and cua-bench-basic
    tasks (MIT) run on real macOS without touching this Mac.
-5. Background input: an optional desktop adapter over `cua-driver mcp` (MIT), so actions land
+4. Background input: an optional desktop adapter over `cua-driver mcp` (MIT), so actions land
    without moving the pointer or taking focus. Measure it against the native adapter on the VM
    before porting any of its private SkyLight calls.
 
@@ -277,11 +276,12 @@ otherwise.
    which suits distillation, but Google's and OpenAI's API terms have barred using outputs to
    build competing models. Recommended: the maintainer checks the Gemini Decision and OpenCode Go
    terms first, and Anthropic's for the training inputs (`evals/train/`, 3,054 decisions written
-   by Claude agents, built on 2026-12-09); then fix the kind question (Phase 11 step 2), and only
-   then a pilot with a LoRA on this Mac or the maintainer's RTX 5060 Ti 16 GB, kept only if
-   d1-2B's accuracy moves clearly from 0.458 toward 0.7 on captured test as well as generated
+   by Claude agents, built on 2026-12-09); the kind question is fixed (2026-12-10), so next is
+   a pilot with a LoRA on this Mac or the maintainer's RTX 5060 Ti 16 GB, kept only if
+   d1-2B's accuracy moves clearly up from 0.675 on captured test as well as generated
    test, since the generated training screens come from the same generator. Teacher answers
-   collected before the kind fix still map onto it by kind name; review the training records
+   collected before the kind fix use the old request: map their three click kinds onto
+   `click_item` (the sum) and the `click` question (their split) before training; review the training records
    where Jev and Gemini disagree with the gold before training. `clicker-eval teachers` builds
    the rows. Measured on v0 test (2026-12-09): in 179
    of d1-2B's 343 misses it answers kind `none` where `click_item` is right, which the kind fix
@@ -297,9 +297,8 @@ otherwise.
    of them (stop kinds, rows of repeated labels, relative dates), fixed six and dropped one
    scenario, leaving 3,054. Rebuild with `make train-data` and `clicker-eval --data
    evals/datasets/train0 teachers gemini-decision-1 jev-1.14 --split train --out
-   evals/teachers/train0.jsonl`; the answers need no new collection, since only gold changed. Jev
-   1.13 on v0 test and the loop is still open: it is not on Go, and the OpenCode API balance was
-   empty; its dev answers (free tier) are in `evals/results/jev-1.13-free/dev.jsonl`.
+   evals/teachers/train0.jsonl`; after the kind fix that needs the mapping above or a new
+   collection.
 
 ## Risks
 

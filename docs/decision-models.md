@@ -28,34 +28,40 @@ its own threshold; the decision evals fit one per model.
 
 ## Hosted models compared
 
-Measured on 2026-12-09 on dataset v0, through OpenCode Go (`CLICKER_DECIDER=opencode`). The full
+Measured on 2026-12-10 on dataset v0, through OpenCode Go (`CLICKER_DECIDER=opencode`). The full
 table, with every model, is [evals/results/README.md](../evals/results/README.md); each model's
 price and its source are in `evals/results/<model>/model.json`.
 
 | model | test accuracy | right kind | injected screens | AURC | loop solved | tokens per decision | $ per 1k decisions |
 |---|---|---|---|---|---|---|---|
-| `gemini-decision-1` | 0.946 | 0.970 | 0.915 | 0.007 | **46/50** | 4,240 | 0.42 |
-| `gpt-6-luna-decision` | 0.946 | 0.963 | **0.976** | **0.005** | 37/50 | 3,734 | ≤ 0.37 |
-| `jev-1.14` | 0.902 | 0.944 | 0.854 | 0.027 | 41/50 | 5,798 | **0.24** |
-| `d1-2b` (local, the best open model so far) | 0.458 | 0.498 | 0.378 | 0.331 | 24/50 | 4,281 | 0 |
+| `gemini-decision-1` | **0.954** | **0.970** | 0.915 | **0.006** | **47/50** | 4,273 | 0.43 |
+| `gpt-6-luna-decision` | 0.934 | 0.947 | **0.927** | 0.011 | 37/50 | 3,818 | ≤ 0.38 |
+| `jev-1.13-free` | 0.913 | 0.937 | 0.829 | 0.020 | not yet | 5,831 | 0, with a daily limit |
+| `jev-1.14` | 0.907 | 0.942 | 0.878 | 0.023 | 41/50 | 5,831 | 0.24 |
+| `d1-2b` (local, the best open model so far) | 0.675 | 0.785 | 0.598 | 0.169 | 29/50 | 4,308 | 0 |
 
-- Gemini Decision 1 is the one to use: it ties for the best single decisions and finishes the most
+- Gemini Decision 1 is the one to use: it makes the best single decisions and finishes the most
   loop tasks, with no false "done".
-- GPT-6 Luna Decision is the best calibrated and the hardest to steer with text planted on the
-  screen, but it stalls in the loop: of its 13 failed tasks, 12 ran out of steps without progress.
-  It refuses some questions outright (`{"type": "refusal"}`), which `SystemOne` turns into an
+- GPT-6 Luna Decision is the hardest to steer with text planted on the screen, but in the loop
+  6 of its 13 failed tasks stalled without progress and 6 stopped on low confidence. It lost 1.5
+  points when the stop kinds moved to the front of the kind question (see OBSERVATIONS.md). It
+  refuses some questions outright (`{"type": "refusal"}`), which `SystemOne` turns into an
   unanswered question. Its price is an upper bound: prompts over 1,024 tokens are cached and the
   cached part costs a tenth.
-- Jev 1.14 is the cheapest per decision and costs about 40% less than Gemini, for 4 points of
-  accuracy and 5 loop tasks. Its tokenizer counts about a third more tokens for the same request.
+- Jev 1.14 costs about 40% less per decision than Gemini, for 5 points of accuracy and 6 loop
+  tasks. Its tokenizer counts about a third more tokens for the same request. Jev 1.13 on
+  OpenCode's free tier (`CLICKER_DECIDER_BASE_URL=https://opencode.ai/inference/systemone`) is as
+  accurate but easier to steer with planted text, and costs nothing up to its daily limit.
 - On a Go plan, decision models count at list price against a monthly limit of $10 ($40 on Go
   Plus). The 5-hour window holds 20% of that and the week 50%. The full eval of one model (dev,
   test, shuffled test and the loop, about 1,800 decisions) costs about $0.4 to $0.8, or 4 to 8% of
   a Go month. Every reply's `usage.opencode.allowance` shows six times `list_cost`; that is the
   meter's own unit, not dollars.
-- Thresholds fitted on dev for at most 5% error when acting: Gemini 0.348, Jev 0.39, Luna 0.0 (it
-  stays under 5% even acting on everything). The loop numbers above ran at those thresholds; set
-  `CLICKER_MIN_CONFIDENCE` to use them. At jev's 0.4, Luna solved 35 and Jev 39.
+- Thresholds fitted on dev for at most 5% error when acting: Gemini 0.28, Jev 1.14 0.36, Luna
+  0.24. `CLICKER_DECIDER=opencode` uses them by default and the loop numbers above ran at them;
+  any other model starts at 0.4, and `CLICKER_MIN_CONFIDENCE` overrides. d1-2b ran its loop at
+  0.4: at its fitted 0.80 it stops on low confidence before the first step in 34 of 50 tasks and
+  solves 13.
 
 To compare a new model or version, see [Comparing a model or a new version](evals.md#comparing-a-model-or-a-new-version).
 
