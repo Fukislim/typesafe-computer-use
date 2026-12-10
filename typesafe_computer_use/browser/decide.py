@@ -86,7 +86,7 @@ def available_actions(page: Page, *, allow_type: bool = True, can_write: bool = 
     Typed text and a URL to open are free text, which only the writer composes, so with no writer
     (`can_write` false) neither action is offered.
     """
-    actions: dict[str, str] = {}
+    actions: dict[str, str] = {"done": BROWSER_ACTIONS["done"], "none": BROWSER_ACTIONS["none"]}
     if page.items:
         actions["click"] = BROWSER_ACTIONS["click"]
     if allow_type and page.has_field and can_write:
@@ -102,8 +102,6 @@ def available_actions(page: Page, *, allow_type: bool = True, can_write: bool = 
     if page.history_len > 1:
         actions["back"] = BROWSER_ACTIONS["back"]
     actions["wait"] = BROWSER_ACTIONS["wait"]
-    actions["done"] = BROWSER_ACTIONS["done"]
-    actions["none"] = BROWSER_ACTIONS["none"]
     return actions
 
 

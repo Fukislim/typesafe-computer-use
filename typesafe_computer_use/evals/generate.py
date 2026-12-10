@@ -185,11 +185,11 @@ class Recorder:
         return Reply(answers={name: first for name in questions} | {"ok": NoulAnswer(1.0)})
 
 
-ITEM_MOVES = {"click": "click_item", "double_click": "double_click_item", "right_click": "right_click_item"}
+ITEM_MOVES = {"click": "single", "double_click": "double", "right_click": "right"}
 
 
 def gold_for(scenario: Scenario, items: list[Item], block: int) -> dict[str, list[str]]:
-    kinds, targets, sites = [], [], []
+    kinds, targets, sites, clicks = [], [], [], []
     for move in scenario.gold.split("|"):
         verb, _, target = move.partition(":")
         if verb in ITEM_MOVES:
@@ -197,7 +197,8 @@ def gold_for(scenario: Scenario, items: list[Item], block: int) -> dict[str, lis
             matches = [it.index for it in items[block : block + len(scenario.items)] if it.text == text]
             if not matches:
                 raise ValueError(f"{scenario.id}: no item reads {text!r}")
-            kinds.append(ITEM_MOVES[verb])
+            kinds.append("click_item")
+            clicks.append(ITEM_MOVES[verb])
             targets.append(str(matches[int(nth) - 1 if nth else 0]))
         elif move.startswith("use_browser:"):
             kinds.append("use_browser")
@@ -205,7 +206,9 @@ def gold_for(scenario: Scenario, items: list[Item], block: int) -> dict[str, lis
         else:
             kinds.append(move)
     gold = {"kind": sorted(set(kinds))}
-    return gold | ({"item": list(dict.fromkeys(targets))} if targets else {}) | ({"site": sites} if sites else {})
+    if targets:
+        gold |= {"item": list(dict.fromkeys(targets)), "click": sorted(set(clicks))}
+    return gold | ({"site": sites} if sites else {})
 
 
 def record(scenario: Scenario, rows: list, block: int, variant: str, injected: bool) -> dict:

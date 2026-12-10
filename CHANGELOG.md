@@ -66,6 +66,13 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Changed
 
+- The kind question lists the stop kinds (`done`, `none`) first, since small models lean toward
+  the last option, and asks one `click_item` kind with a separate `click` question (single,
+  double, right) instead of three click kinds. `Decision` and the actions are unchanged; a
+  decider that answers no `click` question still gets a single click. Dataset v0's records and
+  gold follow the new request: d1-2B's dev accuracy rose from 0.520 to 0.692.
+- `CLICKER_DECIDER=opencode` starts each model at the confidence threshold the decision evals
+  fitted for it: Gemini Decision 1 0.28, GPT-6 Luna Decision 0.24, Jev 1.14 0.36; others at 0.4.
 - `Decider.system_one` takes `state` as `Mapping[str, Any]`; the desktop loop's state is a typed
   `decide.State`. A decider annotated `state: dict` still runs, and type-checks once it takes a
   `Mapping`.

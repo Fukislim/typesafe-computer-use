@@ -307,6 +307,21 @@ def test_the_environment_tunes_the_profile():
     assert (decider.profile.max_options, decider.profile.min_confidence) == (255, 0.55)
 
 
+@pytest.mark.parametrize(
+    ("env", "threshold"),
+    [
+        ({"CLICKER_DECIDER_MODEL": "gemini-decision-1"}, 0.28),
+        ({}, 0.36),
+        ({"CLICKER_DECIDER_MODEL": "gpt-6-luna-decision"}, 0.24),
+        ({"CLICKER_DECIDER_MODEL": "a-new-model"}, 0.4),
+        ({"CLICKER_DECIDER_MODEL": "gemini-decision-1", "CLICKER_MIN_CONFIDENCE": "0.5"}, 0.5),
+    ],
+)
+def test_an_opencode_model_gets_the_threshold_fitted_for_it(env, threshold):
+    decider = deciders.from_env({"CLICKER_DECIDER": "opencode", "OPENCODE_API_KEY": "k", **env})
+    assert decider.profile.min_confidence == threshold
+
+
 def test_a_model_that_takes_every_option_is_not_wrapped():
     env = {"CLICKER_DECIDER": "systemone", "CLICKER_DECIDER_BASE_URL": "http://127.0.0.1:9931"}
     assert isinstance(deciders.from_env(env), SystemOne)

@@ -12,6 +12,14 @@ longer into separate bullets. Keep the whole page short.
 - The classifier's input is now most of jev's cost, and a fuller tree makes it larger.
 - The classifier picks the same item for the same request only about 95% of the time.
 
+## The kind question
+
+- d1-2B leans toward the last option: with `none` last it chose `none` in 124 of 379 v0 dev decisions (2026-12-10).
+- With the stop kinds first, d1-2B's v0 dev accuracy rose from 0.520 to 0.654.
+- One `click_item` kind plus a click question (single, double, right) lifted it further to 0.715.
+- Sending the screen items only in the item question, not also in the state, dropped it to 0.317, so the kind question needs them.
+- The hosted models barely moved: Gemini Decision 1 test 0.946 to 0.954, Jev 1.14 0.902 to 0.907, but GPT-6 Luna Decision fell from 0.949 to 0.934 (dev the same), mostly by answering `press_key` for done and a click on browser pages that needed typing or going back.
+
 ## OSWorld
 
 - The fixed 2 s wait after each action charges per step, so it penalizes an agent that takes more, cheaper steps.

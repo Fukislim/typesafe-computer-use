@@ -14,7 +14,7 @@ from importlib.metadata import EntryPoint, entry_points
 
 from . import chat
 from .config import MAX_OPTIONS
-from .decider import Decider, Profile, SystemOne
+from .decider import DEFAULT_MIN_CONFIDENCE, Decider, Profile, SystemOne
 from .knockout import Knockout
 from .letters import Letters
 from .writer import writer_from_env
@@ -25,6 +25,7 @@ LIQUID_BASE_URL = "https://api.liquid.ai/decisions"
 LIQUID_MODEL = "d1.2"
 OPENCODE_BASE_URL = "https://opencode.ai/inference/go/systemone"
 OPENCODE_MODEL = "jev-1.14"
+OPENCODE_MIN_CONFIDENCE = {"gemini-decision-1": 0.28, "gpt-6-luna-decision": 0.24, "jev-1.14": 0.36}
 LETTERS_BASE_URL = "http://127.0.0.1:8080"
 KINDS = ("typesafe", "liquid", "opencode", "systemone", "letters", "chat")
 GROUP = "clicker.deciders"
@@ -57,7 +58,8 @@ def from_env(env: Mapping[str, str] | None = None) -> Decider:
     elif kind == "opencode":
         key = get("OPENCODE_API_KEY") or _missing("OPENCODE_API_KEY", kind)
         name = model or OPENCODE_MODEL
-        decider = SystemOne(base_url or OPENCODE_BASE_URL, name, key, Profile(name), timeout=60.0, retries=6)
+        profile = Profile(name, min_confidence=OPENCODE_MIN_CONFIDENCE.get(name, DEFAULT_MIN_CONFIDENCE))
+        decider = SystemOne(base_url or OPENCODE_BASE_URL, name, key, profile, timeout=60.0, retries=6)
     elif kind == "systemone":
         url = base_url or _missing("CLICKER_DECIDER_BASE_URL", kind)
         decider = SystemOne(url, model, get("CLICKER_DECIDER_API_KEY"), Profile(model or "systemone"), timeout=60.0)
