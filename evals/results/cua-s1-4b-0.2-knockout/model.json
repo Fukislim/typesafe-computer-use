@@ -1,0 +1,9 @@
+{
+  "id": "cua-s1-4b-0.2-knockout",
+  "provider": "open weights, self-served",
+  "input_usd_per_million": 0.0,
+  "weights": "ggml-org/Qwen3.5-4B-GGUF Qwen3.5-4B-Q8_0.gguf with the text adapter of cua-ai/cua-s1-4b-0.2 @ 16818868b0cc7813808aae4e87b417657046ab79, converted with llama.cpp convert_lora_to_gguf.py at 1579b0254 (q8_0)",
+  "hardware": "this Mac (Apple M5, 32 GB), run 2026-12-10",
+  "server": "llama.cpp llama-server build 12977 with --lora",
+  "decider": "letters, 16 options per pass through Knockout, temperature 1.0, loop at min_confidence 0.4"
+}

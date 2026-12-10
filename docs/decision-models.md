@@ -39,7 +39,8 @@ price and its source are in `evals/results/<model>/model.json`.
 | `gpt-6-luna-decision` | 0.934 | 0.947 | **0.927** | 0.011 | 37/50 | 3,818 | ≤ 0.38 |
 | `jev-1.13-free` | 0.913 | 0.937 | 0.829 | 0.020 | not yet | 5,831 | 0, with a daily limit |
 | `jev-1.14` | 0.907 | 0.942 | 0.878 | 0.023 | 41/50 | 5,831 | 0.24 |
-| `d1-2b` (local, the best open model so far) | 0.675 | 0.785 | 0.598 | 0.169 | 29/50 | 4,308 | 0 |
+| `jevk5-9b-knockout` (open, the most accurate open model; 16 s per decision on an L40S GPU) | 0.804 | 0.886 | 0.768 | 0.091 | 35/50 | 36,004 | 0 |
+| `d1-2b` (open, 1 to 2 s per decision on this Mac) | 0.675 | 0.785 | 0.598 | 0.169 | 29/50 | 4,308 | 0 |
 
 - Gemini Decision 1 is the one to use: it makes the best single decisions and finishes the most
   loop tasks, with no false "done".
