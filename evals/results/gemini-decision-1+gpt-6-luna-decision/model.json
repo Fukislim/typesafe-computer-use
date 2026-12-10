@@ -1,0 +1,9 @@
+{
+  "id": "gemini-decision-1+gpt-6-luna-decision",
+  "provider": "OpenCode Go",
+  "input_usd_per_million": 0.1,
+  "priced_on": "2026-12-10",
+  "source": "https://opencode.ai/docs/go/",
+  "decider": "SecondOpinion: gemini-decision-1 first, gpt-6-luna-decision second (CLICKER_SECOND_OPINION)",
+  "note": "dev and test are composed from the two models' own recorded answers of 2026-12-10, with each record's time the slower of the two; the loop ran live. Tokens are both models' together."
+}

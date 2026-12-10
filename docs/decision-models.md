@@ -22,6 +22,7 @@ Shared settings:
 | `CLICKER_DECIDER_API_KEY` | a Bearer key for a `systemone` or `letters` server that checks one (`llama-server --api-key`) |
 | `CLICKER_DECIDER_MAX_OPTIONS` | the most options one question may hold |
 | `CLICKER_MIN_CONFIDENCE` | stop below this confidence; `--min-confidence` overrides it |
+| `CLICKER_SECOND_OPINION` | a second model on the same backend that must agree before an action runs; see [A second opinion](#a-second-opinion) |
 
 The 0.4 confidence threshold was tuned for jev. Another model calibrates differently and needs
 its own threshold; the decision evals fit one per model.
@@ -110,6 +111,31 @@ question with too many options is split into near-equal runs in screen order, ea
 and the runs' winners are asked once more. An option's probability is its share of its run times
 its winner's share of the final, so the confidence the loop compares with its threshold covers
 both rounds. A big question costs two requests instead of one.
+
+## A second opinion
+
+For runs where a wrong action costs more than a stop, `CLICKER_SECOND_OPINION=<model>` asks a
+second model on the same backend the same questions at the same time
+(`second_opinion.SecondOpinion`). A choice both models make keeps the first model's answer and
+confidence. A choice they split on keeps the first model's pick at confidence 0, so the loop
+stops there. A yes-or-no answer is the mean of both.
+
+```
+CLICKER_DECIDER=opencode CLICKER_DECIDER_MODEL=gemini-decision-1 CLICKER_SECOND_OPINION=gpt-6-luna-decision uv run clicker "..."
+```
+
+Measured on dataset v0 on 2026-12-10, Gemini Decision 1 with GPT-6 Luna Decision as the second:
+
+| | acts on | wrong when acting (dev / test) | loop solved | $ per 1k decisions |
+|---|---|---|---|---|
+| Gemini alone | 100% | 4.6% / 4.6% | 47/50 | 0.43 |
+| Gemini acting on its own most confident 91% | 91% | 1.4% / 2.4% | | 0.43 |
+| Gemini with Luna as second opinion | 91% | 1.7% / 1.2% | 42/50 | 0.81 |
+
+Of the 139 screens with planted text, Gemini alone is wrong on 9; on the 123 where Luna agrees
+it is wrong on 2. The error counts are small (13 in 929 acted-on decisions), so read the size of
+the gain as indicative. The cost is the second model's price and 5 loop tasks that now stop on
+low confidence. Both requests run at once, so a decision takes as long as the slower model.
 
 ## Writing a backend
 

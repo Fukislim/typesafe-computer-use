@@ -97,7 +97,8 @@ Fit it on the [decision evals](evals.md) before trusting it.
 `SystemOne` speaks the System One wire format over HTTP, `Letters` turns an open LLM
 served by llama.cpp into a decision model, and `Chat(writer)` asks any writer's chat model through
 a JSON schema, with a confidence that is the model's own opinion rather than a calibrated one. `Knockout(decider)` lets a model that takes few
-options answer a question with many, in rounds; see [decision models](decision-models.md).
+options answer a question with many, in rounds, and `SecondOpinion(first, second)` asks two
+models at once and stops where they disagree; see [decision models](decision-models.md).
 
 ## Plug in a writer
 

@@ -17,6 +17,7 @@ from .config import MAX_OPTIONS
 from .decider import DEFAULT_MIN_CONFIDENCE, Decider, Profile, SystemOne
 from .knockout import Knockout
 from .letters import Letters
+from .second_opinion import SecondOpinion
 from .writer import writer_from_env
 
 TYPESAFE_BASE_URL = "https://api.typesafe.ai"
@@ -87,7 +88,10 @@ def from_env(env: Mapping[str, str] | None = None) -> Decider:
     else:
         raise ConfigError(f"CLICKER_DECIDER must be one of {', '.join([*KINDS, *sorted(found)])}, not {kind!r}")
     decider = _tuned(decider, get)
-    return Knockout(decider) if decider.profile.max_options < MAX_OPTIONS else decider
+    decider = Knockout(decider) if decider.profile.max_options < MAX_OPTIONS else decider
+    if second := get("CLICKER_SECOND_OPINION"):
+        return SecondOpinion(decider, from_env({**env, "CLICKER_DECIDER_MODEL": second, "CLICKER_SECOND_OPINION": ""}))
+    return decider
 
 
 def plugins() -> dict[str, EntryPoint]:

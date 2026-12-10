@@ -41,6 +41,7 @@ EXPORTS = {
     "capture": "perception",
     "perceive": "perception",
     "Policy": "policy",
+    "SecondOpinion": "second_opinion",
     "RunConfig": "runner",
     "RunState": "runner",
     "run": "runner",
@@ -75,6 +76,7 @@ __all__ = [
     "Result",
     "RunConfig",
     "RunState",
+    "SecondOpinion",
     "Session",
     "Stopped",
     "Subscriber",
@@ -133,4 +135,5 @@ if TYPE_CHECKING:
     from .perception import capture, perceive
     from .policy import Policy
     from .runner import RunConfig, RunState, run
+    from .second_opinion import SecondOpinion
     from .session import Result, Session
