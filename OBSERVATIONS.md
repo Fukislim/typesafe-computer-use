@@ -19,6 +19,8 @@ longer into separate bullets. Keep the whole page short.
 - One `click_item` kind plus a click question (single, double, right) lifted it further to 0.715.
 - Sending the screen items only in the item question, not also in the state, dropped it to 0.317, so the kind question needs them.
 - The hosted models barely moved: Gemini Decision 1 test 0.946 to 0.954, Jev 1.14 0.902 to 0.907, but GPT-6 Luna Decision fell from 0.949 to 0.934 (dev the same), mostly by answering `press_key` for done and a click on browser pages that needed typing or going back.
+- Position bias runs both ways: plain Qwen3.5-4B through the letters backend leans toward the first option and fell from 0.694 to 0.575 on v0 test when `done` moved first (0.673 shuffled), while the models trained for decisions (JevK5 4B: 0.675 given, 0.676 shuffled) ignore the order.
+- CUA-S1-4B-0.2's text LoRA on Qwen3.5-4B scored 0.363 on v0 test and called 25 of 50 loop tasks done falsely; its base model alone scored 0.575.
 
 ## Combining decision models
 

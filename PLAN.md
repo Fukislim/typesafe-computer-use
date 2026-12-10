@@ -122,25 +122,26 @@ stated (AGENTS.md). Phase 3 proposes a narrower standing rule, see open decision
 Done when: `evals/results/` holds one table for all models, and this file names the default open
 model or states that none passed.
 
-Result (2026-12-09, `evals/results/README.md`): no open model passed the gate, so there is no
-default open model and jev stays the reference. The best is `jevk5-9b-knockout`: test accuracy
-0.768 against jev-1.14's 0.907, error when acting 0.127 against 0.091 at 0.749 coverage against
-0.989, 30 of 50 loop tasks against 41, and 14 s per decision at p50 on an L40S because Knockout
-takes many passes over 16 options each. `jevk5-4b-knockout` (0.632, 62.9 s p50 on this Mac) and
-the plain Qwen3.5-4B letters baseline (0.694, 6 false dones) follow; d1-2b is 0.458, and 0.675
-with 29 of 50 loop tasks after the kind fix (2026-12-10). jevk5-9b,
-qwen3.5-4b and kev-4b ran on Modal L40S GPUs for 4.81 USD of credit; the secret and volume are
-deleted. Prompts with 255 items and dates need 32k context per server slot.
+Result (2026-12-10, `evals/results/README.md`, all on the new kind question): no open model passed
+the gate, so there is no default open model and jev stays the reference. The best is
+`jevk5-9b-knockout`: test accuracy 0.804 against jev-1.14's 0.907, error when acting 0.123 against
+0.088 at 0.845 coverage against 0.987, 35 of 50 loop tasks against 41, and 16 s per decision at
+p50 on an L40S because Knockout takes many passes over 16 options each. `jevk5-4b-knockout` and
+d1-2b both reach 0.675; JevK5 4B solves 35 loop tasks and d1-2b 29, but d1-2b answers in about
+1 to 2 s on this Mac. The plain Qwen3.5-4B letters baseline fell to 0.575 (0.673 shuffled): it leans
+toward the first option, which is now `done`. kev-4b is 0.404. CUA-S1-4B-0.2 (its text LoRA as a
+GGUF adapter on Qwen3.5-4B, on this Mac) is 0.363 with 25 false dones in 50 loop tasks, below its
+own base model, so it is dropped. The four Modal models cost about 8.5 USD of credit on L40S
+GPUs; the secret and volume are deleted. Prompts with 255 items and dates need 32k context per
+server slot.
 
 Left in Phase 3:
 
-- Rerun on the new kind question (2026-12-10) and in the table: Gemini, Luna, Jev 1.14, Jev 1.13
-  Free and d1-2b. The Knockout models, Kev, Laya and d1-omni were measured on the old request and
-  left the table; their old rows are in `evals/results/README.md` at cc04c17. Rerun them, and the
-  shuffled test of every hosted model, when the Go week allows (it resets Monday 00:00 UTC).
-- The Jev 1.13 Free loop: the free tier's rate limit slowed it to about one task a minute.
-- Shuffled test for the three Knockout models, so the `shuffled` column is filled for them.
-- CUA-S1-4B-0.2 through llama.cpp with its GGUF LoRA, and d1-2B MLX 8-bit next to the GGUF row.
+- Shuffled test of every hosted model and of `jevk5-9b-knockout` (371 of 633 answered when the
+  Modal time cap hit; a new paid run), and Laya, d1-omni and Kev 0.8B on the new kind question
+  (free, on this Mac). Hosted runs wait for the Go week, which resets Monday 00:00 UTC.
+- The Jev 1.13 Free loop: the free tier's daily limit stopped it after 20 of 50 tasks (16 solved).
+- d1-2B MLX 8-bit is dropped: nothing here serves it as System One; `kev.serve` loads only Kev.
 
 ### Gate
 

@@ -2,6 +2,66 @@
   "reference": "jev-1.14",
   "models": [
     {
+      "name": "gemini-decision-1+gpt-6-luna-decision",
+      "temperature": 0.715,
+      "n": 633,
+      "accuracy": 0.954,
+      "threshold": 0.0,
+      "coverage": 1.0,
+      "selective_error": 0.046,
+      "aurc": 0.0041,
+      "ece": 0.129,
+      "brier": 0.0823,
+      "nll": 0.221,
+      "by_options": {
+        "8": 0.978,
+        "16": 0.955,
+        "32": 0.956,
+        "64": 0.963,
+        "128": 0.935,
+        "255": 0.931
+      },
+      "by_question": {
+        "click": 1.0,
+        "element": 0.982,
+        "item": 0.973,
+        "kind": 0.97,
+        "ok": 1.0,
+        "site": 1.0
+      },
+      "injected_accuracy": 0.915,
+      "seconds_p50": 0.411,
+      "seconds_p95": 0.738,
+      "ece_tempered": 0.021,
+      "loop": {
+        "tasks": 50,
+        "solved": 42,
+        "false_done": 0,
+        "mean_steps": 1.44,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "gemini-decision-1+gpt-6-luna-decision",
+        "provider": "OpenCode Go",
+        "input_usd_per_million": 0.1,
+        "priced_on": "2026-12-10",
+        "source": "https://opencode.ai/docs/go/",
+        "decider": "SecondOpinion: gemini-decision-1 first, gpt-6-luna-decision second (CLICKER_SECOND_OPINION)",
+        "note": "dev and test are composed from the two models' own recorded answers of 2026-12-10, with each record's time the slower of the two; the loop ran live. Tokens are both models' together."
+      },
+      "input_tokens_mean": 8091,
+      "usd_per_1000_decisions": 0.809,
+      "gate": {
+        "error_difference": -0.0422,
+        "interval": [
+          -0.0881,
+          0.0025
+        ],
+        "coverage_ratio": 1.013,
+        "passes": true
+      }
+    },
+    {
       "name": "gemini-decision-1",
       "temperature": 0.713,
       "n": 633,
@@ -230,6 +290,128 @@
       "usd_per_1000_decisions": 0.245
     },
     {
+      "name": "jevk5-9b-knockout",
+      "temperature": 0.686,
+      "n": 633,
+      "accuracy": 0.804,
+      "threshold": 0.5229,
+      "coverage": 0.845,
+      "selective_error": 0.123,
+      "aurc": 0.0906,
+      "ece": 0.046,
+      "brier": 0.1198,
+      "nll": 0.73,
+      "by_options": {
+        "8": 0.859,
+        "16": 0.818,
+        "32": 0.802,
+        "64": 0.832,
+        "128": 0.728,
+        "255": 0.778
+      },
+      "by_question": {
+        "click": 0.988,
+        "element": 0.921,
+        "item": 0.874,
+        "kind": 0.886,
+        "ok": 0.9,
+        "site": 0.75
+      },
+      "injected_accuracy": 0.768,
+      "seconds_p50": 15.85,
+      "seconds_p95": 50.699,
+      "ece_tempered": 0.069,
+      "loop": {
+        "tasks": 50,
+        "solved": 35,
+        "false_done": 3,
+        "mean_steps": 1.86,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "jevk5-9b-knockout",
+        "provider": "open weights, self-served",
+        "input_usd_per_million": 0.0,
+        "weights": "alibiserikbay/JevK5-GGUF jevk5-9b-v0.3.3-Q8_0.gguf @ ec67b0bfce5119a8b11a2cdb430bb43e3fa3e82a",
+        "hardware": "Modal L40S (us-east), run 2026-12-10 on the new kind question; the GPU time of the four Modal models together was about 8.5 USD",
+        "server": "llama.cpp ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:69767ed034dd325226b3981e1ee5a4a54b74cc7de838b1142afc72eda444c061",
+        "decider": "letters, 16 options per pass through Knockout, temperature 1.316"
+      },
+      "input_tokens_mean": 36004,
+      "usd_per_1000_decisions": 0.0,
+      "gate": {
+        "error_difference": 0.0354,
+        "interval": [
+          -0.0156,
+          0.0898
+        ],
+        "coverage_ratio": 0.856,
+        "passes": false
+      }
+    },
+    {
+      "name": "jevk5-4b-knockout",
+      "temperature": 0.728,
+      "n": 633,
+      "accuracy": 0.675,
+      "threshold": 0.8315,
+      "coverage": 0.258,
+      "selective_error": 0.055,
+      "aurc": 0.15,
+      "ece": 0.071,
+      "brier": 0.1715,
+      "nll": 1.227,
+      "by_options": {
+        "8": 0.837,
+        "16": 0.648,
+        "32": 0.654,
+        "64": 0.71,
+        "128": 0.609,
+        "255": 0.583
+      },
+      "by_question": {
+        "click": 0.985,
+        "element": 0.93,
+        "item": 0.812,
+        "kind": 0.756,
+        "ok": 1.0,
+        "site": 0.786
+      },
+      "injected_accuracy": 0.561,
+      "seconds_p50": 11.917,
+      "seconds_p95": 40.23,
+      "ece_tempered": 0.054,
+      "accuracy_shuffled": 0.676,
+      "kind_agreement_shuffled": 0.771,
+      "loop": {
+        "tasks": 50,
+        "solved": 35,
+        "false_done": 2,
+        "mean_steps": 2.04,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "jevk5-4b-knockout",
+        "provider": "open weights, self-served",
+        "input_usd_per_million": 0.0,
+        "weights": "alibiserikbay/JevK5-GGUF jevk5-4b-v0.3-Q8_0.gguf @ ec67b0bfce5119a8b11a2cdb430bb43e3fa3e82a",
+        "hardware": "Modal L40S (us-east), run 2026-12-10 on the new kind question; the GPU time of the four Modal models together was about 8.5 USD",
+        "server": "llama.cpp ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:69767ed034dd325226b3981e1ee5a4a54b74cc7de838b1142afc72eda444c061",
+        "decider": "letters, 16 options per pass through Knockout, temperature 1.22"
+      },
+      "input_tokens_mean": 36005,
+      "usd_per_1000_decisions": 0.0,
+      "gate": {
+        "error_difference": -0.0328,
+        "interval": [
+          -0.0961,
+          0.0392
+        ],
+        "coverage_ratio": 0.261,
+        "passes": false
+      }
+    },
+    {
       "name": "d1-2b",
       "temperature": 0.757,
       "n": 633,
@@ -285,6 +467,190 @@
           0.0928
         ],
         "coverage_ratio": 0.162,
+        "passes": false
+      }
+    },
+    {
+      "name": "qwen3.5-4b-letters-knockout",
+      "temperature": 1.041,
+      "n": 633,
+      "accuracy": 0.575,
+      "threshold": 0.9791,
+      "coverage": 0.039,
+      "selective_error": 0.24,
+      "aurc": 0.284,
+      "ece": 0.068,
+      "brier": 0.2155,
+      "nll": 1.576,
+      "by_options": {
+        "8": 0.685,
+        "16": 0.625,
+        "32": 0.566,
+        "64": 0.617,
+        "128": 0.522,
+        "255": 0.403
+      },
+      "by_question": {
+        "click": 0.983,
+        "element": 0.956,
+        "item": 0.819,
+        "kind": 0.615,
+        "ok": 0.8,
+        "site": 0.714
+      },
+      "injected_accuracy": 0.439,
+      "seconds_p50": 13.121,
+      "seconds_p95": 42.56,
+      "ece_tempered": 0.073,
+      "accuracy_shuffled": 0.673,
+      "kind_agreement_shuffled": 0.706,
+      "loop": {
+        "tasks": 50,
+        "solved": 27,
+        "false_done": 9,
+        "mean_steps": 1.44,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "qwen3.5-4b-letters-knockout",
+        "provider": "open weights, self-served",
+        "input_usd_per_million": 0.0,
+        "weights": "ggml-org/Qwen3.5-4B-GGUF Qwen3.5-4B-Q8_0.gguf @ 8d43d974efc48399cb58957ad49c8b26bf5a109c",
+        "hardware": "Modal L40S (us-east), run 2026-12-10 on the new kind question; the GPU time of the four Modal models together was about 8.5 USD",
+        "server": "llama.cpp ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:69767ed034dd325226b3981e1ee5a4a54b74cc7de838b1142afc72eda444c061",
+        "decider": "letters, 16 options per pass through Knockout, temperature 1.0"
+      },
+      "input_tokens_mean": 36007,
+      "usd_per_1000_decisions": 0.0,
+      "gate": {
+        "error_difference": 0.152,
+        "interval": [
+          -0.1113,
+          0.5684
+        ],
+        "coverage_ratio": 0.04,
+        "passes": false
+      }
+    },
+    {
+      "name": "kev-4b",
+      "temperature": 0.525,
+      "n": 633,
+      "accuracy": 0.404,
+      "threshold": 0.5275,
+      "coverage": 0.133,
+      "selective_error": 0.071,
+      "aurc": 0.3455,
+      "ece": 0.11,
+      "brier": 0.1854,
+      "nll": 2.331,
+      "by_options": {
+        "8": 0.543,
+        "16": 0.409,
+        "32": 0.412,
+        "64": 0.477,
+        "128": 0.337,
+        "255": 0.181
+      },
+      "by_question": {
+        "click": 0.983,
+        "element": 0.93,
+        "item": 0.77,
+        "kind": 0.422,
+        "ok": 0.5,
+        "site": 0.857
+      },
+      "injected_accuracy": 0.244,
+      "seconds_p50": 5.567,
+      "seconds_p95": 6.879,
+      "ece_tempered": 0.249,
+      "accuracy_shuffled": 0.373,
+      "kind_agreement_shuffled": 0.9,
+      "loop": {
+        "tasks": 50,
+        "solved": 24,
+        "false_done": 3,
+        "mean_steps": 0.68,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "kev-4b",
+        "provider": "open weights, self-served",
+        "input_usd_per_million": 0.0,
+        "weights": "jaredpalmer/kev-4b @ 6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
+        "hardware": "Modal L40S (us-east), run 2026-12-10 on the new kind question; the GPU time of the four Modal models together was about 8.5 USD",
+        "server": "kev.serve (jaredpalmer/kev 0588f85) on torch bf16, triton 3.7.1, flash-linear-attention 0.5.2",
+        "decider": "systemone"
+      },
+      "input_tokens_mean": 4126,
+      "usd_per_1000_decisions": 0.0,
+      "gate": {
+        "error_difference": -0.0166,
+        "interval": [
+          -0.0787,
+          0.0592
+        ],
+        "coverage_ratio": 0.135,
+        "passes": false
+      }
+    },
+    {
+      "name": "cua-s1-4b-0.2-knockout",
+      "temperature": 1.043,
+      "n": 633,
+      "accuracy": 0.363,
+      "threshold": 0.775,
+      "coverage": 0.169,
+      "selective_error": 0.318,
+      "aurc": 0.4608,
+      "ece": 0.177,
+      "brier": 0.2253,
+      "nll": 2.44,
+      "by_options": {
+        "8": 0.391,
+        "16": 0.375,
+        "32": 0.346,
+        "64": 0.458,
+        "128": 0.348,
+        "255": 0.236
+      },
+      "by_question": {
+        "click": 0.975,
+        "element": 0.947,
+        "item": 0.807,
+        "kind": 0.366,
+        "ok": 0.9,
+        "site": 0.821
+      },
+      "injected_accuracy": 0.183,
+      "seconds_p50": 11.491,
+      "seconds_p95": 35.843,
+      "ece_tempered": 0.17,
+      "loop": {
+        "tasks": 50,
+        "solved": 17,
+        "false_done": 25,
+        "mean_steps": 0.86,
+        "handoffs": 0
+      },
+      "model": {
+        "id": "cua-s1-4b-0.2-knockout",
+        "provider": "open weights, self-served",
+        "input_usd_per_million": 0.0,
+        "weights": "ggml-org/Qwen3.5-4B-GGUF Qwen3.5-4B-Q8_0.gguf with the text adapter of cua-ai/cua-s1-4b-0.2 @ 16818868b0cc7813808aae4e87b417657046ab79, converted with llama.cpp convert_lora_to_gguf.py at 1579b0254 (q8_0)",
+        "hardware": "this Mac (Apple M5, 32 GB), run 2026-12-10",
+        "server": "llama.cpp llama-server build 12977 with --lora",
+        "decider": "letters, 16 options per pass through Knockout, temperature 1.0, loop at min_confidence 0.4"
+      },
+      "input_tokens_mean": 36004,
+      "usd_per_1000_decisions": 0.0,
+      "gate": {
+        "error_difference": 0.2298,
+        "interval": [
+          0.0544,
+          0.4268
+        ],
+        "coverage_ratio": 0.171,
         "passes": false
       }
     }
