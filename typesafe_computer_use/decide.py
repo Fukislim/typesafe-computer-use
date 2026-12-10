@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import NamedTuple, NotRequired, TypedDict
 
@@ -29,8 +29,12 @@ SWITCH_APP = (
     "use_browser instead."
 )
 
-DOUBLE_CLICK = "Double-click an on-screen item (chosen in the item question), to open a file or folder."
-RIGHT_CLICK = "Right-click an on-screen item (chosen in the item question) for its context menu."
+CLICK_TYPES = {"single": "click_item", "double": "double_click_item", "right": "right_click_item"}
+CLICK_CRITERIA = {
+    "single": "A plain click: follow a link, press a button, choose or focus an item.",
+    "double": "A double-click, to open a file or folder.",
+    "right": "A right-click, for the item's context menu.",
+}
 
 
 class Target(NamedTuple):
@@ -127,11 +131,10 @@ def kind_criteria(
     switching: bool = False,
     targets: Iterable[str] = (),
 ) -> dict[str, str]:
-    """Every action on offer. `targets` names the target questions that have options this step;
-    a double or right click needs an item."""
+    """Every action on offer, the stop kinds first: a small model leans toward the last option, and
+    a stop there ended runs that a click would have carried on. `targets` names the target questions
+    that have options this step; whether a click is single, double or right is the click question's."""
     clicks = {"click_item": "Click one of the on-screen text items (chosen in the item question)."}
-    if items:
-        clicks |= {"double_click_item": DOUBLE_CLICK, "right_click_item": RIGHT_CLICK}
     if offscreen:
         clicks["press_offscreen"] = PRESS_OFFSCREEN
     if switching:
@@ -140,7 +143,7 @@ def kind_criteria(
     actions = {**clicks, **fixed_actions(browser, email)}
     if has_back_button(items or []):
         actions.pop("go_back", None)
-    return actions
+    return {k: actions[k] for k in STOP_KINDS} | {k: v for k, v in actions.items() if k not in STOP_KINDS}
 
 
 def credential_field(field: Field | None) -> bool:
@@ -456,6 +459,10 @@ def ask(
             ),
             criteria=item_criteria(screen, items),
         )
+        questions["click"] = Choice(
+            instructions="If clicking an on-screen item is the right move, which kind of click?",
+            criteria=CLICK_CRITERIA,
+        )
     if screen.offscreen:
         questions["offscreen"] = Choice(
             instructions=(
@@ -497,8 +504,11 @@ def decide(
 
 def answer(client: Decider, asked: Asked) -> Decision:
     answers = client.system_one(state=asked.state, questions=asked.questions).answers
+    kind, click = choice(answers, "kind"), maybe_choice(answers, "click")
+    if kind.choice == "click_item" and click is not None and click.choice in CLICK_TYPES:
+        kind = replace(kind, choice=CLICK_TYPES[click.choice])
     return Decision(
-        kind=choice(answers, "kind"),
+        kind=kind,
         item=maybe_choice(answers, "item"),
         site=choice(answers, "site"),
         offscreen=maybe_choice(answers, "offscreen"),

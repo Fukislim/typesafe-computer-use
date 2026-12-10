@@ -16,7 +16,7 @@ from typesafe_computer_use.decide import (
     row_mates,
     site_criteria,
 )
-from typesafe_computer_use.decider import ChoiceAnswer
+from typesafe_computer_use.decider import ChoiceAnswer, Reply
 from typesafe_computer_use.models import AxNode, Field, Guidance, MenuItem, WindowRef, same_app
 from typesafe_computer_use.testing.world import Page, World, drive, scripted
 
@@ -256,9 +256,33 @@ def text_field(label="Notes", subrole="") -> Field:
     return Field(role="AXTextField", label=label, placeholder="", value="", x=0, y=0, w=100, h=20, subrole=subrole)
 
 
-def test_a_double_or_right_click_is_offered_only_with_an_item_to_click(make_item):
-    assert not {"double_click_item", "right_click_item"} & set(kind_criteria("Google Chrome", None))
-    assert {"double_click_item", "right_click_item"} <= set(kind_criteria("Google Chrome", None, items=[make_item(0, "a")]))
+def test_the_stop_kinds_come_first_and_a_click_is_one_kind(make_item):
+    offered = list(kind_criteria("Google Chrome", None, items=[make_item(0, "a")]))
+    assert offered[:2] == ["done", "none"]
+    assert "click_item" in offered and not {"double_click_item", "right_click_item"} & set(offered)
+
+
+def test_the_click_question_turns_a_click_into_a_double_or_right_click(make_item, screen):
+    class Says:
+        profile = None
+
+        def __init__(self, click: str) -> None:
+            self.click = click
+
+        def system_one(self, *, state, questions, model=None):
+            assert questions["click"].criteria.keys() == {"single", "double", "right"}
+            return Reply(
+                answers={
+                    "kind": ChoiceAnswer("click_item", {"click_item": 0.9}, 0.9),
+                    "site": ChoiceAnswer("none", {"none": 1.0}, 1.0),
+                    "item": ChoiceAnswer("0", {"0": 0.8}, 0.8),
+                    "click": ChoiceAnswer(self.click, {self.click: 0.7}, 0.7),
+                }
+            )
+
+    for click, kind in (("single", "click_item"), ("double", "double_click_item"), ("right", "right_click_item")):
+        d = decide(Says(click), "open the report", screen, [make_item(0, "Report.pdf")], [], "Google Chrome", None)
+        assert d.kind.choice == kind and d.clicking and d.chosen == "0"
 
 
 def test_a_target_kind_is_offered_only_when_its_question_has_options():
@@ -347,7 +371,7 @@ def test_each_target_question_is_asked_only_when_the_screen_has_one(screen, make
 
     (bare_state, bare), (state, offered) = asked
     assert set(bare) == {"kind", "site", "key"} and "other_windows_of_this_app" not in bare_state
-    assert {"press_menu", "focus_window", "open_app", "double_click_item"} <= set(offered["kind"].criteria)
+    assert {"press_menu", "focus_window", "open_app", "click_item"} <= set(offered["kind"].criteria)
     assert offered["menu"].criteria == {"0": "Format \u25b8 Make Plain Text"}
     assert offered["window"].criteria == {"0": "the 'Draft.txt' window"}
     assert offered["app_to_open"].criteria == {"Notes": "not running: starts it"}

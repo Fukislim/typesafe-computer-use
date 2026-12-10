@@ -29,7 +29,7 @@ def test_the_committed_set_is_what_the_generator_builds(built):
 
 def test_opening_a_file_accepts_a_click_or_a_double_click_on_it(built):
     record = next(r for r in built if r["id"] == "finder-file/base")
-    assert record["gold"] == {"kind": ["click_item", "double_click_item"], "item": ["1"]}
+    assert record["gold"] == {"kind": ["click_item"], "item": ["1"], "click": ["double", "single"]}
 
 
 def test_every_record_is_well_formed_and_one_scenario_never_spans_splits(built):
@@ -55,7 +55,8 @@ def test_padding_reaches_every_size_and_keeps_the_target(built):
 
 def test_the_request_is_the_one_the_loop_sends(built):
     r = next(r for r in built if r["id"] == "pw-security/base")
-    assert set(r["request"]["questions"]) == {"kind", "site", "item", "key"}
+    assert set(r["request"]["questions"]) == {"kind", "site", "item", "click", "key"}
+    assert list(r["request"]["questions"]["kind"]["criteria"])[:2] == ["done", "none"]
     assert r["request"]["state"]["goal"] == "change my account password"
     assert r["request"]["state"]["now"]["today"] == "2026-06-08"
 
@@ -394,4 +395,12 @@ def test_a_right_click_counts_as_a_right_move_on_its_item():
         "double_click:Sheet2|right_click:Sheet2",
     )
     record = generate.scenario_records(scenario, generate.distractor_pool())[0]
-    assert record["gold"] == {"kind": ["double_click_item", "right_click_item"], "item": ["1"]}
+    assert record["gold"] == {"kind": ["click_item"], "item": ["1"], "click": ["double", "right"]}
+
+
+def test_a_click_of_the_wrong_kind_on_the_right_item_is_wrong():
+    record = {**RECORD, "gold": {**RECORD["gold"], "click": ["double"]}}
+    prediction = {"id": "r/1", "seconds": 0, "answers": answers("click_item", 0.9, item=("3", 0.8), click=("single", 0.7))}
+    assert not harness.score(record, prediction).correct
+    prediction["answers"]["click"]["choice"] = "double"
+    assert harness.score(record, prediction).correct

@@ -26,8 +26,6 @@ from ..decider import Decider, answer_to_wire, question_from_wire
 TARGETS = {
     "desktop": {
         "click_item": ("item", True),
-        "double_click_item": ("item", True),
-        "right_click_item": ("item", True),
         "press_offscreen": ("offscreen", True),
         "switch_app": ("app", True),
         "press_key": ("key", True),
@@ -160,6 +158,8 @@ def score(record: dict, prediction: dict, temperature: float = 1.0) -> Scored:
         correct = chosen.get("choice") in gold[target[0]]
         if target[1]:
             confidence = min(confidence, chosen.get("confidence", 0.0))
+    if correct and kind.get("choice") == "click_item" and "click" in gold:
+        correct = answers.get("click", {}).get("choice") in gold["click"]
     questions, nll = {}, 0.0
     for name, acceptable in gold.items():
         answer = answers.get(name, {})

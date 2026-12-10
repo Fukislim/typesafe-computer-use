@@ -25,7 +25,7 @@ from PIL import Image
 
 from typesafe_computer_use import actions, runner
 from typesafe_computer_use.actions import Context
-from typesafe_computer_use.decide import CLICK_KINDS, TARGETS
+from typesafe_computer_use.decide import CLICK_KINDS, CLICK_TYPES, TARGETS
 from typesafe_computer_use.decider import ChoiceAnswer, Decider, Noul, NoulAnswer, Profile, Question, Reply
 from typesafe_computer_use.models import AxNode, Field, Item, MenuItem, Popup, Screen, WindowRef
 from typesafe_computer_use.platform_adapter import desktop
@@ -441,9 +441,15 @@ class FakeDecider:
         return Reply(answers=self._answers(seen, asked, kind, target, confidence))
 
     def _answers(self, state: dict, questions: dict, kind: str, target, confidence: float) -> dict:
-        answers = {"kind": _answer(kind, confidence), "site": _answer(target if kind == "use_browser" else "none", confidence)}
+        click = next((k for k, v in CLICK_TYPES.items() if v == kind), "single")
+        answers = {
+            "kind": _answer("click_item" if kind in CLICK_KINDS else kind, confidence),
+            "site": _answer(target if kind == "use_browser" else "none", confidence),
+        }
         if "item" in questions:
             answers["item"] = _answer(self._item_key(state, target) if kind in CLICK_KINDS else "0", confidence)
+        if "click" in questions:
+            answers["click"] = _answer(click, confidence)
         if "offscreen" in questions:
             key = self._offscreen_key(state, target) if kind == "press_offscreen" else "0"
             answers["offscreen"] = _answer(key, confidence)
