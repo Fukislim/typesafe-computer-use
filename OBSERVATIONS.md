@@ -20,6 +20,14 @@ longer into separate bullets. Keep the whole page short.
 - Sending the screen items only in the item question, not also in the state, dropped it to 0.317, so the kind question needs them.
 - The hosted models barely moved: Gemini Decision 1 test 0.946 to 0.954, Jev 1.14 0.902 to 0.907, but GPT-6 Luna Decision fell from 0.949 to 0.934 (dev the same), mostly by answering `press_key` for done and a click on browser pages that needed typing or going back.
 
+## Combining decision models
+
+- Two models that agree are right more often than one model that is confident: at 91% coverage on v0, Gemini with Luna agreeing was wrong on 13 of 929 decisions, Gemini's own top 91% on 19 (2026-12-10).
+- A majority vote of Gemini, Luna and Jev 1.13 scored 0.951 on v0 test, below Gemini alone (0.954).
+- Averaging d1-2B's answers over the given and one shuffled option order scored 0.668, below the given order alone (0.675).
+- d1-2B first with Gemini below a confidence has to send 71% of decisions to Gemini to reach 0.945.
+- Jev 1.13 Free first with Gemini for its least confident 20% scored 0.946 on v0 test, at a fifth of Gemini's cost.
+
 ## OSWorld
 
 - The fixed 2 s wait after each action charges per step, so it penalizes an agent that takes more, cheaper steps.

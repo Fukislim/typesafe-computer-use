@@ -8,6 +8,10 @@ deprecation rules in [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-deprecation)
 
 ### Added
 
+- `SecondOpinion` and `CLICKER_SECOND_OPINION=<model>`: two decision models asked at once, and
+  the loop stops where they pick differently. Gemini Decision 1 with GPT-6 Luna Decision as the
+  second acts on 91% of dataset v0's decisions and is wrong on 1.2% of them on test, against 4.6%
+  alone, for twice the price and 42 of 50 loop tasks instead of 47.
 - `CLICKER_DECIDER=opencode`: Jev 1.14, Gemini Decision 1 and GPT-6 Luna Decision on an OpenCode
   Go plan, with `OPENCODE_API_KEY`. `SystemOne` sends a `typesafe-computer-use/<version>`
   User-Agent; OpenCode's Cloudflare refuses urllib's default.
